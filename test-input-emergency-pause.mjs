@@ -1,0 +1,17 @@
+import {Input} from './src/input.js';
+const listeners=new Map(),store=new Map(),dialog={open:false};
+globalThis.localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+globalThis.document={addEventListener(){},querySelectorAll(){return[]},querySelector(s){return s==='#controls-dialog'?dialog:null;}};
+const dispatch=(type,event={})=>{for(const fn of listeners.get(type)||[])fn(event);};
+const input=new Input();
+if(!input.setBinding('pause','KeyP').ok)throw new Error('The normal pause action should remain remappable');
+if(input.setBinding('fire','Escape').ok)throw new Error('Escape must remain reserved as a non-remappable emergency pause key');
+dispatch('keydown',{code:'Escape',preventDefault(){},stopImmediatePropagation(){}});
+if(!input.pause)throw new Error('Escape must always open pause even after remapping pause to another key');
+input.endFrame();
+let captureResult='pending';input.captureNextKey(code=>{captureResult=code;});
+dispatch('blur');
+if(captureResult!==null)throw new Error('Losing window focus during a key capture must cancel the capture callback');
+if(input.captureHandler)throw new Error('Capture handler must be cleared after blur');
+console.log('PASS: Escape remains an emergency pause route and blur safely cancels capture/releases input');

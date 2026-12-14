@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brumaflor 8.0 · Stage Lab (QA)</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #07111a; color: #e6eee9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% -20%, #24463e 0, #0b1a22 45%, #050b12 100%); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px clamp(16px, 4vw, 42px); border-bottom: 1px solid #789a8b33; }
+    h1 { margin: 0; font-size: clamp(17px, 2vw, 23px); letter-spacing: .08em; }
+    header small { display: block; margin-top: 4px; color: #a9c2b8; letter-spacing: .03em; }
+    a { color: #9ce3c1; text-decoration: none; }
+    main { width: min(1260px, calc(100% - 28px)); margin: 22px auto 38px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; padding: 14px; background: #0d1c25d9; border: 1px solid #7ea49344; border-radius: 12px 12px 0 0; }
+    label { display: grid; gap: 6px; color: #a9c2b8; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; flex: 1 1 280px; }
+    select, button { min-height: 40px; border: 1px solid #71988966; border-radius: 7px; padding: 8px 12px; background: #122a31; color: #edf6ef; font: inherit; }
+    button { cursor: pointer; font-size: 13px; font-weight: 650; }
+    button:hover { background: #1b3d3e; border-color: #9ed5b5; }
+    button.primary { background: #225547; border-color: #75c8a4; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .screen { padding: 12px; background: #07131a; border: 1px solid #7ea49344; border-top: 0; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #08131c; border: 1px solid #294b4b; image-rendering: auto; }
+    .status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: #0d1c25; border: 1px solid #7ea49344; border-top: 0; border-radius: 0 0 12px 12px; font: 12px ui-monospace, monospace; color: #a9c2b8; }
+    .status strong { color: #e8dba9; }
+    .info { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .6fr); gap: 12px; margin-top: 14px; }
+    .panel { padding: 15px; border: 1px solid #789a8b33; border-radius: 10px; background: #0c1a22cc; }
+    h2 { margin: 0 0 10px; font-size: 13px; color: #b6d8c4; text-transform: uppercase; letter-spacing: .09em; }
+    p { margin: 0; color: #bdd0c9; font-size: 13px; line-height: 1.55; }
+    #controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    kbd { padding: 3px 7px; border: 1px solid #6e9583; border-radius: 5px; background: #142d31; color: #e5f1e9; font: 11px ui-monospace, monospace; }
+    .warning { color: #e5ca91; }
+    @media (max-width: 700px) { .info { grid-template-columns: 1fr; } header { align-items: start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>BRUMAFLOR 8.0 <span style="color:#8ed3b2">// STAGE LAB</span></h1>
+      <small>Ambiente técnico isolado · modalidades e arquétipos · QA somente</small>
+    </div>
+    <a href="./index.html">← Voltar ao jogo principal</a>
+  </header>
+  <main>
+    <section class="toolbar" aria-label="Controles do laboratório">
+      <label>Estágio de teste
+        <select id="stage-select"></select>
+      </label>
+      <button id="start" class="primary">Iniciar estágio</button>
+      <button id="pause" disabled>Pausar</button>
+      <button id="stop" disabled>Encerrar</button>
+      <label>Evento de câmera
+        <select id="camera-event" disabled></select>
+      </label>
+      <button id="camera-trigger" disabled>Disparar zoom</button>
+      <button id="camera-reset" disabled>Retornar zoom</button>
+    </section>
+    <section class="screen">
+      <canvas id="qa-canvas" width="960" height="540" aria-label="Visualização geométrica técnica do estágio de teste"></canvas>
+    </section>
+    <section class="status">
+      <span id="stage-status">LAB IDLE · Nenhum estágio ativo</span>
+      <span id="archetype-status">ARQUÉTIPO · —</span>
+      <span id="camera-status">CÂMERA · —</span>
+    </section>
+    <section class="info">
+      <div class="panel">
+        <h2>Controles contextuais e câmera</h2>
+        <p id="mode-description">Escolha um estágio e pressione Iniciar. No estágio superior, E agarra, Q carrega/sacode e F arremessa o núcleo ressonante; use os eventos acima para testar zoom.</p>
+        <div id="controls"></div>
+      </div>
+      <div class="panel">
+        <h2>Limites deste laboratório</h2>
+        <p class="warning">Este ambiente usa formas geométricas técnicas, não os assets finais de Brumaflor. Ele valida movimentação, câmera/zoom de referência, colisões, disparos, combustível, veículos, naves e ciclos de vida. Não representa os níveis definitivos nem altera o mapa, o save ou a campanha principal.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./src/stages/stage-lab-browser.js"></script>
+</body>
+</html>

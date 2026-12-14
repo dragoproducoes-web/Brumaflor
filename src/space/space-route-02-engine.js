@@ -1,0 +1,1059 @@
+import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, getRouteSegmentAt } from './space-route-02-data.js';
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const finite = v => typeof v === 'number' && Number.isFinite(v);
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const center = entity => ({ x: entity.x + entity.w / 2, y: entity.y + entity.h / 2 });
+
+export function getSpaceRoutePlayerHitbox(player) {
+  if (!player || ![player.x, player.y, player.w, player.h].every(finite)) return null;
+  const width = Math.max(5, player.w * 0.28);
+  const height = Math.max(6, player.h * 0.28);
+  return { x: player.x + (player.w - width) / 2, y: player.y + (player.h - height) / 2, w: width, h: height };
+}
+
+function rng(seed) {
+  let value = (Number(seed) >>> 0) || 1;
+  return () => { value = (value * 1664525 + 1013904223) >>> 0; return value / 4294967296; };
+}
+
+function createEnemy(spec, wave, index, cameraY) {
+  if (spec.type === 'lari-harbinger') return null;
+  const archetype = ENEMY_ARCHETYPES.find(entry => entry.id === spec.type);
+  if (!archetype) return null;
+  const field = SPACE_ROUTE_02.playfield;
+  const x = clamp(spec.x + spec.offsetX, field.x, field.x + field.width - archetype.size);
+  const anchored = archetype.behavior === 'sentry' || archetype.behavior === 'anchor';
+  const spawnY = anchored ? field.y + field.height * 0.58 : field.y + 22;
+  return {
+    id: spec.id, type: archetype.id, label: archetype.label,
+    x, y: cameraY + spawnY + spec.offsetY, w: archetype.size, h: archetype.size,
+    health: archetype.hp, maxHealth: archetype.hp, speed: archetype.speed,
+    behavior: archetype.behavior, firePattern: archetype.fire, fireCooldown: 0.55 + index * 0.17,
+    age: 0, phase: index * 1.7, score: archetype.score, lootChance: archetype.loot, fireTelegraph: 0,
+    neutralUntilProvoked: !!archetype.neutralUntilProvoked, provoked: false,
+    destroyed: false, waveId: wave.id, hitFlash: 0,
+  };
+}
+
+function createBoss(cameraY) {
+  return {
+    id: 'lari-harbinger', type: 'lari-harbinger', label: 'FRAGMENTO DE LARI',
+    x: SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - 280) / 2,
+    y: cameraY + 42, w: 280, h: 210,
+    // Three-step encounter: destroy both arms, break the exposed core, then finish its unstable final phase.
+    health: 900, maxHealth: 900, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
+    arms: {
+      left: { id: 'left-arm', label: 'BRAÇO ESQUERDO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
+      right: { id: 'right-arm', label: 'BRAÇO DIREITO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
+    },
+    coreHealth: 520, coreMaxHealth: 520,
+    age: 0, attackCooldown: 1.15, vulnerability: 0,
+    pendingAttack: null, telegraphTimer: 0, attackIndex: 0,
+    state: 'MANIFESTATION',
+    core: { id: 'singularity-core', label: 'NÚCLEO DE LARI', x: 0, y: 0, w: 88, h: 88 },
+    defeated: false, rewardGranted: false,
+  };
+}
+
+export function createSpaceRoute02({ seed = 1, profile = null, testMode = false, infiniteHealth = false } = {}) {
+  const random = rng(seed);
+  const waves = createRouteWaves(seed);
+  const validWeapons = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
+  const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
+  const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
+  const defaultWeaponLevels = Object.fromEntries(WEAPON_PROFILES.map(weapon => [weapon.id, unlockedWeapons.includes(weapon.id) ? 1 : 0]));
+  if (profile?.weaponAmmo && typeof profile.weaponAmmo === 'object') for (const id of Object.keys(defaultAmmo)) {
+    const value = profile.weaponAmmo[id];
+    defaultAmmo[id] = Number.isSafeInteger(value) ? clamp(value, 0, 999) : 0;
+  }
+  const state = {
+    id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, testMode: !!testMode,
+    elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed,
+    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
+    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
+    player: {
+      x: SPACE_ROUTE_02.player.x, y: SPACE_ROUTE_02.player.screenY, screenY: SPACE_ROUTE_02.player.screenY,
+      w: SPACE_ROUTE_02.player.width, h: SPACE_ROUTE_02.player.height,
+      vx: 0, vy: 0, speed: SPACE_ROUTE_02.player.speed, acceleration: SPACE_ROUTE_02.player.acceleration,
+      health: SPACE_ROUTE_02.player.health, maxHealth: SPACE_ROUTE_02.player.health, infiniteHealth: !!(testMode && infiniteHealth),
+      armor: SPACE_ROUTE_02.player.armor, maxArmor: SPACE_ROUTE_02.player.armor,
+      lives: SPACE_ROUTE_02.player.lives, continues: 0, bombs: SPACE_ROUTE_02.player.bombs,
+      weapon: unlockedWeapons.includes(profile?.weapon) ? profile.weapon : 'vector-cannon', unlockedWeapons, ammo: defaultAmmo, weaponLevels: defaultWeaponLevels,
+      vectorEnergy: 18, vectorMax: 100, vectorActive: 0, vectorTargets: [], vectorTargetCursor: 0, vectorTick: 0, vectorTickInterval: 0.085,
+      vectorSequence: null, vectorLeg: null, vectorTrail: [], dashCooldown: 0, dashTimer: 0, dashVectorX: 0, dashVectorY: -1, fireCooldown: 0, invulnerable: 0, hitFlash: 0, grazeCooldown: 0,
+    },
+    secrets: SPACE_ROUTE_02.secrets.map(secret => { const alreadyCleared = Array.isArray(profile?.secrets) && profile.secrets.includes(secret.id); return { ...secret, discovered: alreadyCleared, completed: alreadyCleared }; }),
+    claimedLoot: [], relayFragments: 0, debrisBlocksDestroyedByCluster: {}, collected: { cores: 0, lives: 0, armor: 0, bombs: 0, weapons: [] },
+    cameraEvents: [], weaponCachesSpawned: [], effects: { reducedFlashes: false, particles: true },
+    randomState: random(), lastResult: null,
+  };
+  if (state.testMode) {
+    const finalFormation = state.waves.at(-2);
+    state.cameraY = Math.max(0, finalFormation.worldY - 1);
+    state.spawnedWaves = state.waves.filter(wave => wave.worldY < finalFormation.worldY).map(wave => wave.id);
+    state.segment = getRouteSegmentAt(state.cameraY);
+    state.lastSegmentId = state.segment.id;
+    state.segmentEnteredAt = 0;
+    state.bossEncounterState = 'APPROACH';
+  }
+  return state;
+}
+
+export function setSpaceRouteTestInfiniteHealth(state, enabled) {
+  if (!state?.testMode || !state.player) return false;
+  state.player.infiniteHealth = !!enabled;
+  state.cameraEvents.push({ type: 'test-infinite-health', enabled: state.player.infiniteHealth, at: state.elapsed });
+  return true;
+}
+
+function spawnDrop(state, enemy) {
+  const random = rng((state.seed ^ enemy.id.length * 131 ^ Math.floor(enemy.x * 7) ^ Math.floor(enemy.y * 3)) >>> 0);
+  if (random() > enemy.lootChance) return;
+  const total = DROP_TABLE.reduce((sum, entry) => sum + entry.weight, 0);
+  let pick = random() * total;
+  const entry = DROP_TABLE.find(item => (pick -= item.weight) <= 0) ?? DROP_TABLE[0];
+  const field = SPACE_ROUTE_02.playfield;
+  const dropX = clamp(enemy.x + enemy.w / 2 - 12, field.x, field.x + field.width - 24);
+  state.pickups.push({ id: `drop-${enemy.id}`, kind: entry.kind, amount: entry.amount, weapon: entry.kind === 'weapon' ? (random() > 0.6 ? 'phase-lance' : 'wide-array') : null, x: dropX, y: enemy.y + enemy.h / 2 - 12, w: 24, h: 24, age: 0, collected: false });
+}
+
+export function spawnSpaceRouteDrop(state, enemy) { if (!state || !enemy) return false; const before = state.pickups.length; spawnDrop(state, enemy); return state.pickups.length > before; }
+
+const ASTEROID_BELT_WINDOWS = [[14000, 28000], [48500, 55500], [70500, 79000]];
+const ASTEROID_BELT_START = ASTEROID_BELT_WINDOWS[0][0];
+const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
+const ASTEROID_WORLD_STEP = 420;
+
+function asteroidRandom(seed, index) {
+  return rng((Number(seed) ^ Math.imul(index + 1, 0x45d9f3b)) >>> 0);
+}
+
+function spawnRouteAsteroids(state) {
+  if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
+  const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
+  const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
+  for (let index = first; index <= last; index++) {
+    if (state.spawnedAsteroids.includes(index)) continue;
+    const random = asteroidRandom(state.seed, index);
+    const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
+    if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
+    if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
+    const radius = 13 + random() * 19;
+    const entersLeft = random() > 0.5;
+    const loot = random() < 0.27;
+    const lootKinds = ['vector-cell', 'armor', 'bomb', 'score'];
+    const lootKind = lootKinds[Math.floor(random() * lootKinds.length)];
+    const speed = 95 + random() * 110;
+    state.asteroids.push({
+      id: `route02-asteroid-${index}`, x: entersLeft ? -radius * 1.6 : 960 + radius * 1.6,
+      y: worldY, radius, w: radius * 2, h: radius * 2,
+      vx: entersLeft ? speed : -speed, vy: 72 + random() * 92,
+      rotation: random() * Math.PI * 2, rotationSpeed: (random() - 0.5) * 1.25,
+      health: loot ? 32 : 44, maxHealth: loot ? 32 : 44,
+      loot, hazard: true, lootKind: loot ? lootKind : null,
+      lootAmount: lootKind === 'vector-cell' ? 24 : 1,
+      lootClaimed: false, contactResolved: false,
+      depthScale: loot ? 1.24 : 0.74 + random() * 0.2,
+      age: 0, destroyed: false,
+    });
+    state.spawnedAsteroids.push(index);
+  }
+}
+
+const DEBRIS_BLOCK_START = 31000;
+const DEBRIS_BLOCK_END = 79000;
+const DEBRIS_BLOCK_STEP = 1900;
+function spawnRouteDebrisBlocks(state) {
+  if (state.cameraY < DEBRIS_BLOCK_START - 520 || state.cameraY > DEBRIS_BLOCK_END + 120) return;
+  const first = Math.max(0, Math.floor((state.cameraY - DEBRIS_BLOCK_START - 180) / DEBRIS_BLOCK_STEP));
+  const last = Math.min(26, Math.ceil((state.cameraY + 600 - DEBRIS_BLOCK_START) / DEBRIS_BLOCK_STEP));
+  for (let index = first; index <= last; index++) {
+    if (state.spawnedDebrisBlocks.includes(index)) continue;
+    const random = rng((state.seed ^ Math.imul(index + 41, 0x27d4eb2d)) >>> 0);
+    const worldY = DEBRIS_BLOCK_START + 260 + index * DEBRIS_BLOCK_STEP;
+    const width = 42 + random() * 12;
+    const centerX = 480 + (random() - .5) * 100;
+    const clusterId = `supply-cluster-${index}`;
+    for (let slot = 0; slot < 3; slot++) {
+      const x = clamp(centerX + (slot - 1) * (width + 10), 24, SPACE_ROUTE_02.playfield.width - width - 24);
+      state.debrisBlocks.push({ id: `route02-debris-block-${index}-${slot}`, clusterId, x, y: worldY + Math.abs(slot - 1) * 10, w: width, h: width * .82,
+        health: 38, maxHealth: 38, age: 0, contactResolved: false, destroyed: false,
+        lootKind: ['score','armor','bomb','life','vector-cell'][Math.floor(random() * 5)], lootAmount: 1 });
+    }
+    state.spawnedDebrisBlocks.push(index);
+  }
+}
+function destroyDebrisBlock(state, block) {
+  if (!block || block.destroyed) return false;
+  block.destroyed = true; state.score += 120;
+  const clusterId = block.clusterId || block.id;
+  state.debrisBlocksDestroyedByCluster[clusterId] = (state.debrisBlocksDestroyedByCluster[clusterId] || 0) + 1;
+  if (state.debrisBlocksDestroyedByCluster[clusterId] >= 3) resolveSecretObjective(state, 'destroy-three-debris-blocks');
+  state.particles.push({ type: 'explosion', x: block.x + block.w / 2, y: block.y + block.h / 2, life: .34, maxLife: .34, size: block.w, color: '#8ad9d5', seed: block.id.length * 17 });
+  state.pickups.push({ id: `block-loot-${block.id}`, kind: block.lootKind, amount: block.lootAmount, x: block.x + block.w / 2 - 12, y: block.y + block.h / 2 - 12, w: 24, h: 24, age: 0, collected: false });
+  state.cameraEvents.push({ type: 'debris-block-destroyed', blockId: block.id, loot: block.lootKind, at: state.elapsed });
+  return true;
+}
+function updateDebrisBlocks(state, dt) {
+  spawnRouteDebrisBlocks(state);
+  const playerRect = getSpaceRoutePlayerHitbox(state.player);
+  for (const block of state.debrisBlocks) {
+    if (block.destroyed) continue;
+    block.age += dt;
+    block.y += state.scrollSpeed * dt;
+    const rect = { x: block.x, y: block.y, w: block.w, h: block.h };
+    if (!block.contactResolved && overlap(rect, playerRect)) {
+      block.contactResolved = true;
+      damageSpaceRoutePlayer(state, 1, 'debris-block-impact');
+    }
+  }
+  state.debrisBlocks = state.debrisBlocks.filter(block => !block.destroyed && block.y < state.cameraY + 760);
+}
+
+function updateAsteroids(state, dt) {
+  spawnRouteAsteroids(state);
+  const playerRect = getSpaceRoutePlayerHitbox(state.player);
+  for (const asteroid of state.asteroids) {
+    if (asteroid.destroyed) continue;
+    asteroid.age += dt;
+    asteroid.x += asteroid.vx * dt;
+    asteroid.y += (state.scrollSpeed + asteroid.vy) * dt;
+    asteroid.rotation += asteroid.rotationSpeed * dt;
+    const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
+    if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
+      asteroid.contactResolved = true;
+      damageSpaceRoutePlayer(state, 1, 'asteroid-impact');
+      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, at: state.elapsed });
+    }
+  }
+  state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
+}
+
+function destroyAsteroid(state, asteroid) {
+  if (!asteroid || asteroid.destroyed) return false;
+  asteroid.destroyed = true;
+  state.score += 90;
+  state.particles.push({ type: 'explosion', x: asteroid.x, y: asteroid.y, life: 0.32, maxLife: 0.32, size: asteroid.radius * 2.2, color: asteroid.loot ? '#7be6e9' : '#aa9b8e', seed: asteroid.id.length * 13 });
+  if (asteroid.loot && !asteroid.lootClaimed) {
+    asteroid.lootClaimed = true;
+    state.pickups.push({
+      id: `asteroid-loot-${asteroid.id}`, kind: asteroid.lootKind, amount: asteroid.lootAmount,
+      x: asteroid.x - 12, y: asteroid.y - 12, w: 24, h: 24, age: 0, collected: false,
+    });
+  }
+  state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, at: state.elapsed });
+  return true;
+}
+
+function addEnemyShot(state, enemy, pattern) {
+  const from = center(enemy);
+  const target = center(state.player);
+  const baseAngle = Math.atan2(target.y - from.y, target.x - from.x);
+  const defaultSpeed = pattern === 'black-lance' ? 380 : pattern === 'mine-trail' ? 145 : 235;
+  const color = pattern === 'black-lance' ? '#ff79d7' : pattern === 'hex-weave' ? '#b58cff' : '#ff9a79';
+  const emit = (angle, options = {}) => {
+    const speed = options.speed ?? defaultSpeed;
+    const size = options.size ?? (pattern === 'black-lance' ? 14 : 9);
+    state.enemyProjectiles.push({
+      x: from.x - size / 2 + (options.offsetX ?? 0), y: from.y + (options.offsetY ?? 0),
+      w: size, h: options.height ?? (pattern === 'black-lance' ? 26 : 13),
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      damage: 1, life: options.life ?? 4.2, pattern,
+      color: options.color ?? color,
+      curveAmplitude: options.curveAmplitude ?? 0,
+      curveFrequency: options.curveFrequency ?? 0,
+      curvePhase: options.curvePhase ?? 0,
+      age: 0,
+    });
+  };
+  const fan = (count, spread, speed = defaultSpeed) => {
+    for (let i = 0; i < count; i++) {
+      const ratio = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+      emit(baseAngle + ratio * spread, { speed });
+    }
+  };
+
+  switch (pattern) {
+    case 'single-aimed': emit(baseAngle); break;
+    case 'double-aimed':
+      emit(baseAngle, { offsetX: -9, size: 8 }); emit(baseAngle, { offsetX: 9, size: 8 }); break;
+    case 'fan-three': fan(3, 0.28); break;
+    case 'wing-fan': fan(5, 0.52, 245); break;
+    case 'radial-six':
+      for (let i = 0; i < 6; i++) emit(i * Math.PI / 3, { speed: 205 }); break;
+    case 'pulse-ring':
+      for (let i = 0; i < 12; i++) emit(i * Math.PI / 6, { speed: 155, size: 11, height: 15 }); break;
+    case 'fragment-burst':
+      for (let i = 0; i < 8; i++) emit(baseAngle + i * Math.PI / 4, { speed: 195 + (i % 2) * 35, size: 7 }); break;
+    case 'mine-trail':
+      for (let i = -1; i <= 1; i++) emit(baseAngle + i * 0.34, { speed: 125, size: 15, height: 15, life: 5.2, color: '#d8a66e' }); break;
+    case 'thorn-pair':
+      emit(baseAngle - 0.14, { speed: 315, size: 7, height: 19, color: '#a4e58a' });
+      emit(baseAngle + 0.14, { speed: 315, size: 7, height: 19, color: '#a4e58a' }); break;
+    case 'sonic-arc': fan(5, 0.62, 185); break;
+    case 'black-lance': emit(baseAngle, { speed: 390, size: 15, height: 34, life: 3.6 }); break;
+    case 'hex-weave':
+      for (let i = -4; i <= 4; i++) {
+        emit(Math.PI / 2 + i * 0.045, { speed: 190 + Math.abs(i) * 12, size: 8, height: 12, curveAmplitude: 42, curveFrequency: 3.2, curvePhase: i * 0.8 });
+      }
+      break;
+    default: emit(baseAngle); break;
+  }
+}
+export function spawnSpaceRouteEnemyPattern(state, enemy, pattern = enemy?.firePattern) {
+  if (!state || !enemy || typeof pattern !== 'string') return 0;
+  const before = state.enemyProjectiles.length;
+  addEnemyShot(state, enemy, pattern);
+  return state.enemyProjectiles.length - before;
+}
+
+function updateEnemy(enemy, state, dt) {
+  enemy.age += dt; enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+  const waveSpeed = state.scrollSpeed;
+  const wobble = Math.sin(enemy.age * 2.6 + enemy.phase) * 36;
+  if (enemy.behavior === 'formation') enemy.x += wobble * dt;
+  if (enemy.behavior === 'strafe' || enemy.behavior === 'sway') enemy.x += Math.sin(enemy.age * 1.8 + enemy.phase) * 95 * dt;
+  if (enemy.behavior === 'dive' || enemy.behavior === 'ram') enemy.x += (center(state.player).x - center(enemy).x) * 0.22 * dt;
+  if (enemy.behavior === 'serpentine' || enemy.behavior === 'swoop') enemy.x += Math.sin(enemy.age * 3.2 + enemy.phase) * 145 * dt;
+  if (enemy.behavior === 'reassemble') enemy.x += Math.sin(enemy.age * 1.4) * 70 * dt;
+  if (enemy.behavior !== 'sentry' && enemy.behavior !== 'anchor' && !(state.preBossGateActive && enemy.waveId === state.preBossGateWaveId)) enemy.y += (waveSpeed + enemy.speed) * dt;
+  const field = SPACE_ROUTE_02.playfield;
+  enemy.x = clamp(enemy.x, field.x, field.x + field.width - enemy.w);
+  enemy.fireCooldown -= dt;
+  const canFire = enemy.y > state.cameraY + field.y + 8 && enemy.y < state.cameraY + field.y + field.height - 8;
+  if (!canFire) enemy.fireTelegraph = 0;
+  else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireCooldown <= 0 && enemy.fireTelegraph <= 0) {
+    enemy.fireTelegraph = 0.31;
+    state.cameraEvents.push({ type: 'enemy-telegraph', enemyId: enemy.id, pattern: enemy.firePattern, at: state.elapsed });
+  } else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireTelegraph > 0) {
+    enemy.fireTelegraph = Math.max(0, enemy.fireTelegraph - dt);
+    if (enemy.fireTelegraph === 0) {
+      addEnemyShot(state, enemy, enemy.firePattern);
+      enemy.fireCooldown = enemy.firePattern === 'radial-six' || enemy.firePattern === 'pulse-ring' ? 1.58 : enemy.firePattern === 'single-aimed' ? 0.96 : 1.22;
+    }
+  }
+}
+
+export function damageSpaceRoutePlayer(state, amount = 1, source = 'unknown') {
+  const player = state?.player;
+  if (!player || state.status !== 'running' || player.invulnerable > 0 || !finite(amount) || amount <= 0) return { damaged: false };
+  if (state.testMode && player.infiniteHealth) return { damaged: false, infinite: true, health: player.health, armor: player.armor, lives: player.lives };
+  let remaining = Math.max(1, Math.floor(amount));
+  const armorLost = Math.min(player.armor, remaining); player.armor -= armorLost; remaining -= armorLost;
+  const healthLost = Math.min(player.health, remaining); player.health -= healthLost;
+  player.invulnerable = 1.25; player.hitFlash = 0.24;
+  state.cameraEvents.push({ type: 'impact', source, at: state.elapsed });
+  if (player.health <= 0) {
+    player.lives = Math.max(0, player.lives - 1);
+    if (player.lives > 0) {
+      player.health = player.maxHealth; player.armor = Math.max(player.armor, 1);
+      player.x = 468; player.screenY = 420; player.y = state.cameraY + player.screenY;
+      player.invulnerable = 2.1;
+      state.enemyProjectiles = state.enemyProjectiles.filter(p => p.y < state.cameraY + 250);
+    } else if (player.continues > 0) {
+      player.continues -= 1; player.lives = 1; player.health = player.maxHealth; player.armor = Math.max(player.armor, 1);
+      player.x = 468; player.screenY = 420; player.y = state.cameraY + player.screenY; player.invulnerable = 2.6;
+      state.enemyProjectiles = state.enemyProjectiles.filter(p => p.y < state.cameraY + 250);
+      state.cameraEvents.push({ type: 'continue-used', at: state.elapsed });
+    } else state.status = 'defeat';
+  }
+  return { damaged: true, armorLost, healthLost, lives: player.lives };
+}
+
+function firePlayerWeapon(state) {
+  const player = state.player;
+  const profile = WEAPON_PROFILES.find(weapon => weapon.id === player.weapon) ?? WEAPON_PROFILES[0];
+  const cx = player.x + player.w / 2; const y = player.y - 8;
+  const level = clamp(player.weaponLevels?.[profile.id] || 1, 1, 3);
+  const levelMultiplier = 1 + (level - 1) * 0.16;
+  const make = (vx, damage = profile.damage * levelMultiplier) => state.playerProjectiles.push({ x: cx - 4, y, w: 8, h: profile.pattern === 'pierce' ? 38 : 18, vx, vy: profile.pattern === 'homing' ? -profile.speed * 0.8 : -profile.speed, damage, life: 2.8, pattern: profile.pattern, color: profile.color, pierce: profile.pattern === 'pierce' });
+  if (profile.pattern === 'spread') [-170, -80, 0, 80, 170].forEach(vx => make(vx));
+  else if (profile.pattern === 'chain') [-70, 0, 70].forEach(vx => make(vx, profile.damage * 0.7));
+  else make(0);
+  if (profile.ammo !== Infinity) player.ammo[player.weapon] = Math.max(0, (player.ammo[player.weapon] || 0) - (profile.pattern === 'spread' ? 1 : 1));
+}
+
+function collectSpaceDrop(state, drop) {
+  if (!drop || drop.collected || state.claimedLoot.includes(drop.id)) return false;
+  const player = state.player;
+  switch (drop.kind) {
+    case 'score': state.score += drop.amount || 250; break;
+    case 'relay-fragment': state.relayFragments += drop.amount || 1; break;
+    case 'core': state.collected.cores += drop.amount || 1; break;
+    case 'life': { const before = player.lives; player.lives = Math.min(9, player.lives + (drop.amount || 1)); state.collected.lives += player.lives - before; break; }
+    case 'continue': player.continues = Math.min(3, (player.continues || 0) + (drop.amount || 1)); state.cameraEvents.push({ type: 'continue-collected', at: state.elapsed }); break;
+    case 'armor': { const before = player.armor; player.armor = Math.min(player.maxArmor, player.armor + (drop.amount || 1)); state.collected.armor += player.armor - before; break; }
+    case 'bomb': { const before = player.bombs; player.bombs = Math.min(5, player.bombs + (drop.amount || 1)); state.collected.bombs += player.bombs - before; break; }
+    case 'weapon': {
+      const weapon = drop.weapon || 'wide-array';
+      const alreadyUnlocked = player.unlockedWeapons.includes(weapon);
+      if (!alreadyUnlocked) player.unlockedWeapons.push(weapon);
+      player.weaponLevels ||= {};
+      const previousLevel = player.weaponLevels[weapon] || 0;
+      const nextLevel = Math.min(3, alreadyUnlocked ? Math.max(1, previousLevel) + 1 : 1);
+      player.weaponLevels[weapon] = nextLevel;
+      const upgraded = alreadyUnlocked && nextLevel > previousLevel;
+      if (weapon !== 'vector-cannon') {
+        const baseline = ({ 'wide-array': 120, 'phase-lance': 56, 'guided-missile': 24, 'relay-chain': 84 })[weapon] || 32;
+        player.ammo[weapon] = Math.min(999, (player.ammo[weapon] || 0) + Math.max(drop.amount || 0, baseline));
+      }
+      player.weapon = weapon;
+      if (!state.collected.weapons.includes(weapon)) state.collected.weapons.push(weapon);
+      const feedback = !alreadyUnlocked ? 'weapon-unlocked' : upgraded ? 'weapon-upgraded' : 'weapon-refilled';
+      state.cameraEvents.push({ type: feedback, weapon, level: player.weaponLevels[weapon], at: state.elapsed }); break;
+    }
+    case 'vector-cell': player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 18)); break;
+    default: return false;
+  }
+  drop.collected = true; state.claimedLoot.push(drop.id); return true;
+}
+export { collectSpaceDrop };
+
+export function activateVectorRupture(state) {
+  const player = state?.player;
+  if (!player || state.status !== 'running' || player.vectorActive > 0 || player.vectorEnergy < 100) return false;
+  const field = SPACE_ROUTE_02.playfield;
+  const visible = state.enemies.filter(enemy => enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked) && enemy.x + enemy.w > field.x && enemy.x < field.x + field.width && enemy.y >= state.cameraY + field.y - 40 && enemy.y <= state.cameraY + field.y + field.height)
+    .sort((a, b) => Math.hypot(center(a).x - center(player).x, center(a).y - center(player).y) - Math.hypot(center(b).x - center(player).x, center(b).y - center(player).y));
+  const targets = visible.map(enemy => enemy.id);
+  const boss = state.boss;
+  if (boss && !boss.defeated && boss.vulnerability > 0) {
+    if (boss.phase === 1) {
+      for (const side of ['left', 'right']) {
+        const arm = boss.arms[side]; const box = arm?.hitbox;
+        if (box && !arm.destroyed && box.x + box.w > field.x && box.x < field.x + field.width && box.y >= state.cameraY + field.y - 40 && box.y <= state.cameraY + field.y + field.height) targets.push(`boss-${side}-arm`);
+      }
+    } else {
+      const core = boss.core;
+      if (core && core.x + core.w > field.x && core.x < field.x + field.width && core.y >= state.cameraY + field.y - 40 && core.y <= state.cameraY + field.y + field.height) targets.push('boss-core');
+    }
+  }
+  if (targets.length === 0) return false;
+  player.vectorEnergy = 0;
+  player.vectorActive = Math.max(1.35, targets.length * 0.18 + 0.28);
+  player.vectorTargets = targets;
+  player.vectorTargetCursor = 0;
+  player.vectorTrail = [{ x: player.x + player.w / 2, y: player.y + player.h / 2 }];
+  player.vectorSequence = {
+    phase: 'outbound', index: 0,
+    origin: { x: player.x, screenY: player.screenY },
+  };
+  player.vectorLeg = null;
+  player.invulnerable = Math.max(player.invulnerable, player.vectorActive + 0.25);
+  state.cameraEvents.push({ type: 'vector-rupture', targets: player.vectorTargets.length, at: state.elapsed });
+  return true;
+}
+
+function getVectorTargetPosition(state, targetId) {
+  if (targetId === 'boss-core') {
+    const core = state.boss?.core;
+    if (!core || state.boss?.phase < 2 || state.boss?.vulnerability <= 0 || state.boss?.defeated) return null;
+    return { x: core.x + core.w / 2, y: core.y + core.h / 2 };
+  }
+  if (targetId === 'boss-left-arm' || targetId === 'boss-right-arm') {
+    const side = targetId === 'boss-left-arm' ? 'left' : 'right';
+    const arm = state.boss?.arms?.[side];
+    if (!arm || arm.destroyed || state.boss?.phase !== 1 || state.boss?.vulnerability <= 0 || state.boss?.defeated) return null;
+    return { x: arm.hitbox.x + arm.hitbox.w / 2, y: arm.hitbox.y + arm.hitbox.h / 2 };
+  }
+  const target = state.enemies.find(enemy => enemy.id === targetId && enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked));
+  return target ? center(target) : null;
+}
+
+function beginVectorLeg(state, destination, targetId = null, returnLeg = false) {
+  const player = state.player;
+  const fromX = player.x;
+  const toX = destination.x - player.w / 2;
+  if (returnLeg) {
+    // The return target is screen-anchored: the camera may keep scrolling while the ship flies home.
+    const fromScreenY = player.screenY;
+    const toScreenY = destination.screenY;
+    const distance = Math.hypot(toX - fromX, toScreenY - fromScreenY);
+    player.vectorLeg = {
+      fromX, toX, fromScreenY, toScreenY, screenSpace: true,
+      elapsed: 0, duration: clamp(distance / 3400, 0.055, 0.17),
+      targetId, returnLeg,
+    };
+    return;
+  }
+  const fromY = player.y;
+  const toY = destination.y - player.h / 2;
+  const distance = Math.hypot(toX - fromX, toY - fromY);
+  player.vectorLeg = {
+    fromX, fromY, toX, toY, screenSpace: false,
+    elapsed: 0, duration: clamp(distance / 3400, 0.055, 0.17),
+    targetId, returnLeg,
+  };
+}
+
+function applyVectorTarget(state, targetId) {
+  const player = state.player;
+  if (targetId === 'boss-core') {
+    const core = state.boss?.core;
+    if (core && damageBossCore(state, 92)) {
+      state.particles.push({ type: 'vector-slash', x: core.x + core.w / 2, y: core.y + core.h / 2, life: 0.35, maxLife: 0.35 });
+      state.cameraEvents.push({ type: 'vector-hit', targetId, at: state.elapsed });
+    }
+    return;
+  }
+  if (targetId === 'boss-left-arm' || targetId === 'boss-right-arm') {
+    const side = targetId === 'boss-left-arm' ? 'left' : 'right';
+    const arm = state.boss?.arms?.[side];
+    if (arm && damageBossArm(state, side, 92)) {
+      state.particles.push({ type: 'vector-slash', x: arm.hitbox.x + arm.hitbox.w / 2, y: arm.hitbox.y + arm.hitbox.h / 2, life: 0.35, maxLife: 0.35 });
+      state.cameraEvents.push({ type: 'vector-hit', targetId, at: state.elapsed });
+    }
+    return;
+  }
+  const target = state.enemies.find(enemy => enemy.id === targetId && enemy.health > 0);
+  if (!target) return;
+  // Ruptura is the stage's screen-clearing ultimate: each eligible host is eliminated on contact.
+  target.health = 0;
+  target.hitFlash = 0.2;
+  state.particles.push({ type: 'vector-slash', x: center(target).x, y: center(target).y, life: 0.35, maxLife: 0.35 });
+  state.cameraEvents.push({ type: 'vector-hit', targetId, at: state.elapsed });
+  if (target.health <= 0) defeatEnemy(state, target, { awardVectorEnergy: false });
+}
+
+function updateVectorRupture(state, dt) {
+  const player = state.player;
+  const sequence = player.vectorSequence;
+  if (!sequence) return;
+
+  if (!player.vectorLeg) {
+    if (sequence.phase === 'outbound') {
+      while (sequence.index < player.vectorTargets.length) {
+        const targetId = player.vectorTargets[sequence.index];
+        const position = getVectorTargetPosition(state, targetId);
+        if (!position) { sequence.index++; continue; }
+        beginVectorLeg(state, position, targetId, false);
+        break;
+      }
+      if (!player.vectorLeg) sequence.phase = 'return';
+    }
+    if (sequence.phase === 'return' && !player.vectorLeg) {
+      beginVectorLeg(state, { x: sequence.origin.x + player.w / 2, screenY: sequence.origin.screenY }, null, true);
+    }
+  }
+
+  const leg = player.vectorLeg;
+  if (!leg) return;
+  leg.elapsed += dt;
+  const t = clamp(leg.elapsed / leg.duration, 0, 1);
+  const eased = t * t * (3 - 2 * t);
+  player.x = leg.fromX + (leg.toX - leg.fromX) * eased;
+  if (leg.screenSpace) {
+    player.screenY = leg.fromScreenY + (leg.toScreenY - leg.fromScreenY) * eased;
+    player.y = state.cameraY + player.screenY;
+  } else {
+    player.y = leg.fromY + (leg.toY - leg.fromY) * eased;
+    player.screenY = player.y - state.cameraY;
+  }
+  player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
+  if (player.vectorTrail.length > 18) player.vectorTrail.shift();
+
+  if (t >= 1) {
+    player.x = leg.toX;
+    if (leg.screenSpace) { player.screenY = leg.toScreenY; player.y = state.cameraY + player.screenY; }
+    else { player.y = leg.toY; player.screenY = player.y - state.cameraY; }
+    if (leg.returnLeg) {
+      player.x = sequence.origin.x;
+      player.screenY = sequence.origin.screenY;
+      player.y = state.cameraY + sequence.origin.screenY;
+      player.vectorLeg = null;
+      player.vectorSequence = null;
+      player.vectorActive = 0;
+      player.vectorTargets = [];
+      player.vectorTargetCursor = 0;
+      state.cameraEvents.push({ type: 'vector-return', at: state.elapsed });
+      return;
+    }
+    if (leg.targetId) applyVectorTarget(state, leg.targetId);
+    sequence.index++;
+    player.vectorTargetCursor = sequence.index;
+    player.vectorLeg = null;
+    if (sequence.index >= player.vectorTargets.length) sequence.phase = 'return';
+  }
+}
+
+function defeatEnemy(state, enemy, { awardVectorEnergy = true } = {}) {
+  if (enemy.destroyed) return;
+  enemy.destroyed = true; state.kills += 1; state.combo += 1; state.comboTimer = 2.8;
+  const burstColor = enemy.type.startsWith('nano-') || enemy.type === 'lari-harbinger' ? '#b46ac8' : enemy.type === 'cyborg-space-whale' ? '#72d9c7' : '#f3ad78';
+  state.particles.push({ type: 'explosion', x: center(enemy).x, y: center(enemy).y, life: 0.46, maxLife: 0.46, size: clamp(Math.max(enemy.w, enemy.h) * 0.82, 18, 92), color: burstColor, seed: enemy.id.length * 37 + state.kills });
+  state.score += enemy.score * Math.min(3, 1 + Math.floor(state.combo / 6) * 0.25);
+  if (awardVectorEnergy && state.player.vectorActive <= 0) state.player.vectorEnergy = Math.min(100, state.player.vectorEnergy + (enemy.type.startsWith('nano-') ? 7 : 3));
+  spawnDrop(state, enemy);
+  if (enemy.type === 'mineral-carrier') resolveSecretObjective(state, 'destroy-mineral-carrier');
+  if (enemy.type === 'relay-turret') {
+    const waveId = enemy.waveId || 'unassigned';
+    state.relayNodesDestroyedByWave[waveId] = (state.relayNodesDestroyedByWave[waveId] || 0) + 1;
+    if (state.relayNodesDestroyedByWave[waveId] >= 3) resolveSecretObjective(state, 'destroy-three-relay-nodes');
+  }
+  if (enemy.type === 'flock-anchor') resolveSecretObjective(state, 'destroy-flock-anchor');
+  if (enemy.type === 'cargo-lock') resolveSecretObjective(state, 'destroy-cargo-lock');
+}
+
+export function resolveSecretObjective(state, trigger) {
+  const secret = state?.secrets?.find(entry => entry.trigger === trigger && !entry.completed);
+  if (!secret) return false;
+  secret.discovered = true; secret.completed = true;
+  const rewards = [secret.reward, secret.bonusReward].filter(Boolean);
+  rewards.forEach((reward, index) => {
+    if (reward.kind === 'relay-fragment') state.relayFragments += reward.amount;
+    else if (reward.kind === 'vector-cell') state.player.vectorEnergy = Math.min(100, state.player.vectorEnergy + reward.amount);
+    else collectSpaceDrop(state, { id: `secret-${secret.id}-${index}`, kind: reward.kind, weapon: reward.weapon, amount: reward.amount });
+  });
+  state.cameraEvents.push({ type: 'secret-revealed', secretId: secret.id, at: state.elapsed });
+  return true;
+}
+
+function spawnBossIfNeeded(state) {
+  if (state.boss || state.bossIntroStarted || state.bossEncounterState === 'BOSS_DEFEATED') return false;
+  state.bossIntroStarted = true;
+  state.bossEncounterState = 'BOSS_INTRO';
+  state.boss = createBoss(state.cameraY + 80);
+  state.cameraEvents.push({ type: 'boss-intro', at: state.elapsed });
+  state.bossEncounterState = 'BOSS_ACTIVE';
+  return true;
+}
+
+function refreshBossPhase(boss) {
+  if (!boss || boss.defeated) return;
+  if (boss.phase === 1 && boss.arms.left.destroyed && boss.arms.right.destroyed) {
+    boss.phase = 2;
+    boss.phaseLabel = 'NÚCLEO EXPOSTO';
+    boss.vulnerability = Math.max(boss.vulnerability, 1.1);
+  }
+  if (boss.phase >= 2 && boss.coreHealth <= boss.coreMaxHealth * 0.42 && boss.phase < 3) {
+    boss.phase = 3;
+    boss.phaseLabel = 'NÚCLEO INSTÁVEL';
+    boss.attackCooldown = Math.min(boss.attackCooldown, 0.55);
+  }
+}
+
+export function damageBossArm(state, side, amount = 1) {
+  const boss = state?.boss;
+  const arm = boss?.arms?.[side];
+  if (!boss || boss.defeated || boss.phase !== 1 || boss.vulnerability <= 0 || !arm || arm.destroyed || !finite(amount) || amount <= 0) return false;
+  const applied = Math.min(arm.health, amount);
+  arm.health = Math.max(0, arm.health - applied);
+  boss.health = Math.max(0, boss.health - applied);
+  if (arm.health <= 0) {
+    arm.destroyed = true;
+    state.cameraEvents.push({ type: 'boss-arm-destroyed', side, at: state.elapsed });
+    state.particles.push({ type: 'boss-arm-burst', x: arm.hitbox.x + arm.hitbox.w / 2, y: arm.hitbox.y + arm.hitbox.h / 2, life: 0.55, maxLife: 0.55, size: 52, color: '#a8d6d0', seed: side === 'left' ? 421 : 422 });
+  }
+  refreshBossPhase(boss);
+  return true;
+}
+
+export function damageBossCore(state, amount = 1) {
+  const boss = state?.boss;
+  if (!boss || boss.defeated || boss.phase < 2 || boss.vulnerability <= 0 || !boss.core || !finite(amount) || amount <= 0) return false;
+  const applied = Math.min(boss.coreHealth, amount);
+  boss.coreHealth = Math.max(0, boss.coreHealth - applied);
+  boss.health = Math.max(0, boss.health - applied);
+  refreshBossPhase(boss);
+  if (boss.coreHealth <= 0) resolveBossVictory(state);
+  return true;
+}
+
+// Compatibility shim for callers that still identify the original singularity core.
+export function damageBossPart(state, partId, amount = 1) {
+  if (partId === 'singularity-core') return damageBossCore(state, amount);
+  if (partId === 'left-arm' || partId === 'boss-left-arm') return damageBossArm(state, 'left', amount);
+  if (partId === 'right-arm' || partId === 'boss-right-arm') return damageBossArm(state, 'right', amount);
+  return false;
+}
+
+export function resolveBossVictory(state) {
+  const boss = state?.boss;
+  if (!boss || boss.defeated || boss.coreHealth > 0 || boss.rewardGranted) return false;
+  boss.defeated = true; boss.health = 0; boss.coreHealth = 0; boss.rewardGranted = true;
+  boss.vulnerability = 0; boss.pendingAttack = null; boss.state = 'DEFEATED';
+  state.enemyProjectiles = [];
+  state.cameraEvents.push({ type: 'boss-defeated', at: state.elapsed });
+  state.routeExitOpened = true;
+  state.bossEncounterState = 'BOSS_DEFEATED';
+  if (!state.testMode) {
+    state.particles.push({ type: 'boss-victory-burst', x: boss.x + boss.w / 2, y: boss.y + boss.h / 2, life: 0.8, maxLife: 0.8, size: 92, color: '#a8d6d0', seed: 420 });
+    state.score += 12000; state.relayFragments += 1; state.collected.cores += 3;
+    state.pickups.push({ id: 'lari-post-boss-continue', kind: 'continue', amount: 1, x: clamp(state.player.x + state.player.w / 2 - 12, 12, 924), y: state.cameraY + 300, w: 24, h: 24, age: 0, collected: false, guaranteed: true });
+  }
+  return true;
+}
+
+function updateBoss(state, dt) {
+  const boss = state.boss;
+  if (!boss || boss.defeated) return;
+  boss.age += dt;
+  boss.y = state.cameraY + 108 + Math.sin(boss.age * 1.05) * 17;
+  boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2 + Math.sin(boss.age * 0.48) * 34;
+  boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
+  boss.core.y = boss.y + 62;
+  boss.arms.left.hitbox.x = boss.x - 45;
+  boss.arms.right.hitbox.x = boss.x + 239;
+  boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
+  boss.vulnerability = Math.max(0, boss.vulnerability - dt);
+  refreshBossPhase(boss);
+  if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : 'CORE_EXPOSED';
+  else if (boss.pendingAttack) boss.state = 'ATTACK_TELEGRAPH';
+  else boss.state = 'MANIFESTATION';
+
+  if (!boss.pendingAttack && boss.vulnerability <= 0) {
+    boss.attackCooldown -= dt;
+    if (boss.attackCooldown <= 0) {
+      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'];
+      boss.pendingAttack = patterns[boss.attackIndex % patterns.length];
+      boss.attackIndex += 1;
+      boss.telegraphTimer = boss.phase === 3 ? 0.48 : 0.68;
+      boss.attackCooldown = 999;
+      boss.state = 'ATTACK_TELEGRAPH';
+      state.cameraEvents.push({ type: 'boss-telegraph', pattern: boss.pendingAttack, at: state.elapsed });
+    }
+  }
+  if (boss.pendingAttack) {
+    boss.telegraphTimer -= dt;
+    if (boss.telegraphTimer <= 0) {
+      const c = { x: boss.x + boss.w / 2, y: boss.y + boss.h - 10 };
+      if (boss.pendingAttack === 'DUAL-ARM-SWEEP') {
+        for (const side of ['left', 'right']) {
+          const arm = boss.arms[side];
+          if (arm.destroyed) continue;
+          const ax = arm.hitbox.x + arm.hitbox.w / 2;
+          for (let i = -1; i <= 1; i++) state.enemyProjectiles.push({ x: ax + i * 18, y: arm.hitbox.y + arm.hitbox.h, w: 12, h: 18, vx: i * 38, vy: 245, damage: 1, life: 3.2, color: '#8e9fb1', pattern: 'arm-sweep' });
+        }
+      } else if (boss.pendingAttack === 'CORE-BURST') {
+        for (let i = -4; i <= 4; i++) state.enemyProjectiles.push({ x: c.x + i * 18, y: c.y, w: 12, h: 20, vx: i * 42, vy: 275, damage: 1, life: 3.1, color: '#b89bd1', pattern: 'core-burst' });
+      } else if (boss.pendingAttack === 'HEX-WEAVE') {
+        for (let i = -3; i <= 3; i++) state.enemyProjectiles.push({ x: c.x + i * 25, y: c.y, w: 11, h: 16, vx: i * 26, vy: 215, damage: 1, life: 3.4, color: '#84b7bd', pattern: 'hex' });
+      } else if (boss.pendingAttack === 'SERPENT-LANCE') {
+        for (let i = -1; i <= 1; i++) state.enemyProjectiles.push({ x: c.x + i * 38, y: c.y, w: 13, h: 24, vx: i * 45, vy: 275, damage: 1, life: 3.2, color: '#8e9fb1', pattern: 'lance' });
+      } else {
+        for (let i = -2; i <= 2; i++) state.enemyProjectiles.push({ x: c.x, y: c.y, w: 10, h: 16, vx: i * 48, vy: 230 + Math.abs(i) * 10, damage: 1, life: 3.2, color: '#9b8fc4', pattern: 'wing' });
+      }
+      boss.pendingAttack = null;
+      boss.vulnerability = boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
+      boss.attackCooldown = 1.25;
+      boss.state = 'CORE_EXPOSED';
+    }
+  }
+}
+
+function hitBoss(state, sweptShotRect, projectileDamage = 1) {
+  const boss = state.boss;
+  if (!boss || boss.defeated || boss.vulnerability <= 0) return false;
+  if (boss.phase === 1) {
+    for (const side of ['left', 'right']) {
+      const arm = boss.arms[side];
+      if (arm && !arm.destroyed && overlap(sweptShotRect, arm.hitbox)) return damageBossArm(state, side, Math.min(projectileDamage, 42));
+    }
+    return false;
+  }
+  if (boss.core && overlap(sweptShotRect, boss.core)) return damageBossCore(state, Math.min(projectileDamage, 42));
+  return false;
+}
+
+function updateProjectiles(state, dt, enemyDt = dt) {
+  for (const projectile of state.playerProjectiles) {
+    const old = { x: projectile.x, y: projectile.y };
+    projectile.x += projectile.vx * dt; projectile.y += projectile.vy * dt; projectile.life -= dt;
+    if (projectile.pattern === 'homing') {
+      const target = state.enemies.filter(enemy => enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked)).sort((a, b) => Math.abs(center(a).x - projectile.x) - Math.abs(center(b).x - projectile.x))[0];
+      if (target) projectile.vx += clamp((center(target).x - projectile.x) * 2.4, -300, 300) * dt;
+    }
+    let hitSomething = false;
+    for (const enemy of state.enemies) {
+      if (enemy.health <= 0) continue;
+      const left = Math.min(old.x, projectile.x); const top = Math.min(old.y, projectile.y);
+      const rect = { x: left, y: top, w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
+      if (overlap(rect, enemy)) {
+        enemy.health -= projectile.damage; enemy.hitFlash = 0.12; if (enemy.neutralUntilProvoked) enemy.provoked = true;
+        if (enemy.health <= 0) defeatEnemy(state, enemy);
+        hitSomething = true; if (!projectile.pierce) projectile.life = 0;
+        if (!projectile.pierce) break;
+      }
+    }
+    if (!hitSomething) {
+      const shotRect = { x: Math.min(old.x, projectile.x), y: Math.min(old.y, projectile.y), w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
+      for (const block of state.debrisBlocks || []) {
+        if (block.destroyed || !overlap(shotRect, block)) continue;
+        block.health -= projectile.damage;
+        if (block.health <= 0) destroyDebrisBlock(state, block);
+        hitSomething = true;
+        if (!projectile.pierce) { projectile.life = 0; break; }
+      }
+    }
+    if (!hitSomething) {
+      const shotRect = { x: Math.min(old.x, projectile.x), y: Math.min(old.y, projectile.y), w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
+      for (const asteroid of state.asteroids || []) {
+        if (asteroid.destroyed) continue;
+        const rockRect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
+        if (!overlap(shotRect, rockRect)) continue;
+        asteroid.health -= projectile.damage;
+        if (asteroid.health <= 0) destroyAsteroid(state, asteroid);
+        hitSomething = true;
+        if (!projectile.pierce) { projectile.life = 0; break; }
+      }
+    }
+    if (!hitSomething && state.boss && !state.boss.defeated) {
+      const shotRect = { x: Math.min(old.x, projectile.x), y: Math.min(old.y, projectile.y), w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
+      const bossTargets = state.boss.phase === 1
+        ? ['left', 'right'].map(side => state.boss.arms[side]).filter(arm => arm && !arm.destroyed).map(arm => arm.hitbox)
+        : [state.boss.core];
+      if (bossTargets.some(target => target && overlap(shotRect, target))) {
+        hitBoss(state, shotRect, projectile.damage);
+        if (!projectile.pierce) projectile.life = 0;
+      }
+    }
+  }
+  const field = SPACE_ROUTE_02.playfield;
+  state.playerProjectiles = state.playerProjectiles.filter(p => p.life > 0 && p.x + p.w > field.x && p.x < field.x + field.width && p.y > state.cameraY + field.y - 1000 && p.y < state.cameraY + field.y + field.height + 160);
+  state.asteroids = (state.asteroids || []).filter(asteroid => !asteroid.destroyed);
+  state.debrisBlocks = (state.debrisBlocks || []).filter(block => !block.destroyed);
+  for (const shot of state.enemyProjectiles) {
+    shot.age = (shot.age || 0) + enemyDt;
+    const curve = shot.curveAmplitude ? Math.sin(shot.age * shot.curveFrequency + shot.curvePhase) * shot.curveAmplitude : 0;
+    shot.x += (shot.vx + curve) * enemyDt; shot.y += shot.vy * enemyDt; shot.life -= enemyDt;
+  }
+  state.enemyProjectiles = state.enemyProjectiles.filter(p => p.life > 0 && p.x + p.w > field.x && p.x < field.x + field.width && p.y > state.cameraY + field.y - 100 && p.y < state.cameraY + field.y + field.height + 160);
+}
+
+function updatePickups(state, dt) {
+  for (const drop of state.pickups) {
+    if (drop.collected) continue;
+    drop.age += dt; drop.y += (state.scrollSpeed + (drop.fallSpeed ?? 72)) * dt;
+    const field = SPACE_ROUTE_02.playfield;
+    drop.x = clamp(drop.x + Math.sin(drop.age * 2.2) * 22 * dt, field.x, field.x + field.width - drop.w);
+    const p = state.player;
+    const distance = Math.hypot((drop.x + drop.w / 2) - (p.x + p.w / 2), (drop.y + drop.h / 2) - (p.y + p.h / 2));
+    if (distance < 52) collectSpaceDrop(state, drop);
+  }
+  state.pickups = state.pickups.filter(drop => !drop.collected && drop.y < state.cameraY + 650);
+}
+
+function updateSecrets(state) {
+  const whale = state.enemies.find(enemy => enemy.type === 'cyborg-space-whale' && enemy.health > 0);
+  if (whale && !whale.provoked) {
+    const parasites = state.enemies.filter(enemy => ['black-dart','cyber-vine'].includes(enemy.type) && Math.abs(enemy.y - whale.y) < 220);
+    if (parasites.length === 0 && state.cameraY > 66000) resolveSecretObjective(state, 'protect-cyborg-whale');
+  }
+  const lock = state.enemies.find(enemy => enemy.type === 'cargo-lock' && enemy.health <= 0);
+  if (lock) resolveSecretObjective(state, 'destroy-cargo-lock');
+}
+
+const ROUTE_WEAPON_CACHES = [
+  { id: 'route-cache-dispenser', at: 10500, weapon: 'wide-array', amount: 180 },
+  { id: 'route-cache-phase-lance', at: 26250, weapon: 'phase-lance', amount: 72 },
+  { id: 'route-cache-guided-missile', at: 41700, weapon: 'guided-missile', amount: 36 },
+  { id: 'route-cache-relay-chain', at: 59000, weapon: 'relay-chain', amount: 90 },
+  { id: 'route-cache-final-resupply', at: 76000, weapon: 'wide-array', amount: 240 },
+];
+
+function spawnRouteWeaponCaches(state) {
+  for (const cache of ROUTE_WEAPON_CACHES) {
+    if (state.weaponCachesSpawned.includes(cache.id) || state.cameraY < cache.at - 520) continue;
+    state.weaponCachesSpawned.push(cache.id);
+    if (state.claimedLoot.includes(cache.id)) continue;
+    state.pickups.push({ id: cache.id, kind: 'weapon', amount: cache.amount, weapon: cache.weapon,
+      x: 468, y: cache.at - 260, w: 24, h: 24, age: 0, collected: false, routeCache: true });
+  }
+}
+
+export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
+  if (!state || state.status !== 'running') return false;
+  if (!finite(dt) || dt < 0) throw new TypeError('Space route delta time must be finite and non-negative.');
+  const elapsed = Math.min(dt, 0.25);
+  const player = state.player;
+  state.elapsed += elapsed;
+  if (state.preBossGateActive) {
+    const remaining = state.enemies.some(enemy => enemy.waveId === state.preBossGateWaveId && enemy.health > 0 && !enemy.destroyed);
+    if (!remaining) {
+      state.preBossGateActive = false;
+      state.preBossGateWaveId = null;
+      // Start Lari as soon as the final formation is cleared. Do not make the
+      // encounter depend on a second distant wave marker after the gate opens.
+      state.bossEncounterState = 'BOSS_INTRO';
+      spawnBossIfNeeded(state);
+    }
+  }
+  if (!state.preBossGateActive) {
+    state.cameraY = Math.min(state.routeLength, state.cameraY + state.scrollSpeed * elapsed);
+  }
+  spawnRouteWeaponCaches(state);
+  state.segment = getRouteSegmentAt(state.cameraY);
+  if (state.segment.id !== state.lastSegmentId) {
+    state.lastSegmentId = state.segment.id; state.segmentEnteredAt = state.elapsed;
+    state.cameraEvents.push({ type: 'segment-enter', segmentId: state.segment.id, at: state.elapsed });
+  }
+  let x = (input.moveRight ? 1 : 0) - (input.moveLeft ? 1 : 0);
+  let y = (input.moveDown ? 1 : 0) - (input.moveUp ? 1 : 0);
+  const directionLength = Math.hypot(x, y);
+  if (directionLength > 1) { x /= directionLength; y /= directionLength; }
+  const field = SPACE_ROUTE_02.playfield;
+  const inRupture = !!player.vectorSequence;
+  const movementSpeed = input.focus ? player.speed * 0.58 : player.speed;
+  if (!inRupture) {
+    player.vx += (x * player.acceleration - player.vx * (x ? 0.4 : 5.8)) * elapsed;
+    player.vy += (y * player.acceleration - player.vy * (y ? 0.4 : 5.8)) * elapsed;
+    player.vx = clamp(player.vx, -movementSpeed, movementSpeed); player.vy = clamp(player.vy, -movementSpeed, movementSpeed);
+    player.x = clamp(player.x + player.vx * elapsed, field.x + 12, field.x + field.width - 12 - player.w);
+    player.screenY = clamp(player.screenY + player.vy * elapsed, field.y, field.y + field.height - player.h);
+    player.y = state.cameraY + player.screenY;
+  } else {
+    player.vx = 0; player.vy = 0;
+  }
+  player.invulnerable = Math.max(0, player.invulnerable - elapsed); player.hitFlash = Math.max(0, player.hitFlash - elapsed);
+  player.dashCooldown = Math.max(0, player.dashCooldown - elapsed); player.dashTimer = Math.max(0, (player.dashTimer || 0) - elapsed); player.fireCooldown = Math.max(0, player.fireCooldown - elapsed);
+  player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + elapsed * 3.0);
+  if (!inRupture && input.boost && player.dashCooldown <= 0 && player.vectorEnergy >= 18) {
+    const dashStart = { x: player.x, y: player.y, w: player.w, h: player.h };
+    player.vectorEnergy -= 18; player.dashCooldown = 0.82; player.invulnerable = Math.max(player.invulnerable, 0.34);
+    const cardinal = ['left', 'right', 'up', 'down'].includes(input.boostDirection) ? input.boostDirection : null;
+    let dx = cardinal === 'left' ? -1 : cardinal === 'right' ? 1 : cardinal ? 0 : (x || clamp(player.vx / Math.max(1, player.speed), -1, 1));
+    let dy = cardinal === 'up' ? -1 : cardinal === 'down' ? 1 : cardinal ? 0 : y;
+    if (!cardinal && !dx && !dy) dy = -1;
+    const magnitude = Math.hypot(dx, dy) || 1;
+    dx /= magnitude; dy /= magnitude;
+    player.dashVectorX = dx; player.dashVectorY = dy; player.dashTimer = 0.22;
+    const dashDistance = 112;
+    player.x = clamp(player.x + dx * dashDistance, field.x + 12, field.x + field.width - 12 - player.w);
+    player.screenY = clamp(player.screenY + dy * dashDistance, field.y, field.y + field.height - player.h); player.y = state.cameraY + player.screenY;
+    const dashEnd = { x: player.x, y: player.y, w: player.w, h: player.h };
+    const sweep = {
+      x: Math.min(dashStart.x, dashEnd.x) - 10,
+      y: Math.min(dashStart.y, dashEnd.y) - 10,
+      w: Math.max(dashStart.x + dashStart.w, dashEnd.x + dashEnd.w) - Math.min(dashStart.x, dashEnd.x) + 20,
+      h: Math.max(dashStart.y + dashStart.h, dashEnd.y + dashEnd.h) - Math.min(dashStart.y, dashEnd.y) + 20,
+    };
+    let hits = 0;
+    for (const enemy of state.enemies) {
+      if (enemy.health <= 0 || (enemy.neutralUntilProvoked && !enemy.provoked) || !overlap(sweep, enemy)) continue;
+      enemy.health -= 72; enemy.hitFlash = 0.2; hits++;
+      if (enemy.health <= 0) defeatEnemy(state, enemy);
+    }
+    if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
+      if (state.boss.phase === 1) {
+        for (const side of ['left', 'right']) { const arm = state.boss.arms[side]; if (arm && !arm.destroyed && overlap(sweep, arm.hitbox) && damageBossArm(state, side, 88)) hits++; }
+      } else if (overlap(sweep, state.boss.core) && damageBossCore(state, 88)) hits++;
+    }
+    state.cameraEvents.push({ type: 'dash', hits, at: state.elapsed });
+    if (hits) state.cameraEvents.push({ type: 'dash-hit', hits, at: state.elapsed });
+  }
+  if (!inRupture && input.specialPressed) activateVectorRupture(state);
+  updateVectorRupture(state, elapsed);
+  const combatDt = player.vectorActive > 0 ? elapsed * 0.16 : elapsed;
+  if (!player.vectorSequence && input.fire && player.fireCooldown <= 0) {
+    const profile = WEAPON_PROFILES.find(weapon => weapon.id === player.weapon) ?? WEAPON_PROFILES[0];
+    if (profile.ammo === Infinity || (player.ammo[player.weapon] || 0) > 0) {
+      firePlayerWeapon(state); player.fireCooldown = 1 / profile.rate;
+    } else player.weapon = 'vector-cannon';
+  }
+  if (!player.vectorSequence && input.switchWeapon) {
+    const available = WEAPON_PROFILES.filter(weapon => player.unlockedWeapons.includes(weapon.id));
+    const index = Math.max(0, available.findIndex(weapon => weapon.id === player.weapon));
+    const next = available[(index + 1) % available.length];
+    if (next && next.id !== player.weapon) { player.weapon = next.id; state.cameraEvents.push({ type: 'weapon-switched', weapon: next.id, at: state.elapsed }); }
+  }
+  if (!player.vectorSequence && input.bombPressed && player.bombs > 0) {
+    player.bombs -= 1; state.enemyProjectiles = []; state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
+    if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
+      if (state.boss.phase === 1) {
+        const nearest = ['left', 'right'].filter(side => !state.boss.arms[side].destroyed).sort((a, b) => Math.abs(state.boss.arms[a].hitbox.x - player.x) - Math.abs(state.boss.arms[b].hitbox.x - player.x))[0];
+        if (nearest) damageBossArm(state, nearest, 75);
+      } else damageBossCore(state, 75);
+    }
+    state.cameraEvents.push({ type: 'emp-bomb', at: state.elapsed });
+  }
+  for (const wave of state.waves) {
+    if (!state.spawnedWaves.includes(wave.id) && state.cameraY >= wave.worldY) {
+      if (wave.enemies.some(enemy => enemy.type === 'lari-harbinger') && state.preBossGateActive) continue;
+      state.spawnedWaves.push(wave.id);
+      if (wave.id === state.waves.at(-2)?.id) {
+        state.bossEncounterState = 'LAST_PRE_BOSS_WAVE';
+        state.preBossGateActive = true;
+        state.preBossGateWaveId = wave.id;
+        state.bossEncounterState = 'CLEAR_PRE_BOSS_WAVE';
+      }
+      if (wave.enemies.some(enemy => enemy.type === 'lari-harbinger')) spawnBossIfNeeded(state);
+      for (const [index, spec] of wave.enemies.entries()) {
+        const enemy = createEnemy(spec, wave, index, state.cameraY);
+        if (enemy) state.enemies.push(enemy);
+      }
+    }
+  }
+  updateAsteroids(state, elapsed);
+  updateDebrisBlocks(state, elapsed);
+  state.enemies.forEach(enemy => updateEnemy(enemy, state, combatDt));
+  state.enemies = state.enemies.filter(enemy => {
+    if (enemy.health <= 0) { if (!enemy.destroyed) defeatEnemy(state, enemy); return false; }
+    return enemy.y < state.cameraY + 760;
+  });
+  updateProjectiles(state, elapsed, combatDt);
+  player.grazeCooldown = Math.max(0, (player.grazeCooldown || 0) - elapsed);
+  for (const shot of state.enemyProjectiles) {
+    const playerRect = getSpaceRoutePlayerHitbox(player);
+    if (overlap(shot, playerRect)) {
+      damageSpaceRoutePlayer(state, shot.damage || 1, shot.pattern); shot.life = 0;
+      continue;
+    }
+    const gapX = Math.max(0, playerRect.x - (shot.x + shot.w), shot.x - (playerRect.x + playerRect.w));
+    const gapY = Math.max(0, playerRect.y - (shot.y + shot.h), shot.y - (playerRect.y + playerRect.h));
+    if (!shot.nearMissAwarded && player.grazeCooldown <= 0 && Math.hypot(gapX, gapY) <= 7) {
+      shot.nearMissAwarded = true; player.grazeCooldown = 0.12; state.grazes = (state.grazes || 0) + 1;
+      state.score += 35; player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + 0.55);
+      state.cameraEvents.push({ type: 'near-miss', at: state.elapsed });
+    }
+  }
+  state.enemyProjectiles = state.enemyProjectiles.filter(shot => shot.life > 0);
+  const playerHitbox = getSpaceRoutePlayerHitbox(player);
+  for (const enemy of state.enemies) {
+    if (overlap(enemy, playerHitbox)) {
+      if (enemy.type === 'cyborg-space-whale' && !enemy.provoked) continue;
+      damageSpaceRoutePlayer(state, 1, enemy.type);
+    }
+  }
+  updatePickups(state, elapsed); updateSecrets(state); updateBoss(state, combatDt);
+  if (state.comboTimer > 0) state.comboTimer -= elapsed; else state.combo = 0;
+  state.particles = state.particles.filter(p => (p.life -= elapsed) > 0);
+  if (state.testMode && state.boss?.defeated) {
+    state.bossEncounterState = 'VICTORY';
+    state.status = 'victory';
+    state.lastResult = getSpaceMissionResult(state);
+    state.cameraEvents.push({ type: 'test-complete', at: state.elapsed });
+    return true;
+  }
+  if (state.boss?.defeated && state.cameraY < state.routeLength) state.bossEncounterState = 'BLOOD_COLD_APPROACH';
+  if (state.cameraY >= state.routeLength && (!state.boss || state.boss.defeated)) {
+    state.bossEncounterState = 'VICTORY';
+    state.status = 'victory';
+    state.lastResult = getSpaceMissionResult(state);
+    state.cameraEvents.push({ type: 'blood-cold-arrival', at: state.elapsed });
+  }
+  return true;
+}
+
+export function getSpaceMissionResult(state) {
+  const rewards = [];
+  const add = (type, amount) => { if (finite(amount) && amount > 0) rewards.push({ type, amount: Math.floor(amount) }); };
+  if (state?.status === 'victory' && !state.testMode) {
+    add('score', Math.floor(state.score || 0));
+    add('relay', state.relayFragments || 0);
+    add('core', state.collected?.cores || 0);
+    add('life', state.collected?.lives || 0);
+    add('armor', state.collected?.armor || 0);
+    add('grenade', state.collected?.bombs || 0);
+  }
+  return {
+    stageId: SPACE_ROUTE_02.id, status: state?.status === 'victory' ? 'victory' : 'defeat',
+    score: Math.max(0, Math.floor(state?.score || 0)), elapsed: Math.max(0, state?.elapsed || 0),
+    rewards,
+    secrets: (state?.secrets || []).filter(secret => secret.completed).map(secret => secret.id),
+    relayFragments: state?.relayFragments || 0,
+    weapons: state?.player?.unlockedWeapons || ['vector-cannon'],
+    weaponAmmo: state?.player?.ammo || {},
+    returnTarget: 'blood-cold-arrival',
+  };
+}

@@ -1,0 +1,6 @@
+import {World} from './src/world.js';import {Combat} from './src/combat.js';
+const w=new World(),c=new Combat(w),rooms=w.rooms.filter(r=>r.isBiome);
+for(const room of rooms){const enemies=w.enemies.filter(e=>e.room===room.id&&!e.boss);if(enemies.filter(e=>e.y+e.h<770).length<10)throw new Error('Enemies are not spread through elevated platforms in '+room.id);if(new Set(enemies.map(e=>Math.round(e.y))).size<6)throw new Error('Enemy height variation is too low in '+room.id);if(new Set(enemies.map(e=>Math.floor(e.x/600))).size<7)throw new Error('Enemies are not spread horizontally across the biome in '+room.id);}
+const e={room:'hub',x:40,y:700,w:44,h:46,dir:-1,patrolMin:40,patrolMax:140};c.moveGroundEnemy(e,-120,[]);if(e.x!==40||e.dir!==1)throw new Error('Patrol must turn before walking off the platform edge');
+const player={room:'hub',x:300,y:650,w:36,h:56,vx:220,vy:0};const ranged={x:80,y:650,w:44,h:46};const a=c.predictiveAngle(ranged,player,220);if(!(a>0&&a<.4))throw new Error('Ranged enemies should lead a moving target, not aim at its prior coordinates');
+console.log('PASS: enemy placements span platform tiers, patrols respect platform edges, and ranged aiming predicts player movement');

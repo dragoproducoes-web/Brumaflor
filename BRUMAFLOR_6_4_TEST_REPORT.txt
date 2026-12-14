@@ -1,0 +1,309 @@
+
+== test-ai-role-behaviors.mjs ==
+PASS: flanker uses lateral repositioning and defender protects a guard zone instead of unbounded pursuit
+
+== test-art-v2.mjs ==
+PASS: six curated art layers lazy-load and draw at native resolution; four unmatched biomes retain original backgrounds; transparent Computaflor draws at existing checkpoints; failed concept art restores original background opacities
+
+== test-art-v3.mjs ==
+PASS: platform atlas, 12 enemy archetypes, 3 boss variants and puzzle-object artwork present
+
+== test-art-v5-slots.mjs ==
+PASS: 95 correctly dimensioned/alpha-tagged image slots exist; roots, ground, ceiling, doors, consoles and sprite sheets are actually consumed by renderer; no new art was generated
+
+== test-assets.mjs ==
+PASS: 10 biome paintings, 10 softened far layers and 10 texture plates are present
+
+== test-audio-feedback.mjs ==
+PASS: WebAudio effects generate after unlock and fail safely when unavailable
+
+== test-boss-continue-idempotent.mjs ==
+PASS: all three bosses leave exactly one continue; repeated same-frame kill resolution cannot duplicate it, including final-boss victory
+
+== test-bosses-final-access.mjs ==
+PASS: 5x boss bodies, raised boss HP, hidden final arena, genuinely elevated dash/triple-jump ascent, and victory state
+
+== test-camera-main-integration.mjs ==
+PASS: startup, new game, continue, room transitions and respawn all synchronize camera; normal follow remains smooth
+
+== test-camera-startup.mjs ==
+PASS: fresh-start/save/respawn camera target is snapped; normal camera tracking remains smooth and clamped
+
+== test-chambers-map.mjs ==
+PASS: 20 public-biome gallery volumes and one hidden final-arena chamber map to real world-space platforms; final arena remains concealed until the entrance is discovered
+
+== test-collision-profiles.mjs ==
+PASS: geometry is explicitly classified as solid, one-way, projectile-only, decorative or traversable, with independent collision channels
+
+== test-combat-stun-is-real.mjs ==
+PASS: stun is an actual simulation state that freezes enemy movement and attacks
+
+== test-controls-custom.mjs ==
+PASS: all 21 actions are remappable, duplicates blocked, preferences persist, defaults restore, and gameplay input locks during remapping
+PASS: configured map key toggles open and closed through real keydown handling
+
+== test-controls-migration-v3.mjs ==
+PASS: v2 controls migrate to the new defaults while preserving genuine custom bindings and removing obsolete diagonal bindings
+
+== test-controls.mjs ==
+PASS: A/D movement, W/S aiming, K jump, J fire, I interact, G grenade, B EMP, L switch, 1–6 weapons and M map
+
+== test-dash-hit-stuns-enemy.mjs ==
+PASS: dash hit keeps the existing damage and applies a short, real enemy stun
+
+== test-dash-independent-aim.mjs ==
+PASS: rightward dash remains independent from leftward weapon aim
+
+== test-dash-loot.mjs ==
+PASS: dash damage is applied once per enemy per activation
+
+== test-difficulty-barriers.mjs ==
+PASS: difficulty scales enemies (130/180/200), 10 unique checkpoints, 10 collidable platform-route barriers
+
+== test-door-entry-animation.mjs ==
+PASS: visible approach, scale/fade, portal light pull and single room switch
+
+== test-door-hazard-clearance.mjs ==
+PASS: no hazard strip intersects any doorway approach or activation zone
+
+== test-door-integration.mjs ==
+PASS: 30 doors preserve layout, use integrated architecture, create no collision solids, old floating marker is absent, and screen frame remains removed
+
+== test-door-platform-clearance.mjs ==
+PASS: 30 doorway apertures are clear of overlapping platforms
+
+== test-door-transition-fade.mjs ==
+PASS: connected doors transition through a paced entry animation, switch rooms once at the midpoint and resume without teleport-like pop
+
+== test-eight-way-keyboard-aim.mjs ==
+PASS: eight-way aim uses W/S plus horizontal direction; no diagonal aim keys required
+
+== test-emp-boss-phases.mjs ==
+PASS: EMP respects explicit immune boss phases; damageable normal phases take 50%, final boss takes 30%
+
+== test-emp-core-visual.mjs ==
+PASS: EMP draws a short-lived player-centered luminous core, distinct interference rings and reduced-flash intensity
+
+== test-emp-pulse.mjs ==
+PASS: EMP snapshots visible same-room targets, consumes one charge, applies boss percentages, respects invulnerability and cannot kill the final boss
+
+== test-enemy-ai-distribution.mjs ==
+PASS: enemy placements span platform tiers, patrols respect platform edges, and ranged aiming predicts player movement
+
+== test-enemy-animation.mjs ==
+PASS: enemy sheets advance frame-by-frame, preserve SVG fallbacks and render without an obscuring procedural rig overlay
+
+== test-enemy-archetypes-states.mjs ==
+PASS: actual enemy types map to six archetypes and combat updates traverse attack/search/return states without wall vision
+
+== test-enemy-blocking.mjs ==
+PASS: enemy-only scenery blocks ground enemy patrols without entering player collision geometry
+
+== test-enemy-jump-execution.mjs ==
+PASS: a jump-capable enemy executes the ballistic route and settles on the intended upper platform
+
+== test-enemy-line-of-sight.mjs ==
+PASS: enemy perception ignores traversable thin columns but respects solid vertical obstruction
+
+== test-enemy-navigation-ai.mjs ==
+PASS: ground combat AI consumes the platform graph and refuses routes requiring unavailable jump capability
+
+== test-enemy-navigation-physics.mjs ==
+PASS: ground AI follows a physically reachable drop route and lands on the intended platform
+
+== test-enemy-navigation-routes.mjs ==
+PASS: platform graph routes walkers across reachable drops, gates jumps by capability and ignores thin vertical decor
+
+== test-explosive-save.mjs ==
+PASS: EMP and grenade stocks persist, clamp to finite limits, and migrate safely from schema 7
+
+== test-explosives-integration.mjs ==
+PASS: player inputs, Combat, custom grenade asset, effects, HUD, reduced-flash setting and touch controls are connected
+
+== test-friction.mjs ==
+PASS: ground momentum decays promptly and facing never counter-rotates against sustained movement
+
+== test-gameover-ui.mjs ==
+PASS: Game Over has the same full-screen menu overlay, hides when inactive and exposes working restart/menu targets
+
+== test-grenade-physics.mjs ==
+PASS: grenade stock, parabolic flight, wall/platform collision, radial falloff, room isolation and no self-damage
+
+== test-grenade-solid-platform-underside.mjs ==
+PASS: solid platforms block grenades from below while one-way ledges remain top-only
+
+== test-hud-layout.mjs ==
+PASS: compact gameplay HUD, hierarchical pause owns mission/clues, bounded notices and stable canvas viewport
+
+== test-input-double-tap-dash.mjs ==
+PASS: double-tapping A or D triggers the remappable dash action
+
+== test-input-emergency-pause.mjs ==
+PASS: Escape remains an emergency pause route and blur safely cancels capture/releases input
+
+== test-input-escape-repeat-once.mjs ==
+PASS: Escape opens pause once per physical key press and ignores browser auto-repeat
+
+== test-input-focus-loss-clears-stale-edges.mjs ==
+PASS: focus loss clears stale gameplay edges and held keys before requesting pause
+
+== test-input-focus-loss-preserves-pause-page.mjs ==
+PASS: focus loss pauses active gameplay but never navigates backward through an already-open pause menu
+
+== test-input-map-repeat-once.mjs ==
+PASS: map toggle responds once to physical keydown and ignores OS key repeat
+
+== test-input-mouse-remap.mjs ==
+PASS: mouse left/right/middle/side buttons remap, conflicts are blocked, capture cancels, input releases, bindings persist and defaults restore
+
+== test-input-pointer.mjs ==
+PASS: real Input pointer listeners map mouse aim to 960x540, click fires and pointer release stops fire
+
+== test-input-pointercancel-releases-buttons.mjs ==
+PASS: pointercancel releases mouse actions even when browser reports button -1
+
+== test-input-remapped-pause-repeat-once.mjs ==
+PASS: remapped pause key opens once and ignores OS key repeat
+
+== test-lives-continues.mjs ==
+PASS: five lives, Game Over, continues, exactly three authored hidden extra lives and boss continue loot
+
+== test-map-discovered-pending-secret.mjs ==
+PASS: map marks a discovered but unresolved secret without revealing other secret locations
+
+== test-map-progression-icons.mjs ==
+PASS: boss/arena/final-door symbols, hidden final arena, open/blocked/completed route styles and secret seals derive from real state
+
+== test-map-room-visibility-real.mjs ==
+PASS: real map reveals only hub initially, then only rooms reached through discovered exits
+
+== test-map-unknown-room-rendering.mjs ==
+PASS: map distinguishes nine unknown public rooms with anonymous markers, while hiding their names/layouts and the final arena
+
+== test-mouse-aim.mjs ==
+PASS: analog mouse aim supports arbitrary 360-degree angles with camera offset and fires along exact aim vector
+
+== test-mouse-keyboard-handoff.mjs ==
+PASS: mouse/keyboard aiming ownership switches on input source
+
+== test-navigation-ballistics-real.mjs ==
+PASS: platform jump edges follow ballistic height, horizontal reach, movement capability and blockers
+
+== test-navigation-cache-separates-agent-dimensions.mjs ==
+PASS: navigation graph cache separates actors by real body dimensions used in ballistic collision checks
+
+== test-navigation-cache-survives-frames.mjs ==
+PASS: navigation graph cache survives frames while topology is unchanged
+
+== test-navigation-gate-cache-invalidation.mjs ==
+PASS: navigation graph cache invalidates on real ability-gate state changes
+
+== test-navigation-parabola-obstacle.mjs ==
+PASS: jump route tests the parabolic entity trajectory against obstacles
+
+== test-navigation-prefers-lower-risk.mjs ==
+PASS: route planner trades modest distance for a substantially safer path
+
+== test-open-scene.mjs ==
+PASS: no screen-fixed cave frame; scene edges remain open and world geometry scrolls with the camera
+
+== test-pause-expedition-briefing.mjs ==
+PASS: pause brief centralizes current mission, puzzle/door interactions, revealed records and known bosses without leaking unknowns
+
+== test-pause-explosive-guidance.mjs ==
+PASS: pause inventory explains EMP and grenade mechanics separately and the jump binding describes chained jumps
+
+== test-pause-menu-model.mjs ==
+PASS: pause menu navigation stack supports nested pages and ESC returns one level before resuming
+
+== test-pause-secret-label.mjs ==
+PASS: pause secret log formats reward labels and completion state as readable text
+
+== test-platform-collision-classes.mjs ==
+PASS: fine vertical geometry is traversable by player, enemies and projectiles while horizontal platforms and barriers remain classified blockers
+
+== test-platform-projectile-pass.mjs ==
+PASS: player and hostile projectiles traverse a 20×500 metal column without losing their trajectories
+
+== test-player.mjs ==
+PASS: idle/run/fire, straight vertical shots, diagonal 8-way aiming and same-frame facing/shot direction
+
+== test-progression-explosives.mjs ==
+PASS: independent explosive inventories have finite caps, pickup overflow is not consumed, and authored refills are distributed through progression
+
+== test-projectile-intercept.mjs ==
+PASS: player projectiles intercept enemy shots before they can hit the player
+
+== test-projectile-swept-intercept.mjs ==
+PASS: swept-segment collision catches fast crossings and intercepted shots cannot damage the player later in the same frame
+
+== test-projectiles.mjs ==
+PASS: player/enemy projectiles collide with platforms and player shots can still damage destructible walls
+
+== test-puzzle-distribution.mjs ==
+PASS: 10 biome puzzles, four stations each, vertically distributed safe shelves, no device hitboxes, and ability-gated final routes
+
+== test-puzzle-hint-unlock.mjs ==
+PASS: boss/common enemies in the current biome gate hints; other biomes do not; clues reveal in three gradual stages
+
+== test-puzzle-progression.mjs ==
+PASS: all ten narrative puzzles solve through their real mechanic, timing puzzles are traversable, rewards are idempotent, doors unlock, and boss upgrades are usable
+
+== test-renderer-assets-debug-real.mjs ==
+PASS: renderer uses present 4-frame sheets/SVG fallbacks, exact frame crops and opt-in F3 collision debug
+
+== test-renderer-consumes-approved-v5-enemy-sheets.mjs ==
+PASS: ready V5 enemy animation strips are selected and cropped as 8 native 256x256 frames
+
+== test-renderer-no-missing-v5-requests.mjs ==
+PASS: renderer does not issue network requests for absent V5 art assets
+
+== test-renderer.mjs ==
+PASS: renderer completed a draw for all ten biomes plus the hidden final arena, including the geometric cave map, puzzles, animated enemies and bosses
+
+== test-restart-flow.mjs ==
+PASS: completed runs can continue, saves can be cleared, and a new run resets state with selected difficulty
+
+== test-save-boss-discovery-v10.mjs ==
+PASS: boss discovery is an independent persisted state and does not imply boss defeat
+
+== test-save-door-state-v10.mjs ==
+PASS: door completion is per-connection and survives schema 9 save/load
+
+== test-save-hints.mjs ==
+PASS: puzzle hint level persists through save/load
+
+== test-save-v8.mjs ==
+PASS: schema 10 persists secret/room/door and boss discovery plus per-connection completion; schema 9 migrates without false completion
+
+== test-save.mjs ==
+PASS: save/load restores relays, lives, continues, kill streak, six weapons, special ammunition, puzzle states, defeated enemies, migrated/persisted continue loot without duplication and canonical Computaflor respawn locations
+
+== test-secret-reveal-persistence.mjs ==
+PASS: destroying a secret wall persists discovery immediately; an uncollected reward remains visible and pending after reload
+
+== test-secrets-progress.mjs ==
+PASS: 14 stable hidden-reward records, discovery differs from completion, per-biome progress is truthful and empty biomes do not receive a false seal
+
+== test-semi-solid-platform-behavior.mjs ==
+PASS: semi-solid platforms support landing, allow upward traversal and do not block projectiles
+
+== test-special-weapons.mjs ==
+PASS: thorn, arc and homing seeker consume finite ammunition and fire their configured patterns; empty special ammo falls back safely
+
+== test-systems.mjs ==
+PASS: interconnected doors, hidden-door metadata, 360-degree muzzle, dash, projectile motion, triple jump, secret weapons, 10 large distributed puzzles and final triple-jump/dash seal
+
+== test-v5-art-manifest-gated-load.mjs ==
+PASS: renderer loads only manifest-approved shipped V5 art, skips awaiting slots, and preserves existing enemy spritesheets
+
+== test-weapon-articulation.mjs ==
+PASS: integrated rifle sprite is the only visible weapon layer; muzzle anchor remains finite across all aim angles
+
+== test-weapon-balance-profile.mjs ==
+PASS: six weapon profiles audited against 6.2; seeker is rebalanced to 6 damage; DPS and runtime fire use shared profiles
+
+== test-world.mjs ==
+PASS: 11 connected areas, 30 interconnected doors, 183 enemies, 120 items, 302 platforms, 10 puzzles, 3 bosses
+
+RESULTADO: 102 arquivos de teste aprovados.

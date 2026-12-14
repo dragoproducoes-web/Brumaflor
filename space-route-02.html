@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050b16"><title>Brumaflor · Travessia Vetorial</title>
+<style>
+:root{color-scheme:dark;--cyan:#83eee5;--gold:#e9d29a;--panel:#071522f2;--line:#52778d;--text:#e8f2f7}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02050c;color:var(--text);font-family:system-ui,Arial,sans-serif}
+body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,177.78vh);height:min(100vh,56.25vw);background:#030914;box-shadow:0 0 80px #000;overflow:hidden}
+#game{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;background:#030914}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(120deg,#020711e8,#071522d9)}.overlay[hidden]{display:none}
+.panel{width:min(650px,94%);max-height:95%;overflow:auto;padding:28px;background:linear-gradient(145deg,#0c1d2bf5,#08111df5);border:1px solid #64869b;border-radius:18px;box-shadow:0 18px 70px #000d;text-align:center}
+.kicker{color:var(--cyan);font-size:10px;letter-spacing:4px;font-weight:900}.title{font-size:clamp(25px,4vw,42px);line-height:1.02;color:var(--gold);margin:9px 0 12px;letter-spacing:1px}.copy{font-size:13px;line-height:1.6;color:#b9cbd5;margin:0 auto 18px;max-width:520px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:18px}button,a.button{border:1px solid #7895a8;background:#102338;color:#eaf8ff;border-radius:9px;padding:12px 16px;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none;touch-action:manipulation}button.primary,a.primary{background:linear-gradient(110deg,#155064,#1b685f);border-color:#83e8df;color:#f4fffc}button:focus-visible,a:focus-visible{outline:2px solid #9cf5eb;outline-offset:2px}
+#mission-help{position:absolute;left:12px;bottom:10px;z-index:3;color:#a8c2d0;font-size:10px;text-shadow:0 2px 4px #000;pointer-events:none}#mission-help strong{color:#e4f6f2}
+#top-actions{position:absolute;right:10px;bottom:10px;z-index:9;display:flex;gap:5px;opacity:.72}#top-actions:hover{opacity:1}#top-actions button{padding:5px 8px;min-height:26px;font-size:9px;background:#081827aa;border-color:#52778d88;backdrop-filter:blur(5px)}
+#test-tools{position:absolute;z-index:7;top:78px;right:10px;display:flex;gap:6px;align-items:center}
+#test-tools[hidden],#test-diagnostics[hidden]{display:none}
+#test-tools button{padding:6px 9px;font-size:9px;background:#102c35dd;border-color:#77cfc4}
+#test-diagnostics{position:absolute;z-index:7;left:10px;right:10px;bottom:40px;padding:5px 8px;background:#020812d9;border:1px solid #54738488;border-radius:6px;color:#c0e4df;font:9px ui-monospace,monospace;pointer-events:none}
+.test-mode-options{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #46617388}
+.test-mode-options label{display:flex;gap:8px;align-items:center;color:#bcd0d8;font-size:11px}
+.test-mode-options input{accent-color:#83eee5;width:15px;height:15px}
+.test-mode-options p{margin:0;color:#89a8b8;font-size:10px}
+#touch-controls{position:absolute;inset:auto 12px 12px 12px;display:none;justify-content:space-between;align-items:end;z-index:4;pointer-events:none}#touch-controls .cluster{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,44px);gap:4px;pointer-events:auto}#touch-controls button{width:46px;height:44px;padding:0;background:#102a3bd9;border-color:#75b5c4aa;touch-action:none;font-size:11px}#touch-controls .actions-cluster{grid-template-columns:repeat(2,52px);grid-template-rows:repeat(2,42px)}#touch-controls .actions-cluster button{width:52px;height:42px;font-size:9px}
+#controls-panel{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:12px;background:#020711d9}#controls-panel[hidden]{display:none}.mission-settings{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px auto 4px;color:#a9c3ce;font-size:10px}.mission-settings label{display:flex;align-items:center;gap:8px}.mission-settings input[type=range]{width:120px;accent-color:#83eee5}.mission-settings input[type=checkbox]{accent-color:#83eee5;width:16px;height:16px}#controls-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:16px 0}#controls-list label{font-size:11px;color:#a9c3ce;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px;background:#102437;border-radius:7px}#controls-list button{padding:7px 10px;min-width:72px}
+@media(max-width:760px),(pointer:coarse){#touch-controls{display:flex}#mission-help{display:none}.panel{padding:20px}.copy{font-size:12px}}
+@media(max-height:540px){.panel{padding:16px}.copy{margin-bottom:8px}.title{font-size:25px}}
+@media(max-width:760px),(pointer:coarse){#test-diagnostics{bottom:110px}}
+
+.space-pause-panel{width:min(850px,96%);text-align:left}.space-pause-layout{display:grid;grid-template-columns:185px minmax(0,1fr);gap:14px;margin-top:14px;min-height:210px}.space-pause-nav{display:flex;flex-direction:column;gap:6px}.space-pause-nav button{text-align:left;padding:10px 12px;font-size:10px}.space-pause-nav button.active{border-color:#83eee5;background:#16414b;color:#fff}.space-pause-content{min-height:200px;padding:14px;background:#06121e;border:1px solid #34546a;border-radius:10px;color:#dceaf1;font-size:12px;line-height:1.55}.space-pause-content h3{margin:0 0 10px;color:#e9d29a;font-size:14px}.space-pause-content p{margin:7px 0;color:#b9cbd5}.space-pause-content ul{margin:8px 0;padding-left:18px}.space-pause-content li{margin:5px 0}.space-progress{height:8px;border-radius:8px;background:#102a39;overflow:hidden;margin:12px 0}.space-progress span{display:block;height:100%;background:linear-gradient(90deg,#4aa6a1,#8ce9dc)}.space-pause-content .space-setting{display:flex;align-items:center;gap:10px;margin:10px 0;color:#adc3cf}.space-pause-content input[type=range]{accent-color:#83eee5;width:160px}.space-pause-content input[type=checkbox]{accent-color:#83eee5;width:16px;height:16px}
+@media(max-width:650px){.space-pause-layout{grid-template-columns:1fr;gap:8px}.space-pause-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.space-pause-content{min-height:170px}.space-pause-panel{padding:16px}}
+
+</style>
+</head>
+<body>
+<main id="shell">
+ <canvas id="game" width="960" height="540" aria-label="Brumaflor: Travessia Vetorial, missão espacial vertical"></canvas>
+ <div id="top-actions"><button id="pause-button">PAUSAR · ESC</button><button id="controls-button">CONTROLES</button><button id="exit-button">SAIR</button></div>
+ <div id="test-tools" hidden><button id="test-infinite-toggle" type="button" aria-pressed="false">VIDA INF: OFF [I]</button></div>
+ <output id="test-diagnostics" hidden aria-live="off"></output>
+ <div id="mission-help"><strong>WASD</strong> mover · <strong>K</strong> foco preciso · <strong>J</strong> disparar · <strong>G</strong> bomba/EMP · <strong>B</strong> RUPTURA VETORIAL · <strong>SHIFT</strong> dash · <strong>L</strong> trocar arma · <strong>ESC</strong> pausa</div>
+ <div id="touch-controls" aria-label="Controles por toque">
+  <div class="cluster"><span></span><button data-control="moveUp">▲</button><span></span><button data-control="moveLeft">◀</button><button data-control="moveDown">▼</button><button data-control="moveRight">▶</button></div>
+  <div class="cluster actions-cluster"><button data-control="fire">TIRO</button><button data-control="bomb">BOMBA</button><button data-control="special">RUPTURA</button><button data-control="boost">DASH</button><button data-control="switchWeapon">ARMA</button><button data-control="focus">FOCO</button></div>
+ </div>
+ <section class="overlay" id="intro">
+  <div class="panel">
+   <div class="kicker">BRUMAFLOR · MISSÃO ESPECIAL 02</div>
+   <h1 class="title">TRAVESSIA VETORIAL</h1>
+   <p class="copy">A Terra fica para trás. O destino é Sangue Frio. Entre os dois, um cinturão de asteroides, um data center morto, um cemitério de naves e um jardim que cresce no vácuo. Algo está aprendendo a assumir formas.</p>
+   <p class="copy"><strong>Objetivo:</strong> sobreviver à rota, recuperar fragmentos de relé, descobrir compartimentos ocultos e atravessar a primeira manifestação de Lari.</p>
+   <div class="actions"><button class="primary" id="start-button">INICIAR MISSÃO</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div>
+   <div class="test-mode-options"><button id="test-start-button" type="button">MODO DE TESTE · ÚLTIMA FORMAÇÃO</button><label><input id="test-infinite-start" type="checkbox" checked> VIDA INFINITA NO TESTE</label><p>Começa na formação imediatamente anterior a Lari. Não grava progresso nem recompensas.</p></div>
+   <p class="copy" style="font-size:10px;margin-top:14px">Movimento: WASD · Foco: K · Disparo: J / clique · Bomba: G · Ruptura Vetorial: B · Dash: Shift · Trocar arma: L · Pausa: Esc</p>
+  </div>
+ </section>
+ <section class="overlay" id="pause-overlay" hidden>
+  <div class="panel space-pause-panel">
+   <div class="kicker">BRUMAFLOR · MENU DA TRAVESSIA</div><h2 class="title">ROTA SUSPENSA</h2>
+   <p class="copy">A nave mantém posição. Consulte a rota, o arsenal, os recursos e as configurações antes de retomar.</p>
+   <div class="space-pause-layout">
+    <nav id="space-pause-navigation" class="space-pause-nav" aria-label="Menu da Travessia Vetorial">
+     <button data-space-page="status" class="active">RESUMO</button><button data-space-page="route">MAPA DA ROTA</button>
+     <button data-space-page="arsenal">ARSENAL</button><button data-space-page="controls">CONTROLES</button>
+     <button data-space-page="settings">AJUSTES</button>
+    </nav>
+    <div id="space-pause-content" class="space-pause-content" tabindex="0"></div>
+   </div>
+   <div class="actions"><button class="primary" id="resume-button">RETOMAR</button><button id="restart-button">REINICIAR ROTA</button><a class="button" href="./index.html?hub=1">VOLTAR AO HUB CENTRAL</a></div>
+  </div>
+ </section>
+ <section class="overlay" id="end-overlay" hidden>
+  <div class="panel"><div class="kicker" id="end-kicker">MISSÃO ENCERRADA</div><h2 class="title" id="end-title">SANGUE FRIO À VISTA</h2><p class="copy" id="end-copy"></p><div class="actions"><button class="primary" id="end-restart">JOGAR NOVAMENTE</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div></div>
+ </section>
+ <section id="controls-panel" hidden>
+  <div class="panel"><div class="kicker">PERFIL CONTEXTUAL · NAVE VERTICAL</div><h2 class="title">CONFIGURAR CONTROLES</h2><p class="copy">As teclas da nave são independentes dos controles da campanha plataforma. Alterações ficam salvas neste navegador.</p><div id="controls-list"></div><div class="mission-settings"><label>VOLUME SFX <input id="sfx-volume" type="range" min="0" max="1" step="0.05"></label><label><input id="reduced-flashes" type="checkbox"> REDUZIR FLASHES</label></div><div class="actions"><button id="controls-close" class="primary">CONCLUIR</button></div></div>
+ </section>
+</main>
+<script type="module" src="./src/space/space-route-02.js"></script>
+</body>
+</html>

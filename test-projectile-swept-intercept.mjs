@@ -1,0 +1,15 @@
+import {Combat} from './src/combat.js';
+const world={platforms:[],movers:[],gates:[],destroyables:[],hazards:[],enemies:[],pickups:[],solids:()=>[]};
+const c=new Combat(world),p={room:'test',x:900,y:700,w:36,h:56,hp:6,maxHp:6,inv:0};
+const friendly={x:470,y:390,vx:500,vy:0,life:1,damage:1,kind:'rifle',room:'test',radius:4};
+const hostile={x:500,y:350,vx:0,vy:500,life:1,room:'test',radius:7};c.enemyShots=[hostile];
+c.update(.1,p,[friendly]);
+if(friendly.life>0||hostile.life>0)throw new Error('Crossing projectiles must intercept along their swept paths, not only at end positions');
+if(p.hp!==p.maxHp)throw new Error('Swept interception must protect player');
+console.log('PASS: swept-segment collision catches fast crossings and intercepted shots cannot damage the player later in the same frame');
+const closeWorld={platforms:[],movers:[],gates:[],destroyables:[],hazards:[],enemies:[],pickups:[],solids:()=>[]};
+const closeCombat=new Combat(closeWorld),closePlayer={room:'test',x:500,y:390,w:36,h:56,hp:6,maxHp:6,inv:0};
+const crossingPlayerShot={x:470,y:410,vx:500,vy:0,life:1,damage:1,kind:'rifle',room:'test',radius:4};
+const crossingEnemyShot={x:500,y:410,vx:0,vy:0,life:1,room:'test',radius:7};
+closeCombat.enemyShots=[crossingEnemyShot];closeCombat.update(.1,closePlayer,[crossingPlayerShot]);
+if(closePlayer.hp!==6)throw new Error('An intercepted enemy shot must be skipped before player collision during the same frame');

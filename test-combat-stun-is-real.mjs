@@ -1,0 +1,11 @@
+import {Combat} from './src/combat.js';
+const enemy={id:'spitter-1',type:'spitter',archetype:'shooter',room:'test',x:100,y:100,w:44,h:46,hp:5,maxHp:5,alive:true,dir:1,t:0,fire:.01,origin:100,yBase:100,alert:true,lastSeenX:250,lastSeenY:120,lastSeenT:0,noticeTime:.3,stunTime:.3};
+const world={enemies:[enemy],platforms:[],movers:[],barriers:[],gates:[],destroyables:[],enemyBarriers:[],hazards:[],pickups:[],solids:()=>[],projectileSolids:()=>[],enemySolids:()=>[],navigationGraph:()=>({nodes:[],byId:new Map()})};
+const player={room:'test',x:240,y:100,w:36,h:56,hp:6,inv:1,dash:0,vx:0,vy:0,score:0,abilities:{}};
+const combat=new Combat(world),startX=enemy.x,startFire=enemy.fire;
+combat.update(.05,player,[]);
+if(enemy.aiState!=='stunned')throw new Error('An enemy with active stun time must expose the stunned AI state');
+if(enemy.x!==startX||enemy.y!==100)throw new Error('Stunned enemy must not steer, fly, or move during the stun window');
+if(combat.enemyShots.length)throw new Error('Stunned shooter must not attack during the stun window');
+if(enemy.fire!==startFire)throw new Error('Stun must pause the enemy attack cooldown instead of consuming it');
+console.log('PASS: stun is an actual simulation state that freezes enemy movement and attacks');

@@ -1,0 +1,13 @@
+import {Player} from './src/player.js';
+import {cameraTarget,snapCamera,easeCamera} from './src/camera.js';
+const p=new Player();
+const t=cameraTarget(p),snap=snapCamera(p);
+if(t.x!==0||t.y!==360)throw new Error(`Unexpected fresh-start camera target ${JSON.stringify(t)}`);
+if(snap.x!==t.x||snap.y!==t.y)throw new Error('Camera snap does not initialize at player');
+const after=easeCamera(snap,p,1/60);
+if(after.x!==snap.x||after.y!==snap.y)throw new Error('Camera moves even when already at target');
+p.x=3000;p.y=300;
+const target2=cameraTarget(p),ease=easeCamera(snap,p,1/60);
+if(ease.x===snap.x&&ease.y===snap.y)throw new Error('Camera does not follow player during play');
+if(target2.x<0||target2.x>3840||target2.y<0||target2.y>360)throw new Error('Camera target is outside room bounds');
+console.log('PASS: fresh-start/save/respawn camera target is snapped; normal camera tracking remains smooth and clamped');

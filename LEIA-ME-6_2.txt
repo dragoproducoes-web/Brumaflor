@@ -1,0 +1,35 @@
+BRUMAFLOR — ECOS DA ÚLTIMA CIDADE | ETAPA 6.2
+
+LINUX
+Execute: ./INICIAR_BRUMAFLOR.sh
+Alternativa: python3 run_game.py e abra o endereço local informado.
+Não abra index.html diretamente; os módulos ES precisam de servidor HTTP.
+
+CONTROLES PADRÃO
+A/D: mover.
+W/S + setas: mirar horizontal/vertical.
+Q/E/Z/C: mirar diagonal (superior esquerda, superior direita, inferior esquerda, inferior direita).
+Espaço: pular; J: atirar.
+Mouse: mover o cursor ou clicar para ativar mira livre; mover/disparar pelo teclado devolve a mira ao teclado.
+Numpad 0: interagir; Numpad 4: dash; Numpad 5: mapa; Numpad 6: trocar arma; Esc: pausar.
+Numpad 1–3: armas principais; Numpad 7–9: armas especiais.
+Todas as ações podem ser remapeadas no menu de controles.
+
+MECÂNICAS
+O dash segue a direção do movimento, independente da mira.
+A arma acompanha os oito vetores de mira pelo teclado e a mira analógica do mouse.
+A entrada nas portas agora possui animação de aproximação, escala, luz e transição.
+As zonas de aproximação das portas foram mantidas livres de carpetes de dano.
+O HUD mostra HP, energia, vidas, continues, arma selecionada e munição.
+Objetivos e pistas detalhadas permanecem no menu de pausa.
+
+PROGRESSÃO
+Há três vidas extras secretas no total: duas atrás de paredes destrutíveis e uma na rota elevada final.
+A porta para a arena do último chefe exige dash e salto triplo e fica numa plataforma superior.
+Chefes têm dimensões lógicas cinco vezes maiores que inimigos comuns e HP elevado.
+
+TESTES
+Execute ./TESTAR_BRUMAFLOR.sh.
+Resultado desta build: 43 arquivos de teste automatizado aprovados.
+A suíte automatizada não substitui playtest humano no navegador.
+Consulte CHANGELOG_V6_2.md, RELATORIO_UPGRADE_6_2.md e PROMPT_MESTRE_ADENDO_UPGRADE_6_2.md.
