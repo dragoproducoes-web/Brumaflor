@@ -49,6 +49,10 @@ assert.equal(JSON.parse(storage.get('brumaflor-mobile-controls-v1')).autoFire,fa
 
 utility.dispatch('click');
 assert.equal(tray.hidden,false,'utility control opens the secondary tray');
+for(const fn of listeners.get('document:pointerdown')||[])fn({target:makeElement()});
+assert.equal(tray.hidden,true,'touching outside the tray should close it');
+utility.dispatch('click');
+assert.equal(tray.hidden,false,'utility tray can be reopened');
 const grenade=actions.find(el=>el.dataset.control==='grenade');
 grenade.dispatch('pointerdown',{pointerId:40});
 grenade.dispatch('pointerup',{pointerId:40});
