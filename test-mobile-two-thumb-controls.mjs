@@ -73,6 +73,8 @@ input.endFrame();
 swipe(34,180,180,225,180);
 swipe(35,180,180,225,180);
 assert.equal(input.edge('dash'),true,'two same-direction horizontal flicks create dash');
+assert.equal(input.dashDirection,'right','dash direction must be retained after the finger lifts');
+assert.equal(input.axisX(),1,'the dash frame must expose the gesture direction to the existing player input contract');
 
 aim.dispatch('pointerdown',{pointerId:25,clientX:330,clientY:130});
 aim.dispatch('pointercancel',{pointerId:25});
