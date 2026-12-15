@@ -66,6 +66,19 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
 .computaflor-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.computaflor-actions button,#computaflor-close{font-size:9px;padding:8px 10px;white-space:nowrap}.computaflor-actions button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:650px){.phase-grid{grid-template-columns:1fr}.phase-card{min-height:130px}#pause-panel{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);padding:12px}#pause-head{display:block}#pause-description{max-width:none;text-align:left}#pause-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:144px;border-right:0;border-bottom:1px solid #4d6b7b55;padding:0 0 8px}#computaflor-destination{display:block}.computaflor-destination{align-items:flex-start;flex-direction:column}.computaflor-actions{justify-content:flex-start}}
 
+
+/* Brumaflor Mobile: dois polegares, zona contínua de mira e ações sob demanda. */
+#mobile-aim-zone{position:absolute;right:0;bottom:0;width:54%;height:78%;z-index:1;pointer-events:auto;touch-action:none}
+#mobile-auto-fire{display:none}
+#mobile-utility-toggle{display:none}
+#mobile-utility-tray[hidden]{display:none}
+@media(pointer:coarse){
+ #mobile-auto-fire{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;font-size:9px}
+ #mobile-utility-toggle{display:flex;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:4;min-width:58px;min-height:52px;align-items:center;justify-content:center;border-radius:14px;background:#102b3ddd;border-color:#9de7e0;font-size:10px;pointer-events:auto;touch-action:manipulation}
+ #mobile-utility-tray{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 62px);z-index:4;display:grid;grid-template-columns:repeat(2,52px);gap:7px;padding:8px;border:1px solid #6b9ba9;border-radius:12px;background:#061522ee;box-shadow:0 6px 24px #000b;pointer-events:auto}
+ #mobile-utility-tray button{width:52px;height:48px;min-height:48px;padding:2px;font-size:10px}
+ #mobile-aim-zone{width:54%;height:78%}
+}
 </style>
 </head>
 <body>
@@ -132,12 +145,16 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
   <div id="controls-grid" class="controls-grid"></div>
   <div class="dialog-actions"><button id="reset-controls">RESTAURAR PADRÃO</button><button id="save-controls" class="primary">CONCLUIR</button></div>
  </dialog>
- <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button id="top-controls">TECLAS</button></div>
+ <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button id="mobile-auto-fire" type="button" aria-pressed="true">AUTO-FIRE: ON</button><button id="top-controls">TECLAS</button></div>
  <div id="touch">
   <div id="virtual-joystick-zone" aria-label="Direcional analógico virtual"><div id="virtual-joystick-base" hidden><div id="virtual-joystick-knob"></div></div></div>
-  <div class="touch-cluster touch-right">
-   <div class="touch-section"><span class="touch-label">MIRA</span><div class="aim-pad"><button class="touch-btn" data-control="aimUp" style="grid-column:2;grid-row:1">↑</button><button class="touch-btn" data-control="aimLeft" style="grid-column:1;grid-row:2">←</button><button class="touch-btn" data-control="aimRight" style="grid-column:3;grid-row:2">→</button><button class="touch-btn" data-control="aimDown" style="grid-column:2;grid-row:3">↓</button></div></div>
-   <div class="touch-section"><span class="touch-label">AÇÕES</span><div class="action-pad"><button class="touch-btn" data-control="fire">TIRO</button><button class="touch-btn" data-control="jump">PULO</button><button class="touch-btn" data-control="dash">DASH</button><button class="touch-btn" data-control="interact">USAR</button><button class="touch-btn" data-control="switch">ARMA</button><button class="touch-btn" data-control="map">MAPA</button><button class="touch-btn" data-control="grenade">GRAN.</button><button class="touch-btn" data-control="emp">EMP</button></div></div>
+  <div id="mobile-aim-zone" aria-label="Arraste para mirar e mantenha o dedo para disparar"></div>
+  <button id="mobile-utility-toggle" type="button" aria-expanded="false" aria-controls="mobile-utility-tray">＋ AÇÕES</button>
+  <div id="mobile-utility-tray" hidden aria-label="Ações secundárias">
+   <button class="touch-btn" data-control="interact" aria-label="Interagir">USAR</button>
+   <button class="touch-btn" data-control="switch" aria-label="Trocar arma">ARMA</button>
+   <button class="touch-btn" data-control="grenade" aria-label="Granada">GRAN.</button>
+   <button class="touch-btn" data-control="emp" aria-label="Pulso eletromagnético">EMP</button>
   </div>
  </div>
  <div class="hint">A/D mover · W/S mirar · K pular · J ou clique esquerdo atirar · G granada · L trocar arma · I interagir · 1–6 selecionar armas · B EMP · M mapa global · H minimapa · S+J descer plataforma · ESC pausa · toque duplo A/D: dash</div>
