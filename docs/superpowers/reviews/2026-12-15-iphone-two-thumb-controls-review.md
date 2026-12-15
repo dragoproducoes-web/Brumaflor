@@ -2,7 +2,7 @@
 
 **Base:** `main` em `be2001f`  
 **Branch:** `feat/iphone-two-thumb-controls`  
-**Último HEAD revisado:** `5be274ce52b8954693f4b2f04c18f95ea7b27466`  
+**Último HEAD revisado:** `06d76c8f4ceb0a263a1adb21cae39e1da210dcc1`  
 **PR:** https://github.com/dragoproducoes-web/Brumaflor/pull/2
 
 ## Escopo e pontos fortes
@@ -24,7 +24,7 @@
 
 ### Important
 1. **Playtest real no iPhone ainda não realizado.** Os testes Node usam DOM simulado; não validam ergonomia real, safe-area, Pointer Capture do Safari, rotação ou sensação do gesto.
-2. **CI do HEAD mais recente pendente.** Os commits `14ed761` e `34320e1` passaram com 173 testes; o HEAD `5be274c` acrescenta DASH explícito na bandeja e precisa de execução verde.
+2. **Playtest real pendente.** O HEAD `06d76c8` passou com 173 testes no CI Node 22; os testes são DOM simulado e não substituem Safari/iPhone.
 3. **Sem revisão independente por subagente.** O ambiente não disponibilizou ferramenta de despacho de subagentes; esta é uma revisão interna, não independente.
 
 ### Minor
@@ -52,4 +52,4 @@ No iPhone Safari, em landscape:
 
 **Ready to merge? No — with verification outstanding.**
 
-A implementação é coerente com a arquitetura e a pesquisa, e os commits `14ed761` e `34320e1` passaram 173 testes automatizados. Não fazer merge até o CI do HEAD atual ficar verde e o playtest humano no iPhone confirmar a experiência.
+A implementação é coerente com a arquitetura e a pesquisa, e o HEAD `06d76c8` passou 173 testes automatizados. Não fazer merge até o playtest humano no iPhone confirmar a experiência.

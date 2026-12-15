@@ -36,7 +36,6 @@
 - [x] Adicionar CI para executar a suíte completa Node.
 - [x] Observar RED: CI run #1 falhou no novo contrato porque `mobileAutoFire` ainda não existia; os testes anteriores listados antes dele passaram.
 - [x] Ampliar teste para tiro manual, persistência, cancelamentos, ações secundárias, pausa e direção de dash.
-- [x] Ampliar o teste para tiro manual, persistência, cancelamentos e ações secundárias.
 
 ### Task 2: Entrada de dois polegares
 
@@ -71,7 +70,7 @@
 
 ### Task 4: Auditoria e entrega
 
-- [x] Executar a suíte integral no CI Node 22; commits `14ed761` e `34320e1` ficaram verdes com 173 testes. A validação do HEAD `5be274c`, que acrescenta DASH explícito à bandeja, está pendente.
+- [x] Executar a suíte integral no CI Node 22; HEAD `06d76c8` passou com 173 testes no GitHub Actions (push e pull_request).
 - [x] Conferir diff e confirmar ausência de mudanças fora do escopo.
 - [x] Fazer auditoria técnica interna Superpowers; revisão independente por subagente não estava disponível e não é alegada.
 - [x] Abrir PR para `main`; não fazer merge automático.

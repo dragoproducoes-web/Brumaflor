@@ -1,104 +1,86 @@
-# Brumaflor 8.5 — design dos controles touch de dois polegares
-
-# Pesquisa aplicada — controles de ação mobile para Brumaflor 8.5
+# Brumaflor 8.5 — especificação dos controles touch de dois polegares
 
 **Data:** 15 dez. 2026  
-**Pergunta:** como adaptar um side-scroller/ação com múltiplas mecânicas a dois polegares no iPhone, sem amputar mecânicas nem impor um controle gestual impreciso?
+**Base de código:** `dragoproducoes-web/Brumaflor`, versão 8.5  
+**Branch:** `feat/iphone-two-thumb-controls`
 
-## Síntese
+## Problema
 
-A recomendação não é substituir tudo por gestos. A evidência consultada aponta para um modelo híbrido: movimento analógico flutuante, mira por toque direto, gesto apenas para ações compatíveis com o gesto e controles explícitos para ações secundárias. O toque direto em duas mãos é plausível, mas a qualidade deve ser verificada com tarefas reais de combate e plataforma.
+A interface mobile anterior exigia joystick de movimento, quatro botões de mira e uma grade de oito ações. O jogador precisava executar movimento, mira, tiro e ações adicionais com dois polegares, criando troca constante de dedos e toques imprecisos.
 
-## Evidência acadêmica
+O objetivo é preservar a complexidade de Brumaflor e mudar a camada de entrada, não simplificar a campanha.
 
-### Seo & Hanf (2019)
+## Pesquisa que fundamenta as decisões
 
-Sang-Duck Seo e Sunghyun Hanf, “A Comparison Study of the Smartphone Gaming Control”, *Journal of Usability Studies*, 14(4), 201–223.  
-https://oasis.library.unlv.edu/art_fac_articles/25/
+### Estudos acadêmicos
 
-O estudo compara interfaces digitais touch e entrada analógica indireta. O resumo relata 81 participantes na fase principal e diferenças por tarefa: toque direto favoreceu tarefas com duas mãos; controle físico indireto favoreceu tarefas de uma mão. A conclusão não é que touch vence universalmente, mas que o método precisa corresponder à tarefa.
+- **Seo & Hanf (2019)**, “A Comparison Study of the Smartphone Gaming Control”, *Journal of Usability Studies*, 14(4), 201–223. O estudo incluiu 81 participantes na fase principal; interação touch direta foi mais eficaz em tarefas com duas mãos, enquanto controle físico indireto foi mais eficaz em tarefas de uma mão.  
+  https://oasis.library.unlv.edu/art_fac_articles/25/
+- **Teather, Roth & MacKenzie (2017)**, “Tilt-Touch synergy: Input control for ‘dual-analog’ style mobile games”, *Entertainment Computing*, 21, 33–43. Touch+Touch teve melhor desempenho global; Tilt+Touch foi próximo em algumas medidas, mas tilt para orientação prejudicou a navegação. Não há justificativa para tornar o giroscópio obrigatório.  
+  https://doi.org/10.1016/j.entcom.2017.04.005
 
-**Aplicação:** usar os dois polegares como padrão, mas preservar suporte a controle físico e medir precisão/erros/tempo em movimento, mira e combate.
+### Diretrizes de plataforma
 
-### Hornecker et al. (2017)
-
-“Tilt-Touch synergy: Input control for ‘dual-analog’ style mobile games”, *Entertainment Computing*, 21, 33–43.  
-https://doi.org/10.1016/j.entcom.2017.04.005
-
-O estudo comparou dual-touch com variantes que transferiam movimento ou orientação para tilt. Os resultados favorecem touch; tilt para orientação alterou e em certos casos prejudicou a navegação. 
-
-**Aplicação:** giroscópio não será controle padrão da Brumaflor. Pode ser experimento futuro, nunca requisito.
-
-## Diretrizes de plataforma
-
-### Apple HIG — Game Controls
-
+A Apple HIG recomenda movimento pelo lado esquerdo e toque direto para câmera/mira à direita, zonas amplas de entrada, joystick flutuante, menus secundários no topo, feedback de pressionamento e alvos frequentes de pelo menos 44×44 pt (28×28 pt para controles menos importantes).  
 https://developer.apple.com/design/human-interface-guidelines/game-controls
 
-- Preferir joystick flutuante no lado esquerdo e touch direto para câmera/mira no lado direito.
-- Usar a maior área de input possível para movimento e câmera.
-- Reduzir sobreposição associando ações a gestos quando a associação for intuitiva.
-- Alvos frequentes com pelo menos 44×44 pt; secundários não abaixo de 28×28 pt.
-- Mostrar estado de pressionado; usar feedback visual, sonoro e háptico quando disponível.
-- Mostrar/ocultar controles conforme contexto.
-- Manter controles secundários fora da área central de ação.
+### Prática profissional e comunidade
 
-### Apple HIG — Designing for Games
+- **GDC 2015 — Kayla Kinnunen, “Controlling Carnage: Effective Side-Scroller Controls on Mobile”.** A sessão relata que gestos puros não deram a resposta 1:1 esperada e botões tradicionais geravam erros de toque.  
+  https://www.gdcvault.com/play/1021884/Controlling-Carnage-Effective-Side-Scroller
+- **GDC 2026 — Alexis Denance / Ubisoft Da Nang, “UX Mobile Porting Challenges in Prince of Persia: The Lost Crown”.** Os slides registram dificuldades com combinações direcionais, fricção na interação e necessidade de iterar posição, tamanho e feedback dos controles. O remapeamento foi considerado útil pelos participantes.  
+  https://schedule.gdconf.com/session/ux-mobile-porting-challenges-prince-of-persia-the-lost-crown-case-study/915038  
+  https://media.gdcvault.com/gdc2026/Slides/GDC_POPTLC_UX%2BMOBILE%2BPORTING%2BCHALLENGES_PDFVERSION.pdf
+- **r/gamedev**, discussão qualitativa sobre joystick virtual flutuante. Participantes destacam reposicionamento do dedo e feedback visual como fatores úteis; evidência informal, não científica.  
+  https://www.reddit.com/r/gamedev/comments/1gmlemv/
 
-https://developer.apple.com/design/human-interface-guidelines/designing-for-games/
+## Decisão de interação
 
-A experiência deve respeitar o método de interação nativo de cada plataforma, ter bons defaults e oferecer personalização. Em iPhone, touch é padrão e controle físico é alternativa.
+### Polegar esquerdo — movimento
 
-## Canais da indústria e comunidade
+- Reutilizar o joystick flutuante existente, com a mesma física e zona.
+- Flick vertical curto para cima gera um único `jump` no `pointerup`; um `pointercancel` descarta o gesto.
+- Dois flicks horizontais rápidos na mesma direção geram `dash` como atalho. Cada flick tem janela máxima de 320 ms; a segunda ocorrência precisa acontecer em até 280 ms. Direções opostas não formam sequência.
+- O dash é apenas um `edge('dash')`; habilidade, energia e cooldown continuam sob validação da engine.
+- A direção do gesto é preservada por `axisX()` durante o frame em que o Player consome o dash.
+- **Alternativa explícita:** botão DASH na bandeja secundária. O gesto não é o único caminho para uma ação importante.
 
-### GDC 2015 — Controlling Carnage
+### Polegar direito — mira e tiro
 
-Kayla Kinnunen, “Controlling Carnage: Effective Side-Scroller Controls on Mobile”.  
-https://www.gdcvault.com/play/1021884/Controlling-Carnage-Effective-Side-Scroller
+- Uma zona ampla no lado direito substitui os quatro botões direcionais de mira.
+- Arrastar atualiza `pointerAim` no espaço lógico 960×540, usando o retângulo do canvas.
+- Auto-fire começa ligado: manter o dedo na zona de mira também dispara. Soltar interrompe o tiro, mantendo a última direção de mira.
+- Auto-fire pode ser desligado e a preferência persiste em localStorage; nesse caso aparece um botão explícito de tiro manual.
+- IDs de ponteiro da mira e do joystick são independentes para permitir multi-touch simultâneo.
 
-Relato de produção específico para side-scroller: gestos puros não forneceram a resposta 1:1 pretendida; botões convencionais produziram erros de toque; iterações foram orientadas a manter o jogador em fluxo. É uma fonte industrial direta, não experimento acadêmico.
+### Ações secundárias
 
-### GDC 2026 — UX + Mobile Porting Challenges
+- Botão AÇÕES no topo, junto à navegação, abre uma bandeja compacta.
+- A bandeja contém DASH, INTERAGIR, TROCAR ARMA, GRANADA e EMP.
+- Fecha ao selecionar, tocar fora ou abrir pausa.
+- Alvos frequentes têm pelo menos 44 px de área CSS, com safe-area e espaçamento; validar medidas finais em Safari iOS.
 
-https://media.gdcvault.com/gdc2026/Slides/GDC_POPTLC_UX%2BMOBILE%2BPORTING%2BCHALLENGES_PDFVERSION.pdf
+### Compatibilidade
 
-Material sobre iteração de tipo, tamanho e posição de controles e controles virtuais dinâmicos. Reforça que não existe uma disposição universal: é necessário prototipar, ajustar e observar.
+- No modo platformer, exibir o novo sistema.
+- Nos demais contextos, manter os controles touch legados para não quebrar nave/topdown.
+- Teclado, mouse e remapeamento permanecem inalterados.
+- Sem mudanças em `src/player.js`, física, dano, armas, energia, cooldowns, IA, fases, saves, arte ou renderização.
+- Sem dependências novas; giroscópio não é controle padrão.
 
-### Game Accessibility Guidelines
+## Critérios de aceitação
 
-- https://gameaccessibilityguidelines.com/ensure-interactive-elements-virtual-controls-are-large-and-well-spaced-particularly-on-small-or-touch-screens/
-- https://gameaccessibilityguidelines.com/allow-interfaces-to-be-rearranged/
+1. Mover, mirar e disparar simultaneamente com dois polegares.
+2. Auto-fire OFF mantém mira e permite tiro manual.
+3. Joystick e mira não cancelam seus ponteiros.
+4. Flick para pulo só confirma no release; cancelamento não gera pulo.
+5. Double-flick horizontal gera dash; gesto oposto/lento não; botão DASH também funciona.
+6. Cancelamento, blur, visibilitychange, pause e releaseAll liberam estados.
+7. Bandeja fecha por seleção/toque fora/pausa.
+8. Outros contextos e desktop preservam seus controles.
+9. Suíte Node completa verde.
+10. Playtest humano no Safari do iPhone em landscape antes de merge.
 
-Recomendam áreas de toque grandes e espaçadas e a possibilidade de rearranjar interfaces. A personalização de layout deve ser uma etapa posterior se não couber no escopo do primeiro protótipo.
+## Métricas para o playtest
 
-### Comunidade r/gamedev
-
-https://www.reddit.com/r/gamedev/comments/1gmlemv/
-
-Discussão qualitativa de desenvolvedores sobre joysticks flutuantes, feedback visual e reposicionamento contínuo do dedo. Não é evidência representativa nem científica; serve como sinal prático de implementação.
-
-
-## Decisões de produto e arquitetura
-
-
-
-1. Reutilizar joystick flutuante existente à esquerda.
-2. Flick vertical curto = pulo; dois flicks horizontais rápidos na mesma direção = dash horizontal. Gestos apenas em plataforma e sujeitos aos limites já existentes.
-3. Zona de toque ampla à direita = mira; auto-fire enquanto o toque estiver ativo, com toggle e botão manual alternativo.
-4. Bandeja secundária explícita = interagir, trocar arma, granada e EMP.
-5. Alvos de pelo menos 44 px, safe areas, feedback visual e encerramento seguro de cada pointer.
-6. Nenhuma mudança em física, combate, IA, campanha ou input desktop.
-
-## Métricas de playtest
-
-Comparar esquema antigo e novo em pelo menos três tarefas: travessia de plataforma, combate com inimigos comuns e chefe com mira vertical/diagonal.
-
-Registrar:
-- mortes/erros atribuíveis a comando errado;
-- tiros perdidos ou mira interrompida;
-- tempo para executar pulo/dash/ação secundária;
-- número de vezes que o jogador levanta/reposiciona o polegar;
-- conforto percebido após 5–10 minutos;
-- se o jogador consegue mover + mirar + atirar sem olhar para os controles.
-
-Não usar apenas “parece mais fácil” como critério. A adaptação é candidata a padrão somente depois de playtest no iPhone real.
+Comparar controle antigo e novo em travessia, combate comum e chefe. Registrar erros de toque, tiros perdidos, tempo para pulo/dash/ações, reposicionamentos de polegar e conforto após 5–10 minutos. Não promover o layout a padrão definitivo sem observação em aparelho real.
