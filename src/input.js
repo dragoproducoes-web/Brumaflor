@@ -150,9 +150,9 @@ export class Input{
     const canvas=globalThis.document?.querySelector?.('#game');
     const updateAim=e=>{const rect=canvas?.getBoundingClientRect?.();if(!rect||!rect.width||!rect.height)return;this.pointerAim={x:(e.clientX-rect.left)*960/rect.width,y:(e.clientY-rect.top)*540/rect.height};this.pointerActive=true;};
     if(aimZone&&canvas){
-      aimZone.addEventListener('pointerdown',e=>{if(this.context!=='platformer'||this.mobileAimPointerId!==null||e.button!==0||globalThis.document?.querySelector?.('#controls-dialog')?.open)return;e.preventDefault?.();this.mobileAimPointerId=e.pointerId;this.mobileAimActive=true;updateAim(e);try{aimZone.setPointerCapture(e.pointerId);}catch{}});
+      aimZone.addEventListener('pointerdown',e=>{if(this.context!=='platformer'||this.mobileAimPointerId!==null||e.button!==0||globalThis.document?.querySelector?.('#controls-dialog')?.open)return;e.preventDefault?.();this.mobileAimPointerId=e.pointerId;this.mobileAimActive=true;updateAim(e);aimZone.classList.add('active');try{aimZone.setPointerCapture(e.pointerId);}catch{}});
       aimZone.addEventListener('pointermove',e=>{if(e.pointerId===this.mobileAimPointerId)updateAim(e);});
-      const endAim=(e,cancelled=false)=>{if(e.pointerId!==this.mobileAimPointerId)return;this.mobileAimPointerId=null;this.mobileAimActive=false;if(cancelled)this.pointerActive=false;};
+      const endAim=(e,cancelled=false)=>{if(e.pointerId!==this.mobileAimPointerId)return;this.mobileAimPointerId=null;this.mobileAimActive=false;aimZone.classList.remove('active');if(cancelled)this.pointerActive=false;};
       aimZone.addEventListener('pointerup',e=>endAim(e,false));aimZone.addEventListener('pointercancel',e=>endAim(e,true));aimZone.addEventListener('lostpointercapture',e=>endAim(e,true));
     }
     const autoFireButton=globalThis.document?.querySelector?.('#mobile-auto-fire');
@@ -191,7 +191,7 @@ export class Input{
   }
   saveContextBindings(){try{globalThis.localStorage?.setItem(CONTEXT_STORAGE_KEY,JSON.stringify(this.contextOverrides));return true;}catch{return false;}}
   releaseAllMouse(){this.mouseDown.clear();this.mouseButtonsActive.clear();this.mouseFire=false;}
-  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.joystickGestureStart=null;this.lastTouchDashTap={direction:null,time:0};this.dashDirection=null;this.mobileAimPointerId=null;this.mobileAimActive=false;this.pointerActive=false;this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');for(const action of Object.keys(this.touch))this.touch[action]=false;}
+  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.joystickGestureStart=null;this.lastTouchDashTap={direction:null,time:0};this.dashDirection=null;this.mobileAimPointerId=null;this.mobileAimActive=false;this.pointerActive=false;globalThis.document?.querySelector?.('#mobile-aim-zone')?.classList.remove('active');this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');for(const action of Object.keys(this.touch))this.touch[action]=false;}
   held(action){
     const bindings=this.getContextBindings(this.context)||this.bindings;
     const axis=this.joystickActive?this.touchAxes:null;

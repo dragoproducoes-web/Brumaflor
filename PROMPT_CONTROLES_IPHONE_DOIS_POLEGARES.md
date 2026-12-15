@@ -28,7 +28,7 @@ A experiência deve ser contínua: o dedo não deve precisar abandonar o movimen
 3. Seo & Hanf (2019), “A Comparison Study of the Smartphone Gaming Control”, Journal of Usability Studies 14(4), pp. 201–223:
    https://oasis.library.unlv.edu/art_fac_articles/25/
    Estudo com 81 participantes na fase principal; aponta melhor desempenho de interação touch direta em tarefas com duas mãos, enquanto entrada física indireta foi melhor em tarefas de uma mão. Aplicação: dois polegares podem funcionar, mas precisam ser avaliados em tarefas reais de jogo.
-4. Hornecker et al. (2017), “Tilt-Touch synergy: Input control for ‘dual-analog’ style mobile games”, Entertainment Computing 21, pp. 33–43:
+4. Teather, Roth & MacKenzie (2017), “Tilt-Touch synergy: Input control for ‘dual-analog’ style mobile games”, Entertainment Computing 21, pp. 33–43:
    https://doi.org/10.1016/j.entcom.2017.04.005
    Comparou dual-touch, tilt para movimento, tilt para mira e tilt-only. Os resultados favorecem touch; tilt para orientação/mira pode prejudicar a navegação. Aplicação: não tornar giroscópio obrigatório nem usar tilt como solução padrão de mira.
 5. GDC 2015 — Kayla Kinnunen, “Controlling Carnage: Effective Side-Scroller Controls on Mobile”:
@@ -53,7 +53,7 @@ A experiência deve ser contínua: o dedo não deve precisar abandonar o movimen
 
 ### Polegar esquerdo — movimento e gestos de ação
 - Manter o joystick flutuante existente, com a mesma física e zona de movimento.
-- Um flick vertical curto para cima (limiar e janela documentados/testados) produz exatamente um `jump`.
+- Um flick vertical curto para cima (limiar e janela documentados/testados) produz exatamente um `jump` somente no `pointerup`; `pointercancel` descarta o gesto sem pular.
 - Dois flicks horizontais rápidos na mesma direção produzem `dash`; direções opostas não contam como sequência. O gesto apenas emite `edge('dash')`; a engine continua validando habilidade, energia e cooldown.
 - Não produzir pulo por manter o joystick inclinado. Não disparar dash em arrasto lento. Cancelamento nunca deve disparar gesto.
 - Em modos diferentes de plataforma, não reaproveitar gestos sem verificar o perfil correspondente.
@@ -66,10 +66,10 @@ A experiência deve ser contínua: o dedo não deve precisar abandonar o movimen
 - Joystick e mira precisam manter IDs de ponteiro independentes e operar simultaneamente.
 
 ### Ações secundárias
-- Um botão grande “AÇÕES” abre uma bandeja compacta com quatro ações: INTERAGIR, TROCAR ARMA, GRANADA e EMP.
+- Um botão grande “AÇÕES”, posicionado junto à navegação superior, abre uma bandeja compacta com quatro ações: INTERAGIR, TROCAR ARMA, GRANADA e EMP.
 - A bandeja fecha após seleção, toque fora, cancelamento ou pausa. Cada ação deve produzir um único edge e nunca ficar pressionada.
 - Não colocar mapa ou pausa dentro da bandeja; manter navegação no topo.
-- Tamanho mínimo de alvos críticos: 44×44 CSS px (ideal maior); bandeja com espaçamento suficiente e safe-area do iPhone.
+- Tamanho mínimo de alvos frequentes: 44×44 pt segundo a Apple HIG; no CSS usar alvos >=44px e validar em Safari iOS. Bandeja com espaçamento suficiente e safe-area do iPhone.
 
 ## Requisitos de implementação
 

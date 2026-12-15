@@ -18,7 +18,7 @@ O estudo compara interfaces digitais touch e entrada analógica indireta. O resu
 
 **Aplicação:** usar os dois polegares como padrão, mas preservar suporte a controle físico e medir precisão/erros/tempo em movimento, mira e combate.
 
-### Hornecker et al. (2017)
+### Teather, Roth & MacKenzie (2017)
 
 “Tilt-Touch synergy: Input control for ‘dual-analog’ style mobile games”, *Entertainment Computing*, 21, 33–43.  
 https://doi.org/10.1016/j.entcom.2017.04.005
@@ -67,7 +67,7 @@ Material sobre iteração de tipo, tamanho e posição de controles e controles 
 - https://gameaccessibilityguidelines.com/ensure-interactive-elements-virtual-controls-are-large-and-well-spaced-particularly-on-small-or-touch-screens/
 - https://gameaccessibilityguidelines.com/allow-interfaces-to-be-rearranged/
 
-Recomendam áreas de toque grandes e espaçadas e a possibilidade de rearranjar interfaces. A personalização de layout deve ser uma etapa posterior se não couber no escopo do primeiro protótipo.
+Recomendam áreas de toque grandes e espaçadas e a possibilidade de rearranjar interfaces. A Apple HIG especifica 44×44 pt para controles frequentes e 28×28 pt para controles menos importantes; também recomenda menus no topo, áreas amplas de input para movimento/mira e feedback visual de pressionamento. A personalização de layout deve ser uma etapa posterior se não couber no escopo do primeiro protótipo.
 
 ### Comunidade r/gamedev
 
