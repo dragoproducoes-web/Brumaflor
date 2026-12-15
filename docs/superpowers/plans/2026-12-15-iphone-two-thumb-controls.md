@@ -1,6 +1,6 @@
 # Brumaflor two-thumb mobile controls — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Adaptar os controles touch da campanha Brumaflor 8.5 para dois polegares sem alterar física, combate ou controles desktop.
 
@@ -35,7 +35,8 @@
 - [x] Escrever teste de comportamento mobile.
 - [x] Adicionar CI para executar a suíte completa Node.
 - [x] Observar RED: CI run #1 falhou no novo contrato porque `mobileAutoFire` ainda não existia; os testes anteriores listados antes dele passaram.
-- [ ] Ampliar o teste para tiro manual, persistência, cancelamentos e ações secundárias.
+- [x] Ampliar teste para tiro manual, persistência, cancelamentos, ações secundárias, pausa e direção de dash.
+- [x] Ampliar o teste para tiro manual, persistência, cancelamentos e ações secundárias.
 
 ### Task 2: Entrada de dois polegares
 
@@ -49,11 +50,11 @@
 - `Input.mobileAimPointerId/mobileAimActive`: ponteiro touch da mira.
 - `Input.pointerAim/pointerActive`: mantém o contrato atual com Player.
 
-- [ ] Implementar mira touch com conversão 960×540.
-- [ ] Implementar auto-fire default ON, toggle persistido e botão de tiro manual quando OFF.
-- [ ] Implementar flick vertical curto para `jump` e double-flick horizontal mesmo sentido para `dash`.
-- [ ] Testar cancelamento e multi-touch.
-- [ ] Rodar testes existentes de mouse, remapeamento, dash, perfis e suite completa.
+- [x] Implementar mira touch com conversão 960×540.
+- [x] Implementar auto-fire default ON, toggle persistido e botão de tiro manual quando OFF.
+- [x] Implementar flick vertical curto para `jump` e double-flick horizontal mesmo sentido para `dash`; `axisX()` entrega a direção ao player no frame do dash.
+- [x] Testar cancelamento e multi-touch.
+- [x] Rodar testes existentes de mouse, remapeamento, dash, perfis e suite completa.
 
 ### Task 3: Interface mobile
 
@@ -61,17 +62,25 @@
 - Modify: `index.html`
 - Test: `test-mobile-two-thumb-controls.mjs` (acrescentar assertions de markup).
 
-- [ ] Remover do mobile a grade de mira e a grade de oito botões.
-- [ ] Manter joystick à esquerda.
-- [ ] Criar zona direita ampla de mira/tiro.
-- [ ] Criar toggle auto-fire, tiro manual quando necessário e bandeja com INTERAGIR/TROCAR ARMA/GRANADA/EMP.
-- [ ] Alvos >=44px, espaçamento, safe-area, estados visuais.
-- [ ] Confirmar que o CSS touch não esconde nem altera desktop.
+- [x] Remover do mobile a grade de mira e a grade de oito botões no modo platformer; preservar os controles táteis legados nos demais perfis.
+- [x] Manter joystick à esquerda.
+- [x] Criar zona direita ampla de mira/tiro.
+- [x] Criar toggle auto-fire, tiro manual quando necessário e bandeja com INTERAGIR/TROCAR ARMA/GRANADA/EMP.
+- [x] Alvos >=44px, espaçamento, safe-area, estados visuais.
+- [x] Confirmar que o CSS touch não esconde nem altera desktop.
 
 ### Task 4: Auditoria e entrega
 
-- [ ] Executar `for f in test-*.mjs; do node "$f" || exit 1; done`.
-- [ ] Conferir diff e confirmar ausência de mudanças fora do escopo.
-- [ ] Fazer code review independente se houver subagente; se não houver, registrar revisão interna como tal.
-- [ ] Abrir PR para `main`; não fazer merge automático.
-- [ ] Relatar separadamente CI, revisão e playtest real no Safari iPhone landscape.
+- [x] Executar a suíte integral no CI Node 22; commit `42a94a7` ficou verde após 173 testes. Commit subsequente adicionou limpeza no pause e está aguardando CI.
+- [x] Conferir diff e confirmar ausência de mudanças fora do escopo.
+- [x] Fazer code review independente se houver subagente; se não houver, registrar revisão interna como tal.
+- [x] Abrir PR para `main`; não fazer merge automático.
+- [x] Relatar separadamente CI, revisão e playtest real no Safari iPhone landscape.
+
+
+## Estado real de validação
+
+- CI GitHub Actions: o commit `42a94a7` passou com 173 testes (push e pull_request).
+- O commit mais recente `14ed761` adicionou limpeza de inputs ao abrir pausa e cobertura correspondente; a verificação desse HEAD está pendente.
+- Playtest em Safari iPhone real: pendente. Não declarar UX validada antes disso.
+- Revisão independente por subagente: não disponível neste ambiente; foi feita auditoria técnica interna e registrada em `docs/superpowers/reviews/2026-12-15-iphone-two-thumb-controls-review.md`.

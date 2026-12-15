@@ -75,9 +75,9 @@ A experiência deve ser contínua: o dedo não deve precisar abandonar o movimen
 
 - Modificar apenas `src/input.js` e `index.html` salvo necessidade demonstrada.
 - Não alterar `src/player.js`, física, projéteis, dano, armas, cooldowns, energia, IA, fases, chefes, saves ou renderização.
-- Preservar controles de mouse/teclado, remapeamento, contexto platformer, topdown e naves.
+- Preservar controles de mouse/teclado, remapeamento, contexto platformer, topdown e naves. Em contextos não-platformer, manter a antiga interface touch de mira/botões; a nova zona de mira/auto-fire só atua no platformer.
 - Usar Pointer Events com captura independente por zona.
-- Tratar `pointerup`, `pointercancel`, `lostpointercapture`, `blur`, `visibilitychange`, `releaseAll()`, pausa e mudança de contexto.
+- Tratar `pointerup`, `pointercancel`, `lostpointercapture`, `blur`, `visibilitychange`, `releaseAll()`, pausa e mudança de contexto. Abrir pausa deve liberar ponteiros, dash pendente e bandeja secundária.
 - Falha de localStorage não pode impedir o jogo.
 - Não adicionar dependências nem usar giroscópio como controle padrão.
 - Manter feedback visual de joystick ativo, mira ativa, auto-fire ligado/desligado e botões pressionados.
