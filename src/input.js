@@ -111,7 +111,7 @@ export class Input{
       const release=e=>{
         if(this.joystickPointerId===null||(e?.pointerId!==undefined&&e.pointerId!==this.joystickPointerId))return;
         this.joystickPointerId=null;this.joystickActive=false;this.touchAxes={x:0,y:0};
-        zone.classList.remove('active');base.hidden=true;
+        zone.classList.remove('active');base.hidden=true;knob.style.left='50%';knob.style.top='50%';
       };
       const move=e=>{
         if(!this.joystickActive||e.pointerId!==this.joystickPointerId)return;
@@ -122,7 +122,7 @@ export class Input{
         let output=magnitude<=deadZone?0:(magnitude-deadZone)/(1-deadZone);
         if(distance>0){this.touchAxes={x:(dx/distance)*output,y:(dy/distance)*output};}
         else this.touchAxes={x:0,y:0};
-        knob.style.left=`${this.joystickOrigin.x+px}px`;knob.style.top=`${this.joystickOrigin.y+py}px`;
+        knob.style.left=`calc(50% + ${px}px)`;knob.style.top=`calc(50% + ${py}px)`;
       };
       zone.addEventListener('pointerdown',e=>{
         if(this.joystickPointerId!==null||e.button!==0)return;
@@ -130,7 +130,7 @@ export class Input{
         this.joystickPointerId=e.pointerId;this.joystickActive=true;
         this.joystickOrigin={x:e.clientX-rect.left,y:e.clientY-rect.top};
         base.style.left=`${this.joystickOrigin.x}px`;base.style.top=`${this.joystickOrigin.y}px`;
-        knob.style.left=`${this.joystickOrigin.x}px`;knob.style.top=`${this.joystickOrigin.y}px`;
+        knob.style.left='50%';knob.style.top='50%';
         base.hidden=false;zone.classList.add('active');
         try{zone.setPointerCapture(e.pointerId);}catch{}
         move(e);
@@ -170,7 +170,7 @@ export class Input{
   }
   saveContextBindings(){try{globalThis.localStorage?.setItem(CONTEXT_STORAGE_KEY,JSON.stringify(this.contextOverrides));return true;}catch{return false;}}
   releaseAllMouse(){this.mouseDown.clear();this.mouseButtonsActive.clear();this.mouseFire=false;}
-  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();for(const action of Object.keys(this.touch))this.touch[action]=false;}
+  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();for(const action of Object.keys(this.touch))this.touch[action]=false;}
   held(action){
     const bindings=this.getContextBindings(this.context)||this.bindings;
     const axis=this.joystickActive?this.touchAxes:null;
