@@ -27,6 +27,7 @@ assert.equal(input.mobileAutoFire,true,'mobile auto-fire should default to on');
 aim.dispatch('pointerdown',{pointerId:22,clientX:250,clientY:155});
 assert.deepEqual(input.pointerAim,{x:480,y:270},'touch aim maps to logical 960x540 coordinates');
 assert.equal(input.mobileAimActive,true);
+assert.equal(aim.classList.contains('active'),true,'aim zone should show an active press state');
 assert.equal(input.held('fire'),true,'auto-fire fires while the right thumb is held');
 joystick.dispatch('pointerdown',{pointerId:11,clientX:80,clientY:180});
 joystick.dispatch('pointermove',{pointerId:11,clientX:122,clientY:180});
@@ -34,6 +35,7 @@ assert.ok(input.touchAxes.x>0.5,'left joystick moves during right-thumb aiming')
 assert.equal(input.mobileAimActive,true,'left joystick does not cancel right aim');
 aim.dispatch('pointerup',{pointerId:22});
 assert.equal(input.held('fire'),false,'auto-fire stops when right thumb lifts');
+assert.equal(aim.classList.contains('active'),false,'aim active state clears when the right thumb lifts');
 assert.equal(input.joystickActive,true,'releasing aim does not release movement');
 joystick.dispatch('pointerup',{pointerId:11,clientX:122,clientY:180});
 
@@ -113,6 +115,11 @@ assert.equal(input.mobileAimActive,false,'visibilitychange releases aim');
 assert.equal(input.joystickActive,false,'visibilitychange releases movement');
 document.hidden=false;
 input.endFrame();
+input.setContext('topdown');
+aim.dispatch('pointerdown',{pointerId:30,clientX:330,clientY:130});
+assert.equal(input.mobileAimActive,false,'platformer auto-aim must not activate in topdown context');
+assert.equal(input.held('fire'),false,'mobile auto-fire must remain platformer-only');
+input.setContext('platformer');
 input.releaseAll();
 assert.equal(input.dashDirection,null,'releaseAll clears pending dash direction');
 assert.equal(input.axisX(),0,'releaseAll cannot leave a stale movement impulse');
