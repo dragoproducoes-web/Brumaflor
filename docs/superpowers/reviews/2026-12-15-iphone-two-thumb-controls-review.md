@@ -2,7 +2,7 @@
 
 **Base:** `main` em `be2001f`  
 **Branch:** `feat/iphone-two-thumb-controls`  
-**Último HEAD revisado:** `06d76c8f4ceb0a263a1adb21cae39e1da210dcc1`  
+**Último HEAD revisado:** `8261eb80693e80e49681b0fcf975a0948f5ad9ca`  
 **PR:** https://github.com/dragoproducoes-web/Brumaflor/pull/2
 
 ## Escopo e pontos fortes
@@ -13,7 +13,7 @@
 - Os gestos geram edges de input; a física/Player continua responsável por aceitar pulo e dash.
 - A direção do dash é preservada até o frame de atualização do Player por `axisX()`.
 - Os controles antigos continuam disponíveis nos outros contextos, evitando regressão em nave/topdown.
-- O botão USAR fica visível no topo para interação rápida; a bandeja AÇÕES fica no topo, fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados; inclui DASH explícito como alternativa ao gesto.
+- O botão USAR fica visível no topo para interação rápida; a bandeja AÇÕES fica no topo, fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados; contém DASH, TROCAR ARMA, GRANADA e EMP.
 - Desktop e remapeamento não foram alterados intencionalmente.
 - Nenhuma dependência foi adicionada.
 
@@ -24,7 +24,7 @@
 
 ### Important
 1. **Playtest real no iPhone ainda não realizado.** Os testes Node usam DOM simulado; não validam ergonomia real, safe-area, Pointer Capture do Safari, rotação ou sensação do gesto.
-2. **Playtest real pendente.** O HEAD `06d76c8` passou com 173 testes no CI Node 22; os testes são DOM simulado e não substituem Safari/iPhone.
+2. **Playtest real pendente.** O HEAD `8261eb8` passou com 173 testes no CI Node 22 em push e pull_request; os testes são DOM simulado e não substituem Safari/iPhone.
 3. **Sem revisão independente por subagente.** O ambiente não disponibilizou ferramenta de despacho de subagentes; esta é uma revisão interna, não independente.
 
 ### Minor
@@ -52,4 +52,4 @@ No iPhone Safari, em landscape:
 
 **Ready to merge? No — with verification outstanding.**
 
-A implementação é coerente com a arquitetura e a pesquisa, e o HEAD `06d76c8` passou 173 testes automatizados. Não fazer merge até o playtest humano no iPhone confirmar a experiência.
+A implementação é coerente com a arquitetura e a pesquisa, e o HEAD `8261eb8` passou 173 testes automatizados. Não fazer merge até o playtest humano no iPhone confirmar a experiência.

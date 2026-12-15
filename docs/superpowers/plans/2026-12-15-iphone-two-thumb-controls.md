@@ -70,7 +70,7 @@
 
 ### Task 4: Auditoria e entrega
 
-- [x] Executar a suíte integral no CI Node 22; HEAD `06d76c8` passou com 173 testes no GitHub Actions (push e pull_request).
+- [x] Executar a suíte integral no CI Node 22; HEAD `8261eb8` passou com 173 testes no GitHub Actions (push e pull_request).
 - [x] Conferir diff e confirmar ausência de mudanças fora do escopo.
 - [x] Fazer auditoria técnica interna Superpowers; revisão independente por subagente não estava disponível e não é alegada.
 - [x] Abrir PR para `main`; não fazer merge automático.
