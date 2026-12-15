@@ -1,107 +1,77 @@
-# Controles táteis de dois polegares — Implementation Plan
+# Brumaflor two-thumb mobile controls — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Adaptar os controles da campanha Brumaflor para o iPhone com dois polegares, sem alterar a engine ou a jogabilidade aprovada.
+**Goal:** Adaptar os controles touch da campanha Brumaflor 8.5 para dois polegares sem alterar física, combate ou controles desktop.
 
-**Architecture:** Reaproveitar o joystick flutuante existente em `src/input.js`; acrescentar leitura touch da mira por arrasto e gestos para pulo/dash; substituir a grade de botões do lado direito por uma superfície de mira e um acionador de ações secundárias. Manter os estados de input compatíveis com `Player.update()` e os demais modos.
+**Architecture:** Reutilizar o joystick flutuante em `src/input.js`; adicionar uma zona de mira touch independente, auto-fire opcional com tiro manual alternativo, gestos horizontais/verticais curtos e uma bandeja secundária explícita. `src/player.js` continua consumindo o mesmo contrato de input.
 
-**Tech Stack:** JavaScript ES modules, DOM Pointer Events, CSS, testes Node nativos.
+**Tech Stack:** JavaScript ES modules, Pointer Events, CSS, Node.js 22 e GitHub Actions.
 
 **Spec:** `docs/superpowers/specs/2026-12-15-iphone-two-thumb-controls-design.md`
 
 ## Global Constraints
-
-- Base obrigatória: Brumaflor 8.5 na branch `main`.
-- Não alterar engine, física, combate, campanha, biomas, progressão, saves ou controles remapeáveis.
-- Não adicionar dependências nem criar um jogo/versão paralela.
-- Não alterar comportamento de teclado/mouse nem os demais perfis de controle.
-- A mira por toque deve usar o canvas lógico 960×540.
-- O tiro automático mobile inicia ligado, mas pode ser desligado.
-- Dash da campanha continua respeitando habilidade, energia e cooldown existentes.
+- Base: Brumaflor 8.5.
+- Não alterar `src/player.js`, física, armas, dano, energia, cooldown, IA, níveis, saves, arte ou renderização.
+- Não alterar keyboard/mouse nem perfis de nave/topdown.
+- Nenhuma dependência externa; nenhum gyro obrigatório.
+- Mobile only; canvas lógico 960×540.
 
 ## Review Focus
-
-- Multi-touch com joystick e mira ativos ao mesmo tempo.
-- Pointer cancel/lostpointercapture durante o gesto e mudança de orientação.
-- Flick para cima perto do limiar de dead zone não deve gerar pulo falso.
-- Toque duplo rápido com direções opostas não deve gerar dash.
-- Abrir/fechar o menu radial enquanto se segura a mira não pode deixar tiro ou ação presos.
+- Dois ponteiros simultâneos e Pointer Capture independente.
+- `pointercancel`, `lostpointercapture`, blur e visibilitychange liberam todos os estados.
+- Swipe lento não vira dash; gesto vertical não aciona pulo repetido.
+- Auto-fire desligado mantém mira e permite tiro manual.
+- Bandeja não cobre zona de mira e cada ação secundária gera um edge único.
 
 ---
 
-### Task 1: Cobrir o novo contrato de entrada mobile
+### Task 1: Contrato de input e CI
 
 **Files:**
 - Create: `test-mobile-two-thumb-controls.mjs`
-- Modify: `test-input-pointercancel-releases-buttons.mjs` somente se uma regressão existente exigir cobertura adicional.
+- Create: `.github/workflows/node-tests.yml`
 
-**Interfaces:**
-- Consome: `Input`, `touchAxes`, `pointerAim`, `pointerActive`, `held()`, `edge()`, `releaseAll()`.
-- Produz: testes comportamentais do novo contrato touch antes da implementação.
+- [x] Escrever teste de comportamento mobile.
+- [x] Adicionar CI para executar a suíte completa Node.
+- [x] Observar RED: CI run #1 falhou no novo contrato porque `mobileAutoFire` ainda não existia; os testes anteriores listados antes dele passaram.
+- [ ] Ampliar o teste para tiro manual, persistência, cancelamentos e ações secundárias.
 
-- [ ] **Step 1: Escrever testes falhando** para: pointer touch atualiza mira lógica; tiro automático segura `fire`; desligar auto-fire não dispara; joystick e mira mantêm ponteiros independentes; flick gera um pulo; double-tap gera dash; cancel limpa os estados.
-- [ ] **Step 2: Rodar o teste novo** com `node test-mobile-two-thumb-controls.mjs`.
-- [ ] **Step 3: Confirmar RED** por falha de comportamento ausente, não por erro de fixture.
-- [ ] **Step 4: Commit dos testes RED** com mensagem `test: define two-thumb mobile input contract`.
-
-### Task 2: Implementar entrada mobile sem alterar a física
+### Task 2: Entrada de dois polegares
 
 **Files:**
 - Modify: `src/input.js`
-- Create: `src/mobile-controls.js` apenas se a separação reduzir acoplamento e seguir o padrão de módulos existente.
 - Test: `test-mobile-two-thumb-controls.mjs`
 
 **Interfaces:**
-- Consome: os testes da Task 1 e os estados existentes de Input.
-- Produz: ponteiro touch independente para mira, disparo automático configurável, gesto de pulo e dash por toque duplo.
+- `Input.mobileAutoFire`: boolean.
+- `Input.setMobileAutoFire(enabled)`: persiste a preferência.
+- `Input.mobileAimPointerId/mobileAimActive`: ponteiro touch da mira.
+- `Input.pointerAim/pointerActive`: mantém o contrato atual com Player.
 
-- [ ] **Step 1: Implementar o mínimo** para a mira touch atualizar `pointerAim` em coordenadas 960×540.
-- [ ] **Step 2: Rodar o teste da mira** e confirmar GREEN.
-- [ ] **Step 3: Implementar auto-fire** com preferência persistida e default true, limitada ao modo plataforma.
-- [ ] **Step 4: Rodar os testes de disparo** e confirmar GREEN.
-- [ ] **Step 5: Implementar flick de pulo e double-tap dash** no joystick existente, sem mudar a física ou a direção suportada pelo player.
-- [ ] **Step 6: Rodar testes de gestos** e confirmar GREEN.
-- [ ] **Step 7: Verificar regressões** com `node test-input-double-tap-dash.mjs`, `node test-input-pointer.mjs`, `node test-input-pointercancel-releases-buttons.mjs` e `node test-contextual-controls.mjs`.
-- [ ] **Step 8: Commit** com mensagem `feat: add two-thumb mobile input gestures`.
+- [ ] Implementar mira touch com conversão 960×540.
+- [ ] Implementar auto-fire default ON, toggle persistido e botão de tiro manual quando OFF.
+- [ ] Implementar flick vertical curto para `jump` e double-flick horizontal mesmo sentido para `dash`.
+- [ ] Testar cancelamento e multi-touch.
+- [ ] Rodar testes existentes de mouse, remapeamento, dash, perfis e suite completa.
 
-### Task 3: Simplificar a interface tátil
+### Task 3: Interface mobile
 
 **Files:**
 - Modify: `index.html`
-- Modify: `src/input.js` ou `src/mobile-controls.js` conforme a implementação da Task 2.
-- Create/Modify: `test-mobile-touch-layout.mjs`
+- Test: `test-mobile-two-thumb-controls.mjs` (acrescentar assertions de markup).
 
-**Interfaces:**
-- Consome: API mobile da Task 2.
-- Produz: interface com joystick esquerdo, zona de mira/disparo à direita, um único botão de ações secundárias, e botões superiores de pausa/mapa.
+- [ ] Remover do mobile a grade de mira e a grade de oito botões.
+- [ ] Manter joystick à esquerda.
+- [ ] Criar zona direita ampla de mira/tiro.
+- [ ] Criar toggle auto-fire, tiro manual quando necessário e bandeja com INTERAGIR/TROCAR ARMA/GRANADA/EMP.
+- [ ] Alvos >=44px, espaçamento, safe-area, estados visuais.
+- [ ] Confirmar que o CSS touch não esconde nem altera desktop.
 
-- [ ] **Step 1: Escrever teste de layout** verificando que controles antigos não ficam visíveis em touch e que os controles desktop permanecem.
-- [ ] **Step 2: Rodar teste e confirmar RED**.
-- [ ] **Step 3: Trocar `.aim-pad` e `.action-pad` por zona de mira e acionador de menu secundário**, com áreas seguras para iPhone e `touch-action:none`.
-- [ ] **Step 4: Implementar menu radial/contextual** para `interact`, `switch`, `grenade` e `emp`; fechar ao selecionar, cancelar ou pausar.
-- [ ] **Step 5: Rodar teste e confirmar GREEN**.
-- [ ] **Step 6: Commit** com mensagem `feat: simplify iphone touch controls`.
+### Task 4: Auditoria e entrega
 
-### Task 4: Preferências, regressão e validação final
-
-**Files:**
-- Modify: `src/input.js` / `src/mobile-controls.js` / `index.html` conforme necessário.
-- Create/Modify: testes específicos de persistência e cancelamento.
-
-**Interfaces:**
-- Consome: os controles e preferências das Tasks 2 e 3.
-- Produz: controles mobile persistentes, cancelamento robusto e compatibilidade preservada.
-
-- [ ] **Step 1: Testar persistência** de auto-fire, sensibilidade e layout (somente opções que forem realmente implementadas).
-- [ ] **Step 2: Testar blur, visibilitychange, pointercancel, lostpointercapture, pause e troca de orientação**; todos devem liberar os estados.
-- [ ] **Step 3: Rodar a suíte completa:** `for f in test-*.mjs; do node "$f" || exit 1; done`.
-- [ ] **Step 4: Inspecionar diff e verificar que player physics, weapon balance, campaign, save schema e desktop bindings não mudaram**.
-- [ ] **Step 5: Criar relatório de validação** distinguindo testes automatizados de playtest humano no iPhone.
-- [ ] **Step 6: Commit** com mensagem `test: verify iphone two-thumb controls`.
-
-## Integração
-
-- Não publicar diretamente em `main`.
-- Abrir PR de `feat/iphone-two-thumb-controls` para `main`.
-- Aguardar suíte automatizada e playtest manual em Safari iPhone na horizontal antes do merge.
+- [ ] Executar `for f in test-*.mjs; do node "$f" || exit 1; done`.
+- [ ] Conferir diff e confirmar ausência de mudanças fora do escopo.
+- [ ] Fazer code review independente se houver subagente; se não houver, registrar revisão interna como tal.
+- [ ] Abrir PR para `main`; não fazer merge automático.
+- [ ] Relatar separadamente CI, revisão e playtest real no Safari iPhone landscape.
