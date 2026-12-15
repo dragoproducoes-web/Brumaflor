@@ -122,7 +122,6 @@ export class Input{
       };
       const move=e=>{
         if(!this.joystickActive||e.pointerId!==this.joystickPointerId)return;
-        if(this.context==='platformer'&&this.joystickGestureStart&&!this.joystickGestureStart.jumpTriggered){const dy=e.clientY-this.joystickGestureStart.y,dx=e.clientX-this.joystickGestureStart.x;if(dy< -32&&Math.abs(dy)>Math.abs(dx)*1.2&&Date.now()-this.joystickGestureStart.time<=320){this.pressed.add('jump');this.joystickGestureStart.jumpTriggered=true;}}
         const rect=zone.getBoundingClientRect();
         const dx=e.clientX-(rect.left+this.joystickOrigin.x),dy=e.clientY-(rect.top+this.joystickOrigin.y);
         const distance=Math.hypot(dx,dy),scale=distance>radius?radius/distance:1;
