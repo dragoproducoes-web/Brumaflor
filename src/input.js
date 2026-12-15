@@ -31,7 +31,7 @@ function readSettings(){
 export class Input{
   constructor(){
     this.down=new Set();this.pressed=new Set();this.touch={};this.mouseFire=false;this.mouseDown=new Set();this.mouseButtonsActive=new Map();
-    this.pointerAim=null;this.pointerActive=false;this.map=false;this.minimap=false;this.pause=false;this.pauseMenuOpen=false;this.lastMoveTap={left:0,right:0,up:0,down:0};this.dashDirection=null;
+    this.pointerAim=null;this.pointerActive=false;this.touchAxes={x:0,y:0};this.joystickActive=false;this.joystickPointerId=null;this.map=false;this.minimap=false;this.pause=false;this.pauseMenuOpen=false;this.lastMoveTap={left:0,right:0,up:0,down:0};this.dashDirection=null;
     const stored=readSettings();this.bindings=stored.keyboard;this.mouseBindings=stored.mouse;this.context='platformer';this.contextOverrides=readContextSettings();
     this.captureHandler=null;this.mouseCaptureHandler=null;this.bindKeys();this.bindTouch();this.bindPointer();
   }
@@ -103,6 +103,42 @@ export class Input{
       const off=e=>{e.preventDefault?.();this.touch[action]=false;b.classList.remove('held');};
       b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',()=>off({}));
     });
+    const zone=globalThis.document?.querySelector?.('#virtual-joystick-zone');
+    const base=globalThis.document?.querySelector?.('#virtual-joystick-base');
+    const knob=globalThis.document?.querySelector?.('#virtual-joystick-knob');
+    if(zone&&base&&knob){
+      const radius=48,deadZone=.12;
+      const release=e=>{
+        if(this.joystickPointerId===null||(e?.pointerId!==undefined&&e.pointerId!==this.joystickPointerId))return;
+        this.joystickPointerId=null;this.joystickActive=false;this.touchAxes={x:0,y:0};
+        zone.classList.remove('active');base.hidden=true;knob.style.left='50%';knob.style.top='50%';
+      };
+      const move=e=>{
+        if(!this.joystickActive||e.pointerId!==this.joystickPointerId)return;
+        const rect=zone.getBoundingClientRect();
+        const dx=e.clientX-(rect.left+this.joystickOrigin.x),dy=e.clientY-(rect.top+this.joystickOrigin.y);
+        const distance=Math.hypot(dx,dy),scale=distance>radius?radius/distance:1;
+        const px=dx*scale,py=dy*scale,magnitude=Math.min(1,distance/radius);
+        let output=magnitude<=deadZone?0:(magnitude-deadZone)/(1-deadZone);
+        if(distance>0){this.touchAxes={x:(dx/distance)*output,y:(dy/distance)*output};}
+        else this.touchAxes={x:0,y:0};
+        knob.style.left=`calc(50% + ${px}px)`;knob.style.top=`calc(50% + ${py}px)`;
+      };
+      zone.addEventListener('pointerdown',e=>{
+        if(this.joystickPointerId!==null||e.button!==0)return;
+        e.preventDefault();const rect=zone.getBoundingClientRect();
+        this.joystickPointerId=e.pointerId;this.joystickActive=true;
+        this.joystickOrigin={x:e.clientX-rect.left,y:e.clientY-rect.top};
+        base.style.left=`${this.joystickOrigin.x}px`;base.style.top=`${this.joystickOrigin.y}px`;
+        knob.style.left='50%';knob.style.top='50%';
+        base.hidden=false;zone.classList.add('active');
+        try{zone.setPointerCapture(e.pointerId);}catch{}
+        move(e);
+      });
+      zone.addEventListener('pointermove',move);
+      zone.addEventListener('pointerup',release);zone.addEventListener('pointercancel',release);
+      zone.addEventListener('lostpointercapture',release);
+    }
     globalThis.document?.querySelector?.('#pause')?.addEventListener('click',()=>this.pause=true);
   }
   setPauseMenuOpen(open){this.pauseMenuOpen=!!open;}
@@ -134,8 +170,14 @@ export class Input{
   }
   saveContextBindings(){try{globalThis.localStorage?.setItem(CONTEXT_STORAGE_KEY,JSON.stringify(this.contextOverrides));return true;}catch{return false;}}
   releaseAllMouse(){this.mouseDown.clear();this.mouseButtonsActive.clear();this.mouseFire=false;}
-  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();for(const action of Object.keys(this.touch))this.touch[action]=false;}
-  held(action){const bindings=this.getContextBindings(this.context)||this.bindings;return !!this.touch[action]||this.mouseDown.has(action)||this.down.has(bindings[action]);}
+  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();for(const action of Object.keys(this.touch))this.touch[action]=false;}
+  held(action){
+    const bindings=this.getContextBindings(this.context)||this.bindings;
+    const axis=this.joystickActive?this.touchAxes:null;
+    const directions={left:axis?.x<-.16,right:axis?.x>.16,up:axis?.y<-.16,down:axis?.y>.16,moveLeft:axis?.x<-.16,moveRight:axis?.x>.16,moveUp:axis?.y<-.16,moveDown:axis?.y>.16};
+    return !!this.touch[action]||!!directions[action]||this.mouseDown.has(action)||this.down.has(bindings[action]);
+  }
+  axisX(){return this.joystickActive?this.touchAxes.x:(Number(this.held('right'))-Number(this.held('left')));}
   edge(action){return this.pressed.has(action);}
   captureNextKey(callback){if(this.mouseCaptureHandler){const cb=this.mouseCaptureHandler;this.mouseCaptureHandler=null;cb(null);}this.captureHandler=callback;}
   captureNextMouse(callback){if(this.captureHandler){const cb=this.captureHandler;this.captureHandler=null;cb(null);}this.mouseCaptureHandler=callback;}

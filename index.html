@@ -31,7 +31,17 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
 #boot-error{position:absolute;left:5%;right:5%;top:15%;z-index:10;padding:18px;background:#421b20;color:#fff;border:1px solid #ff9a9a;border-radius:12px;white-space:pre-wrap;font-size:13px}
 @media(pointer:fine){#touch{display:none}}
 @media(pointer:coarse){.hint{display:none}}
-@media(max-width:700px){.menu-panel{padding:18px}.menu-actions{max-width:100%}.controls-grid{grid-template-columns:1fr}.touch-right{gap:3px}.aim-pad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px)}.aim-pad button{width:34px;height:34px}.action-pad{grid-template-columns:repeat(2,48px);grid-template-rows:repeat(4,40px);gap:3px}.action-pad button{width:48px;height:40px;font-size:10px}.move-pad{grid-template-columns:repeat(2,43px);gap:4px}.move-pad button{width:43px;height:48px}}
+/* Correção de sobreposição: navegação no topo, controles de jogo na faixa inferior. */
+#topbar{left:auto;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;z-index:10}
+#touch{inset:0;padding:0;align-items:stretch}
+#virtual-joystick-zone{position:absolute;left:0;bottom:0;width:46%;height:78%;pointer-events:auto;touch-action:none;z-index:1}
+#virtual-joystick-base{position:absolute;width:112px;height:112px;border:2px solid #b5d8e477;border-radius:50%;background:#07152266;box-shadow:inset 0 0 22px #70c8df22,0 4px 18px #0007;transform:translate(-50%,-50%);pointer-events:none}
+#virtual-joystick-base[hidden]{display:none}
+#virtual-joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border:2px solid #d6f7ffdd;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9f6f2dd,#327b91dd 70%);box-shadow:0 2px 12px #0009;transform:translate(-50%,-50%)}
+#virtual-joystick-zone.active #virtual-joystick-base{border-color:#b5fff0aa}
+#touch .touch-right{position:absolute;right:12px;bottom:7px;z-index:2;pointer-events:auto}
+
+@media(max-width:700px){#topbar{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}.menu-panel{padding:18px}.menu-actions{max-width:100%}.controls-grid{grid-template-columns:1fr}.touch-right{gap:3px}.aim-pad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px)}.aim-pad button{width:34px;height:34px}.action-pad{grid-template-columns:repeat(2,48px);grid-template-rows:repeat(4,40px);gap:3px}.action-pad button{width:48px;height:40px;font-size:10px}.move-pad{grid-template-columns:repeat(2,43px);gap:4px}.move-pad button{width:43px;height:48px}}
 @media(orientation:portrait){#shell{width:100vw;height:56.25vw;transform:rotate(90deg);transform-origin:center}body{background:#02060b}}
 
 #pause-screen{padding:18px;background:#020711b4;backdrop-filter:blur(5px)}
@@ -124,7 +134,7 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
  </dialog>
  <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button id="top-controls">TECLAS</button></div>
  <div id="touch">
-  <div class="touch-cluster"><div class="touch-section"><span class="touch-label">MOVER</span><div class="move-pad"><button class="touch-btn" data-control="left">◀</button><button class="touch-btn" data-control="right">▶</button></div></div></div>
+  <div id="virtual-joystick-zone" aria-label="Direcional analógico virtual"><div id="virtual-joystick-base" hidden><div id="virtual-joystick-knob"></div></div></div>
   <div class="touch-cluster touch-right">
    <div class="touch-section"><span class="touch-label">MIRA</span><div class="aim-pad"><button class="touch-btn" data-control="aimUp" style="grid-column:2;grid-row:1">↑</button><button class="touch-btn" data-control="aimLeft" style="grid-column:1;grid-row:2">←</button><button class="touch-btn" data-control="aimRight" style="grid-column:3;grid-row:2">→</button><button class="touch-btn" data-control="aimDown" style="grid-column:2;grid-row:3">↓</button></div></div>
    <div class="touch-section"><span class="touch-label">AÇÕES</span><div class="action-pad"><button class="touch-btn" data-control="fire">TIRO</button><button class="touch-btn" data-control="jump">PULO</button><button class="touch-btn" data-control="dash">DASH</button><button class="touch-btn" data-control="interact">USAR</button><button class="touch-btn" data-control="switch">ARMA</button><button class="touch-btn" data-control="map">MAPA</button><button class="touch-btn" data-control="grenade">GRAN.</button><button class="touch-btn" data-control="emp">EMP</button></div></div>

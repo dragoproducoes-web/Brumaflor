@@ -221,7 +221,9 @@ function persistLocalResult() {
 function inputFrame() {
   return {
     moveLeft: input.held('moveLeft'), moveRight: input.held('moveRight'),
-    moveUp: input.held('moveUp'), moveDown: input.held('moveDown'), focus: input.held('focus'),
+    moveUp: input.held('moveUp'), moveDown: input.held('moveDown'),
+    moveX: input.joystickActive ? input.touchAxes.x : null, moveY: input.joystickActive ? input.touchAxes.y : null,
+    focus: input.held('focus'),
     fire: input.held('fire'), boost: input.held('boost') || input.edge('dash'), boostDirection: input.dashDirection,
     specialPressed: input.edge('special'), bombPressed: input.edge('bomb'), switchWeapon: input.edge('switchWeapon'),
   };

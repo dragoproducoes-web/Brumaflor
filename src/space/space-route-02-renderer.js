@@ -16,6 +16,25 @@ if (spacePanorama) { spacePanorama.src = './assets/space-route-02/earth-orbit-pa
 const shipSpriteSheet = typeof Image !== 'undefined' ? new Image() : null;
 let shipSpritesReady = false;
 if (shipSpriteSheet) { shipSpriteSheet.src = './assets/space-route-02/ship-spritesheet-v2.png'; shipSpriteSheet.onload = () => { shipSpritesReady = true; }; }
+const shipFrameVisibility = new Map();
+function hasVisibleShipFrame(frame) {
+  if (!shipSpriteSheet?.complete || !shipSpriteSheet.naturalWidth || !shipSpriteSheet.naturalHeight) return false;
+  if (shipFrameVisibility.has(frame)) return shipFrameVisibility.get(frame);
+  let visible = false;
+  try {
+    const sample = document.createElement('canvas'); sample.width = 24; sample.height = 24;
+    const sampleContext = sample.getContext('2d', { willReadFrequently: true });
+    if (!sampleContext) return false;
+    sampleContext.clearRect(0, 0, 24, 24);
+    sampleContext.drawImage(shipSpriteSheet, (frame % 4) * 128, Math.floor(frame / 4) * 128, 128, 128, 0, 0, 24, 24);
+    const pixels = sampleContext.getImageData(0, 0, 24, 24).data;
+    let opaquePixels = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 12) opaquePixels++;
+    visible = opaquePixels >= 48;
+  } catch { visible = false; }
+  shipFrameVisibility.set(frame, visible);
+  return visible;
+}
 
 function polygon(g, points, fill, stroke = null, width = 1) {
   g.beginPath(); points.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
@@ -493,9 +512,12 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     for (let i = 0; i < 3; i++) { const offset = (i - 1) * 11; g.beginPath(); g.moveTo(tx + offset, ty + offset); g.lineTo(tx * 1.8 + offset, ty * 1.8 + offset); g.stroke(); } g.restore();
   }
   if (player.dashCooldown > .5) { g.strokeStyle='#74e7f5aa';g.lineWidth=4;g.beginPath();g.moveTo(-7,20);g.lineTo(-18,56);g.moveTo(7,20);g.lineTo(18,56);g.stroke(); }
-  if (shipSpritesReady && shipSpriteSheet?.complete && shipSpriteSheet.naturalWidth >= 512 && shipSpriteSheet.naturalHeight >= 384) {
-    const frame = getSpaceRouteShipSpriteFrame(player);
-    const sourceX = (frame % 4) * 128, sourceY = Math.floor(frame / 4) * 128;
+  const shipFrame = getSpaceRouteShipSpriteFrame(player);
+  const useShipSprite = shipSpritesReady && shipSpriteSheet?.complete &&
+    shipSpriteSheet.naturalWidth >= 512 && shipSpriteSheet.naturalHeight >= 384 &&
+    hasVisibleShipFrame(shipFrame);
+  if (useShipSprite) {
+    const sourceX = (shipFrame % 4) * 128, sourceY = Math.floor(shipFrame / 4) * 128;
     g.globalAlpha = 1;
     g.drawImage(shipSpriteSheet, sourceX, sourceY, 128, 128, -48, -48, 96, 96);
     if (damaged) {

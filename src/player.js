@@ -54,8 +54,7 @@ export class Player {
     const carried=previousSupportId?world.movers.find(m=>m.id===previousSupportId&&m.room===this.room):null;
     if(carried){this.x+=carried.dx||0;this.y+=carried.dy||0;}
     this.supportId=null;
-    const left=input.held('left'),right=input.held('right');
-    const dir=(right?1:0)-(left?1:0);
+    const dir=typeof input.axisX==='function'?input.axisX():((input.held('right')?1:0)-(input.held('left')?1:0));
     const aimY=Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
     const downFire=!!(input.held('aimDown')&&input.held('fire'));
     if(downFire&&!this.downFireLatch&&this.grounded&&previousSupportId){
@@ -76,8 +75,8 @@ export class Player {
         this.vx+=dir*Math.min(Math.abs(this.vx),P.groundBrake*dt);
         if(Math.abs(this.vx)<10)this.vx=0;
       }else this.vx+=dir*accel*dt;
-      if(!this.grounded||this.vx*dir>=-8)this.face=dir;
-      this.lastMoveDir=dir;
+      if(!this.grounded||this.vx*dir>=-8)this.face=Math.sign(dir);
+      this.lastMoveDir=Math.sign(dir);
     }else if(!dir&&!this.dash){
       // Apply friction every frame with no movement input. The old branch only ran while aiming,
       // which left the protagonist sliding indefinitely (the apparent moonwalk).
@@ -87,6 +86,7 @@ export class Player {
     // Movement direction controls facing only after the reverse drift has been cancelled.
     if(!aimX&&!aimY&&!pointerAim){this.aimX=this.face;this.aimY=0;this.aimAngle=this.face<0?Math.PI:0;}
     this.vx=Math.max(-P.maxSpeed,Math.min(P.maxSpeed,this.vx));
+    if(dir)this.vx=Math.max(-P.maxSpeed*Math.abs(dir),Math.min(P.maxSpeed*Math.abs(dir),this.vx));
 
     if(this.grounded){this.coyote=.12;this.jumps=0;}
     else this.coyote=Math.max(0,this.coyote-dt);
@@ -101,7 +101,7 @@ export class Player {
     if(input.edge('dash')&&this.dashCd<=0&&this.energy>=22){
       if(this.abilities.dash){
       this.dash=P.dashDuration;this.dashCd=P.dashCooldown;this.dashHits=new Set();this.energy-=22;
-      this.dashDir=dir||this.lastMoveDir||this.face||1;this.vy=0;this.vx=this.dashDir*P.dashSpeed;this.inv=Math.max(this.inv,P.dashDuration+.04);
+      this.dashDir=Math.sign(dir)||this.lastMoveDir||this.face||1;this.vy=0;this.vx=this.dashDir*P.dashSpeed;this.inv=Math.max(this.inv,P.dashDuration+.04);
       this.dashTrail=.24;fx.burst(this.x+this.w/2,this.y+this.h/2,'#63eaff',16);
       }
     }

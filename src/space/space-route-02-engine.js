@@ -888,8 +888,12 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     state.lastSegmentId = state.segment.id; state.segmentEnteredAt = state.elapsed;
     state.cameraEvents.push({ type: 'segment-enter', segmentId: state.segment.id, at: state.elapsed });
   }
-  let x = (input.moveRight ? 1 : 0) - (input.moveLeft ? 1 : 0);
-  let y = (input.moveDown ? 1 : 0) - (input.moveUp ? 1 : 0);
+  let x = Number.isFinite(input.moveX)
+    ? clamp(input.moveX, -1, 1)
+    : (input.moveRight ? 1 : 0) - (input.moveLeft ? 1 : 0);
+  let y = Number.isFinite(input.moveY)
+    ? clamp(input.moveY, -1, 1)
+    : (input.moveDown ? 1 : 0) - (input.moveUp ? 1 : 0);
   const directionLength = Math.hypot(x, y);
   if (directionLength > 1) { x /= directionLength; y /= directionLength; }
   const field = SPACE_ROUTE_02.playfield;
