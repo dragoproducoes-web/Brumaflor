@@ -2,7 +2,7 @@
 
 **Base:** `main` em `be2001f`  
 **Branch:** `feat/iphone-two-thumb-controls`  
-**Último HEAD revisado:** `14ed76154cb0852d5ceeee17c324677aa63ee3cb`  
+**Último HEAD revisado:** `5be274ce52b8954693f4b2f04c18f95ea7b27466`  
 **PR:** https://github.com/dragoproducoes-web/Brumaflor/pull/2
 
 ## Escopo e pontos fortes
@@ -13,7 +13,7 @@
 - Os gestos geram edges de input; a física/Player continua responsável por aceitar pulo e dash.
 - A direção do dash é preservada até o frame de atualização do Player por `axisX()`.
 - Os controles antigos continuam disponíveis nos outros contextos, evitando regressão em nave/topdown.
-- A bandeja secundária fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados.
+- A bandeja secundária fica no topo, fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados; inclui DASH explícito como alternativa ao gesto.
 - Desktop e remapeamento não foram alterados intencionalmente.
 - Nenhuma dependência foi adicionada.
 
@@ -24,7 +24,7 @@
 
 ### Important
 1. **Playtest real no iPhone ainda não realizado.** Os testes Node usam DOM simulado; não validam ergonomia real, safe-area, Pointer Capture do Safari, rotação ou sensação do gesto.
-2. **CI do HEAD mais recente pendente.** O commit `42a94a7` passou; o HEAD `14ed761` inclui alteração posterior em `setPauseMenuOpen()` e precisa de execução verde.
+2. **CI do HEAD mais recente pendente.** Os commits `14ed761` e `34320e1` passaram com 173 testes; o HEAD `5be274c` acrescenta DASH explícito na bandeja e precisa de execução verde.
 3. **Sem revisão independente por subagente.** O ambiente não disponibilizou ferramenta de despacho de subagentes; esta é uma revisão interna, não independente.
 
 ### Minor
@@ -52,4 +52,4 @@ No iPhone Safari, em landscape:
 
 **Ready to merge? No — with verification outstanding.**
 
-A implementação é coerente com a arquitetura e a pesquisa, e o commit `42a94a7` passou 173 testes automatizados. Não fazer merge até o CI do HEAD atual ficar verde e o playtest humano no iPhone confirmar a experiência.
+A implementação é coerente com a arquitetura e a pesquisa, e os commits `14ed761` e `34320e1` passaram 173 testes automatizados. Não fazer merge até o CI do HEAD atual ficar verde e o playtest humano no iPhone confirmar a experiência.

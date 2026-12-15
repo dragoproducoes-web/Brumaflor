@@ -71,16 +71,17 @@
 
 ### Task 4: Auditoria e entrega
 
-- [x] Executar a suíte integral no CI Node 22; commit `42a94a7` ficou verde após 173 testes. Commit subsequente adicionou limpeza no pause e está aguardando CI.
+- [x] Executar a suíte integral no CI Node 22; commits `14ed761` e `34320e1` ficaram verdes com 173 testes. A validação do HEAD `5be274c`, que acrescenta DASH explícito à bandeja, está pendente.
 - [x] Conferir diff e confirmar ausência de mudanças fora do escopo.
-- [x] Fazer code review independente se houver subagente; se não houver, registrar revisão interna como tal.
+- [x] Fazer auditoria técnica interna Superpowers; revisão independente por subagente não estava disponível e não é alegada.
 - [x] Abrir PR para `main`; não fazer merge automático.
-- [x] Relatar separadamente CI, revisão e playtest real no Safari iPhone landscape.
+- [ ] Fazer playtest humano no Safari do iPhone em landscape antes de merge.
 
 
 ## Estado real de validação
 
-- CI GitHub Actions: o commit `42a94a7` passou com 173 testes (push e pull_request).
-- O commit mais recente `14ed761` adicionou limpeza de inputs ao abrir pausa e cobertura correspondente; a verificação desse HEAD está pendente.
+- CI GitHub Actions: commits `14ed761` e `34320e1` passaram com 173 testes; o HEAD `5be274c` está aguardando CI.
+- O teste novo teve RED/GREEN observado para o cancelamento do gesto de pulo e para a direção de dash.
 - Playtest em Safari iPhone real: pendente. Não declarar UX validada antes disso.
+- O botão DASH explícito na bandeja foi incluído como alternativa ao double-flick, pois a sessão GDC 2026 relata dificuldade de jogadores com combinações direcionais.
 - Revisão independente por subagente: não disponível neste ambiente; foi feita auditoria técnica interna e registrada em `docs/superpowers/reviews/2026-12-15-iphone-two-thumb-controls-review.md`.
