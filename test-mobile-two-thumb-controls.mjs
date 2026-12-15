@@ -17,7 +17,7 @@ const joystick=makeElement({left:0,top:0,width:440,height:270}),base=makeElement
 const aim=makeElement({left:240,top:0,width:240,height:270});
 const auto=makeElement(),utility=makeElement(),tray=makeElement();
 tray.hidden=true;
-const actions=['fire','interact','switch','grenade','emp'].map(action=>{const el=makeElement();el.dataset.control=action;return el;});
+const actions=['fire','interact','switch','grenade','emp','dash'].map(action=>{const el=makeElement();el.dataset.control=action;return el;});
 const manualFire=actions[0];manualFire.hidden=true;
 const elements={'#game':canvas,'#virtual-joystick-zone':joystick,'#virtual-joystick-base':base,'#virtual-joystick-knob':knob,'#mobile-aim-zone':aim,'#mobile-auto-fire':auto,'#mobile-manual-fire':manualFire,'#mobile-utility-toggle':utility,'#mobile-utility-tray':tray,'#pause':makeElement()};
 globalThis.document={hidden:false,querySelector:s=>elements[s]||null,querySelectorAll:s=>s==='[data-control]'?actions:[],addEventListener(type,fn){if(!listeners.has('document:'+type))listeners.set('document:'+type,[]);listeners.get('document:'+type).push(fn);}};
