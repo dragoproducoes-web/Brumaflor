@@ -28,7 +28,9 @@ function hasVisibleShipFrame(frame) {
     sampleContext.clearRect(0, 0, 24, 24);
     sampleContext.drawImage(shipSpriteSheet, (frame % 4) * 128, Math.floor(frame / 4) * 128, 128, 128, 0, 0, 24, 24);
     const pixels = sampleContext.getImageData(0, 0, 24, 24).data;
-    for (let i = 3; i < pixels.length; i += 4) { if (pixels[i] > 12) { visible = true; break; } }
+    let opaquePixels = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 12) opaquePixels++;
+    visible = opaquePixels >= 48;
   } catch { visible = false; }
   shipFrameVisibility.set(frame, visible);
   return visible;
