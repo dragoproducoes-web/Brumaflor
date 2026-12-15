@@ -35,6 +35,7 @@ assert.equal(input.mobileAimActive,true,'left joystick does not cancel right aim
 aim.dispatch('pointerup',{pointerId:22});
 assert.equal(input.held('fire'),false,'auto-fire stops when right thumb lifts');
 assert.equal(input.joystickActive,true,'releasing aim does not release movement');
+joystick.dispatch('pointerup',{pointerId:11,clientX:122,clientY:180});
 
 input.setMobileAutoFire(false);
 assert.equal(manualFire.hidden,false,'manual fire button appears when auto-fire is disabled');
