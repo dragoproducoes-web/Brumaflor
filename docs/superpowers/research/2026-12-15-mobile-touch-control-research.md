@@ -56,11 +56,13 @@ https://www.gdcvault.com/play/1021884/Controlling-Carnage-Effective-Side-Scrolle
 
 Relato de produção específico para side-scroller: gestos puros não forneceram a resposta 1:1 pretendida; botões convencionais produziram erros de toque; iterações foram orientadas a manter o jogador em fluxo. É uma fonte industrial direta, não experimento acadêmico.
 
-### GDC 2026 — UX + Mobile Porting Challenges
+### GDC 2026 — UX Mobile Porting Challenges in Prince of Persia: The Lost Crown
 
+Alexis Denance, Ubisoft Da Nang. Sessão e slides oficiais:
+https://schedule.gdconf.com/session/ux-mobile-porting-challenges-prince-of-persia-the-lost-crown-case-study/915038
 https://media.gdcvault.com/gdc2026/Slides/GDC_POPTLC_UX%2BMOBILE%2BPORTING%2BCHALLENGES_PDFVERSION.pdf
 
-Material sobre iteração de tipo, tamanho e posição de controles e controles virtuais dinâmicos. Reforça que não existe uma disposição universal: é necessário prototipar, ajustar e observar.
+Os slides mostram iteração de tipo, tamanho, posição e feedback dos controles. Nos playtests, os aprendizados incluíram: combinações direcionais difíceis de acionar, fricção na interação e necessidade de iterar posição/tamanho/feedback. O remapeamento foi considerado útil e os perfis Mobile/Casual foram diferenciados. Aplicação: double-flick de dash é atalho, não o único caminho; a bandeja também oferece botão DASH explícito. A Brumaflor precisa de playtest, não de copiar cegamente a solução do outro jogo.
 
 ### Game Accessibility Guidelines
 

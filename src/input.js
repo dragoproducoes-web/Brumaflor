@@ -102,7 +102,7 @@ export class Input{
     globalThis.document?.querySelectorAll?.('[data-control]').forEach(b=>{
       const action=b.dataset.control;
       const on=e=>{e.preventDefault();if(!this.touch[action])this.pressed.add(action);this.touch[action]=true;if(action==='map')this.map=true;if(action==='pause')this.pause=true;b.classList.add('held');try{b.setPointerCapture(e.pointerId);}catch{}};
-      const off=e=>{e.preventDefault?.();this.touch[action]=false;b.classList.remove('held');if(['interact','switch','grenade','emp'].includes(action)){const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');}};
+      const off=e=>{e.preventDefault?.();this.touch[action]=false;b.classList.remove('held');if(['interact','switch','grenade','emp','dash'].includes(action)){const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');}};
       b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',()=>off({}));
     });
     const zone=globalThis.document?.querySelector?.('#virtual-joystick-zone');

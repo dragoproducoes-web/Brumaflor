@@ -54,7 +54,7 @@ A experiência deve ser contínua: o dedo não deve precisar abandonar o movimen
 ### Polegar esquerdo — movimento e gestos de ação
 - Manter o joystick flutuante existente, com a mesma física e zona de movimento.
 - Um flick vertical curto para cima (limiar e janela documentados/testados) produz exatamente um `jump` somente no `pointerup`; `pointercancel` descarta o gesto sem pular.
-- Dois flicks horizontais rápidos na mesma direção produzem `dash`; direções opostas não contam como sequência. O gesto apenas emite `edge('dash')`; a engine continua validando habilidade, energia e cooldown.
+- Dois flicks horizontais rápidos na mesma direção produzem `dash` como atalho; direções opostas não contam como sequência. O gesto apenas emite `edge('dash')`; a engine continua validando habilidade, energia e cooldown. Manter também um botão explícito DASH na bandeja como alternativa, pois testes de porting da GDC identificaram combinações direcionais difíceis de acionar.
 - Não produzir pulo por manter o joystick inclinado. Não disparar dash em arrasto lento. Cancelamento nunca deve disparar gesto.
 - Em modos diferentes de plataforma, não reaproveitar gestos sem verificar o perfil correspondente.
 
