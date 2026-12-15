@@ -82,7 +82,7 @@ Discussão qualitativa de desenvolvedores sobre joysticks flutuantes, feedback v
 1. Reutilizar joystick flutuante existente à esquerda.
 2. Flick vertical curto = pulo; dois flicks horizontais rápidos na mesma direção = dash horizontal. Gestos apenas em plataforma e sujeitos aos limites já existentes.
 3. Zona de toque ampla à direita = mira; auto-fire enquanto o toque estiver ativo, com toggle e botão manual alternativo.
-4. Bandeja secundária explícita = interagir, trocar arma, granada e EMP.
+4. Manter INTERAGIR/USAR visível no topo para portas/objetos; bandeja AÇÕES para DASH, troca de arma, granada e EMP. Isso evita acrescentar uma segunda camada à ação de interação, que o estudo de porting da GDC identificou como fonte de fricção.
 5. Alvos de pelo menos 44 px, safe areas, feedback visual e encerramento seguro de cada pointer.
 6. Nenhuma mudança em física, combate, IA, campanha ou input desktop.
 

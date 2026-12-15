@@ -13,7 +13,7 @@
 - Os gestos geram edges de input; a física/Player continua responsável por aceitar pulo e dash.
 - A direção do dash é preservada até o frame de atualização do Player por `axisX()`.
 - Os controles antigos continuam disponíveis nos outros contextos, evitando regressão em nave/topdown.
-- A bandeja secundária fica no topo, fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados; inclui DASH explícito como alternativa ao gesto.
+- O botão USAR fica visível no topo para interação rápida; a bandeja AÇÕES fica no topo, fecha ao selecionar, tocar fora, cancelar input via pause e ao liberar estados; inclui DASH explícito como alternativa ao gesto.
 - Desktop e remapeamento não foram alterados intencionalmente.
 - Nenhuma dependência foi adicionada.
 

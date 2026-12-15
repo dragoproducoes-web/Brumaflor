@@ -64,7 +64,7 @@
 - [x] Remover do mobile a grade de mira e a grade de oito botões no modo platformer; preservar os controles táteis legados nos demais perfis.
 - [x] Manter joystick à esquerda.
 - [x] Criar zona direita ampla de mira/tiro.
-- [x] Criar toggle auto-fire, tiro manual quando necessário e bandeja com INTERAGIR/TROCAR ARMA/GRANADA/EMP.
+- [x] Criar toggle auto-fire, tiro manual quando necessário, botão superior USAR e bandeja com DASH/TROCAR ARMA/GRANADA/EMP.
 - [x] Alvos >=44px, espaçamento, safe-area, estados visuais.
 - [x] Confirmar que o CSS touch não esconde nem altera desktop.
 
