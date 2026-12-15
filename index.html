@@ -82,6 +82,16 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
  #mobile-utility-tray button{width:52px;height:48px;min-height:48px;padding:2px;font-size:10px}
  #mobile-aim-zone{width:54%;height:78%}
 }
+
+#legacy-touch-controls{display:none}
+@media(pointer:coarse){
+ body:not(.mobile-platformer) #legacy-touch-controls{display:flex}
+ body:not(.mobile-platformer) #mobile-aim-zone,
+ body:not(.mobile-platformer) #mobile-utility-toggle,
+ body:not(.mobile-platformer) #mobile-utility-tray,
+ body:not(.mobile-platformer) #mobile-manual-fire,
+ body:not(.mobile-platformer) #mobile-auto-fire{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -149,9 +159,13 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
   <div class="dialog-actions"><button id="reset-controls">RESTAURAR PADRÃO</button><button id="save-controls" class="primary">CONCLUIR</button></div>
  </dialog>
  <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button id="mobile-auto-fire" type="button" aria-pressed="true">AUTO-FIRE: ON</button><button id="top-controls">TECLAS</button></div>
- <div id="touch">
+ <div id="touch" data-context="platformer">
   <div id="virtual-joystick-zone" aria-label="Direcional analógico virtual"><div id="virtual-joystick-base" hidden><div id="virtual-joystick-knob"></div></div></div>
   <div id="mobile-aim-zone" aria-label="Arraste para mirar e mantenha o dedo para disparar"></div>
+  <div id="legacy-touch-controls" class="touch-cluster touch-right">
+   <div class="touch-section"><span class="touch-label">MIRA</span><div class="aim-pad"><button class="touch-btn" data-control="aimUp" style="grid-column:2;grid-row:1">↑</button><button class="touch-btn" data-control="aimLeft" style="grid-column:1;grid-row:2">←</button><button class="touch-btn" data-control="aimRight" style="grid-column:3;grid-row:2">→</button><button class="touch-btn" data-control="aimDown" style="grid-column:2;grid-row:3">↓</button></div></div>
+   <div class="touch-section"><span class="touch-label">AÇÕES</span><div class="action-pad"><button class="touch-btn" data-control="fire">TIRO</button><button class="touch-btn" data-control="jump">PULO</button><button class="touch-btn" data-control="dash">DASH</button><button class="touch-btn" data-control="interact">USAR</button><button class="touch-btn" data-control="switch">ARMA</button><button class="touch-btn" data-control="map">MAPA</button><button class="touch-btn" data-control="grenade">GRAN.</button><button class="touch-btn" data-control="emp">EMP</button></div></div>
+  </div>
   <button id="mobile-manual-fire" class="touch-btn" data-control="fire" type="button" hidden>TIRO</button>
   <button id="mobile-utility-toggle" type="button" aria-expanded="false" aria-controls="mobile-utility-tray">＋ AÇÕES</button>
   <div id="mobile-utility-tray" hidden aria-label="Ações secundárias">
