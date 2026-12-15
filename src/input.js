@@ -200,7 +200,7 @@ export class Input{
     return !!this.touch[action]||!!directions[action]||(action==='fire'&&this.context==='platformer'&&this.mobileAimActive&&this.mobileAutoFire)||this.mouseDown.has(action)||this.down.has(bindings[action]);
   }
   setMobileAutoFire(enabled){this.mobileAutoFire=!!enabled;try{globalThis.localStorage?.setItem(MOBILE_STORAGE_KEY,JSON.stringify({autoFire:this.mobileAutoFire}));}catch{}const button=globalThis.document?.querySelector?.('#mobile-auto-fire');if(button){button.textContent=this.mobileAutoFire?'AUTO-FIRE: ON':'AUTO-FIRE: OFF';button.setAttribute?.('aria-pressed',String(this.mobileAutoFire));}const manual=globalThis.document?.querySelector?.('#mobile-manual-fire');if(manual)manual.hidden=this.mobileAutoFire&&this.context==='platformer';return this.mobileAutoFire;}
-  axisX(){return this.joystickActive?this.touchAxes.x:(Number(this.held('right'))-Number(this.held('left')));}
+  axisX(){if(this.context==='platformer'&&this.dashDirection)return this.dashDirection==='left'?-1:1;return this.joystickActive?this.touchAxes.x:(Number(this.held('right'))-Number(this.held('left')));}
   edge(action){return this.pressed.has(action);}
   captureNextKey(callback){if(this.mouseCaptureHandler){const cb=this.mouseCaptureHandler;this.mouseCaptureHandler=null;cb(null);}this.captureHandler=callback;}
   captureNextMouse(callback){if(this.captureHandler){const cb=this.captureHandler;this.captureHandler=null;cb(null);}this.mouseCaptureHandler=callback;}
