@@ -55,9 +55,9 @@ export class Player {
     if(carried){this.x+=carried.dx||0;this.y+=carried.dy||0;}
     this.supportId=null;
     const dir=typeof input.axisX==='function'?input.axisX():((input.held('right')?1:0)-(input.held('left')?1:0));
-    const touchAim=input.touchAimVector||null;
+    const touchAim=input.held('fire')?(input.touchAimVector||null):null;
     const aimY=touchAim?Math.sign(touchAim.y):Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
-    const downFire=!!(input.held('aimDown')&&input.held('fire'));
+    const downFire=!!(input.held('fire')&&(input.held('aimDown')||(input.touchAxes?.y??0)>.55));
     if(downFire&&!this.downFireLatch&&this.grounded&&previousSupportId){
       const support=world.solids(this.room,this).find(q=>q.id===previousSupportId);
       const isPlatform=!!support&&(support.kind==='platform'||support.oneWay===true||support.supportsPlayer===true&&support.h<=32);
