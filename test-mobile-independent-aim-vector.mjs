@@ -13,7 +13,7 @@ const input={
   pointerAim:null,
   pointerActive:false,
   axisX:()=>1,
-  held:()=>false,
+  held:action=>action==='fire',
   edge:()=>false
 };
 player.update(1/60,input,world,[],{burst(){}});
