@@ -29,3 +29,9 @@
 
 ## Conclusão
 A suíte automatizada está verde e o diff está dentro do escopo aprovado. Não declarar ergonomia validada nem fazer merge até o teste humano no iPhone.
+
+## Publicação de preview
+- A tentativa de executar GitHub Pages a partir do push da branch experimental falhou antes de qualquer step do job; a API não disponibilizou logs para diagnosticar a causa.
+- O workflow oficial na branch main já monta /preview/ a partir da branch experimental, mas só é disparado por push em main ou workflow_dispatch.
+- A configuração experimental de trigger foi revertida para não manter uma mudança de deploy sem validação.
+- O workflow_dispatch precisa ser acionado na interface do GitHub pelo proprietário; não há ação de dispatch disponível nesta sessão.
