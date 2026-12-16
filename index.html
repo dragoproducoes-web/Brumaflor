@@ -79,7 +79,10 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
  #mobile-auto-fire{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;font-size:9px}
  #mobile-interact{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:8px 10px;background:#1c574fdd;border-color:#85e5ce;font-size:10px;pointer-events:auto;touch-action:manipulation}
  #mobile-utility-toggle{display:inline-flex;position:static;min-width:58px;min-height:44px;align-items:center;justify-content:center;border-radius:10px;background:#102b3ddd;border-color:#9de7e0;font-size:9px;pointer-events:auto;touch-action:manipulation}
- #mobile-manual-fire{display:flex;position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 68px);bottom:max(12px,env(safe-area-inset-bottom));z-index:4;width:58px;height:52px;min-height:52px;align-items:center;justify-content:center;background:#63333cdd;border-color:#e7a2a8;font-size:10px;pointer-events:auto;touch-action:manipulation}
+ #mobile-jump-controls{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;pointer-events:auto}
+ #mobile-jump-controls button{width:66px;height:56px;min-height:56px;padding:4px;font-size:10px;line-height:1.15;touch-action:manipulation;background:#245b50e8;border-color:#8de1bf}
+ #mobile-jump-fire{background:#63333cdd!important;border-color:#e7a2a8!important}
+ #mobile-manual-fire{display:flex;position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 148px);bottom:max(12px,env(safe-area-inset-bottom));z-index:4;width:58px;height:56px;min-height:56px;align-items:center;justify-content:center;background:#63333cdd;border-color:#e7a2a8;font-size:10px;pointer-events:auto;touch-action:manipulation}
  #mobile-manual-fire[hidden]{display:none}
  #mobile-utility-tray{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 52px);bottom:auto;z-index:4;display:grid;grid-template-columns:repeat(2,52px);gap:7px;padding:8px;border:1px solid #6b9ba9;border-radius:12px;background:#061522ee;box-shadow:0 6px 24px #000b;pointer-events:auto}
  #mobile-utility-tray button{width:52px;height:48px;min-height:48px;padding:2px;font-size:10px}
@@ -93,6 +96,7 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
  body:not(.mobile-platformer) #mobile-utility-toggle,
  body:not(.mobile-platformer) #mobile-utility-tray,
  body:not(.mobile-platformer) #mobile-manual-fire,
+ body:not(.mobile-platformer) #mobile-jump-controls,
  body:not(.mobile-platformer) #mobile-auto-fire,
  body:not(.mobile-platformer) #mobile-interact{display:none!important}
 }
@@ -170,6 +174,7 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
    <div class="touch-section"><span class="touch-label">MIRA</span><div class="aim-pad"><button class="touch-btn" data-control="aimUp" style="grid-column:2;grid-row:1">↑</button><button class="touch-btn" data-control="aimLeft" style="grid-column:1;grid-row:2">←</button><button class="touch-btn" data-control="aimRight" style="grid-column:3;grid-row:2">→</button><button class="touch-btn" data-control="aimDown" style="grid-column:2;grid-row:3">↓</button></div></div>
    <div class="touch-section"><span class="touch-label">AÇÕES</span><div class="action-pad"><button class="touch-btn" data-control="fire">TIRO</button><button class="touch-btn" data-control="jump">PULO</button><button class="touch-btn" data-control="dash">DASH</button><button class="touch-btn" data-control="interact">USAR</button><button class="touch-btn" data-control="switch">ARMA</button><button class="touch-btn" data-control="map">MAPA</button><button class="touch-btn" data-control="grenade">GRAN.</button><button class="touch-btn" data-control="emp">EMP</button></div></div>
   </div>
+  <div id="mobile-jump-controls" aria-label="Controles de salto"><button id="mobile-jump" class="touch-btn" data-control="jump" type="button">PULAR</button><button id="mobile-jump-fire" class="touch-btn" data-control="jump-fire" type="button">PULAR<br>+ TIRO</button></div>
   <button id="mobile-manual-fire" class="touch-btn" data-control="fire" type="button" hidden>TIRO</button>
   <div id="mobile-utility-tray" hidden aria-label="Ações secundárias">
    <button class="touch-btn" data-control="dash" aria-label="Dash">DASH</button>
