@@ -5,7 +5,7 @@
 **Goal:** Implementar os controles de dois polegares da campanha principal conforme a especificação aprovada.
 **Architecture:** O joystick esquerdo conserva o movimento e reconhece flicks de mira sem misturar vetores; a zona direita interpreta tiro por down-drag/hold, pulo por flick up e dash por flick horizontal. Player consome o vetor temporário de mira.
 **Tech Stack:** JavaScript ES modules, Pointer Events, CSS, Node.js 22, GitHub Actions.
-**Spec:** `docs/superpowers/specs/2026-12-16-independent-two-thumb-controls-design.md`
+**Spec:** docs/superpowers/specs/2026-12-16-independent-two-thumb-controls-design.md
 
 ## Global Constraints
 - Não modificar física, colisões, armas, dano, energia, cooldowns, IA, fases, bosses, saves, arte ou animações.
@@ -23,7 +23,7 @@
 ---
 
 ### Task 1: Input independente
-**Files:** Modify `src/input.js`; test `test-mobile-two-thumb-controls.mjs`.
+**Files:** Modify src/input.js; test test-mobile-two-thumb-controls.mjs.
 - [x] Usar testes existentes como contrato: aim 8-way, tiro por down-drag/hold, flick jump/dash, multi-touch e cancelamento.
 - [x] Acrescentar regressões para arrasto lento e toque parado.
 - [x] Implementar estado independente do vetor de mira, ponteiro de fogo e joystick.
@@ -31,21 +31,22 @@
 - [x] Limpar estados em cancelamento, blur, visibilitychange e releaseAll.
 
 ### Task 2: Integração com Player
-**Files:** Modify `src/player.js`; test `test-mobile-independent-aim-vector.mjs`.
-- [x] Priorizar `touchAimVector` sobre o fallback de mira horizontal/vertical.
+**Files:** Modify src/player.js; test test-mobile-independent-aim-vector.mjs.
+- [x] Priorizar touchAimVector sobre o fallback de mira horizontal/vertical.
 - [x] Garantir que movimento horizontal não contamine mira vertical/diagonal.
 
 ### Task 3: Interface mobile
-**Files:** Modify `index.html`.
+**Files:** Modify index.html.
 - [x] Trocar mira/auto-fire antigos pela zona direita de gestos.
 - [x] Manter joystick flutuante à esquerda.
 - [x] Exibir instrução curta para flick/tiro/pulo/dash.
 - [x] Manter mapa, pausa e interação contextual acessíveis; bandeja para ações secundárias.
-- [x] Preservar os controles touch legados nos perfis não-platformer.
+- [x] Preservar joystick e controles touch legados nos perfis não-platformer.
 
 ### Task 4: Verificação e auditoria
-- [ ] Rodar `node test-mobile-two-thumb-controls.mjs`.
-- [ ] Rodar todos os `test-*.mjs` em Node 22.
-- [ ] Corrigir falhas e repetir a suíte completa.
-- [ ] Auditar o diff para confirmar escopo e compatibilidade.
-- [ ] Registrar CI, revisão e limitações; playtest Safari iPhone permanece manual.
+- [x] Rodar node test-mobile-two-thumb-controls.mjs.
+- [x] Rodar todos os test-*.mjs em Node 22.
+- [x] Corrigir a precisão numérica dos vetores diagonais e repetir a suíte completa.
+- [x] Auditar o diff para confirmar escopo e compatibilidade; revisão técnica interna registrada.
+- [x] GitHub Actions passou: 174 testes/checks em Node 22 no commit b01460d.
+- [ ] Playtest humano no Safari do iPhone em landscape permanece pendente.
