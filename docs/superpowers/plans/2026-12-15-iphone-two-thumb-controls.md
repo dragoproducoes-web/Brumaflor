@@ -3,7 +3,7 @@
 > **For agentic workers:** Execute this plan task-by-task with test-first changes. Steps use checkbox syntax for tracking.
 
 **Goal:** Implementar os controles de dois polegares da campanha principal conforme a especificação aprovada.
-**Architecture:** O joystick esquerdo conserva o movimento e reconhece flicks de mira sem misturar vetores; a zona direita interpreta tiro por down-drag/hold, pulo por flick up e dash por flick horizontal. Player consome o vetor temporário de mira.
+**Architecture:** O joystick esquerdo fornece movimento analógico e, durante o fogo, mira contínua em qualquer ângulo; a zona direita mantém um contato persistente para down-drag/hold, pulo por swipe up e dash por swipe lateral sem interromper o tiro. Botões de utilidade ficam separados no topo direito.
 **Tech Stack:** JavaScript ES modules, Pointer Events, CSS, Node.js 22, GitHub Actions.
 **Spec:** docs/superpowers/specs/2026-12-16-independent-two-thumb-controls-design.md
 
@@ -24,10 +24,10 @@
 
 ### Task 1: Input independente
 **Files:** Modify src/input.js; test test-mobile-two-thumb-controls.mjs.
-- [x] Usar testes existentes como contrato: aim 8-way, tiro por down-drag/hold, flick jump/dash, multi-touch e cancelamento.
+- [x] Atualizar testes para mira analógica contínua, tiro por down-drag/hold, pulo/dash durante o mesmo contato, multi-touch e cancelamento.
 - [x] Acrescentar regressões para arrasto lento e toque parado.
-- [x] Implementar estado independente do vetor de mira, ponteiro de fogo e joystick.
-- [x] Rebasear joystick após flick de orientação.
+- [x] Implementar estado independente do vetor analógico de mira, ponteiro de fogo e joystick.
+- [x] Atualizar o vetor de mira continuamente ao deslizar, sem rebase ou novo toque.
 - [x] Limpar estados em cancelamento, blur, visibilitychange e releaseAll.
 
 ### Task 2: Integração com Player
@@ -37,10 +37,10 @@
 
 ### Task 3: Interface mobile
 **Files:** Modify index.html.
-- [x] Trocar mira/auto-fire antigos pela zona direita de gestos.
+- [x] Trocar mira/auto-fire antigos pela zona direita de gestos encadeados.
 - [x] Manter joystick flutuante à esquerda.
 - [x] Exibir instrução curta para flick/tiro/pulo/dash.
-- [x] Manter mapa, pausa e interação contextual acessíveis; bandeja para ações secundárias.
+- [x] Manter mapa/pausa e botões USAR, ARMA, GRANADA e EMP separados no topo direito.
 - [x] Preservar joystick e controles touch legados nos perfis não-platformer.
 
 ### Task 4: Verificação e auditoria
@@ -49,4 +49,4 @@
 - [x] Corrigir a precisão numérica dos vetores diagonais e repetir a suíte completa.
 - [x] Auditar o diff para confirmar escopo e compatibilidade; revisão técnica interna registrada.
 - [x] GitHub Actions passou: 174 testes/checks em Node 22 no commit abae87e.
-- [ ] Playtest humano no Safari do iPhone em landscape permanece pendente.
+- [x] Adicionar testes automatizados para gestos contínuos e bloqueio de seleção/callout no jogo.\n- [ ] Playtest humano no Safari do iPhone em landscape permanece pendente.
