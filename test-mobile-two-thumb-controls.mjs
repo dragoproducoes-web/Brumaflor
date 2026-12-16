@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 
 const makeElement=(rect={left:0,top:0,width:480,height:270})=>{
  const listeners=new Map(),classes=new Set();
@@ -17,9 +18,9 @@ globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(ty
 const canvas=makeElement({left:10,top:20,width:480,height:270});
 const joystick=makeElement({left:0,top:0,width:240,height:270}),base=makeElement(),knob=makeElement();
 const gesture=makeElement({left:240,top:0,width:240,height:270});
-const utility=makeElement(),tray=makeElement();tray.hidden=true;
+const touchRoot=makeElement();
 const actions=['interact','switch','grenade','emp'].map(action=>{const el=makeElement();el.dataset.control=action;return el;});
-const elements={'#game':canvas,'#virtual-joystick-zone':joystick,'#virtual-joystick-base':base,'#virtual-joystick-knob':knob,'#mobile-gesture-zone':gesture,'#mobile-utility-toggle':utility,'#mobile-utility-tray':tray,'#pause':makeElement(),'#map-toggle':makeElement(),'#touch':makeElement()};
+const elements={'#game':canvas,'#virtual-joystick-zone':joystick,'#virtual-joystick-base':base,'#virtual-joystick-knob':knob,'#mobile-gesture-zone':gesture,'#touch':touchRoot,'#pause':makeElement(),'#map-toggle':makeElement()};
 globalThis.document={hidden:false,body:makeElement(),querySelector:s=>elements[s]||null,querySelectorAll:s=>s==='[data-control]'?actions:[],addEventListener(type,fn){if(!listeners.has('document:'+type))listeners.set('document:'+type,[]);listeners.get('document:'+type).push(fn);}};
 const {Input}=await import('./src/input.js');
 const input=new Input();
@@ -28,67 +29,69 @@ const left=(type,id,x,y)=>joystick.dispatch(type,{pointerId:id,clientX:x,clientY
 const right=(type,id,x,y)=>gesture.dispatch(type,{pointerId:id,clientX:x,clientY:y});
 const action=key=>actions.find(el=>el.dataset.control===key);
 
-left('pointerdown',11,100,180);clock+=70;left('pointermove',11,100,140);
-assert.deepEqual(input.touchAimVector,{x:0,y:-1},'left-thumb upward flick selects vertical aim independently');
-assert.equal(input.axisX(),0,'recognised aim flick must not create unintended movement');
-clock+=80;left('pointermove',11,145,140);
-assert.ok(input.axisX()>0.5,'movement resumes from the rebased joystick origin');
-assert.deepEqual(input.touchAimVector,{x:0,y:-1},'movement direction must not overwrite selected aim');
+// Left joystick: analog movement remains continuous and does not snap to eight directions.
+left('pointerdown',11,100,180);clock+=80;left('pointermove',11,140,150);
+assert.ok(input.axisX()>.4,'left stick moves player diagonally');
 right('pointerdown',22,350,120);clock+=60;right('pointermove',22,350,160);
-assert.equal(input.held('fire'),true,'right-thumb downward drag followed by hold starts continuous fire');
-assert.deepEqual(input.touchAimVector,{x:0,y:-1},'right-thumb fire uses the independent left-thumb aim');
-right('pointerup',22,350,160);
-assert.equal(input.held('fire'),false,'lifting right thumb stops fire immediately');
-assert.equal(input.touchAimVector,null,'aim returns to horizontal facing after fire ends');
-assert.ok(input.axisX()>0.5,'ending fire does not cancel left-thumb movement');
-left('pointerup',11,145,140);
+assert.equal(input.held('fire'),true,'down-drag starts continuous fire');
+clock+=50;left('pointermove',11,145,125);
+assert.ok(input.touchAimVector.x>0&&input.touchAimVector.y<0,'aim vector updates continuously while the left finger slides');
+assert.notEqual(input.touchAimVector.x,Math.SQRT1_2,'aim is not quantized to eight directions');
+assert.equal(input.held('fire'),true,'left-thumb aim adjustment does not stop right-thumb fire');
 
+// Jump and dash are recognized during the same held firing contact.
+right('pointermove',22,350,115);
+assert.equal(input.edge('jump'),true,'upward swipe during fire triggers jump immediately');
+assert.equal(input.held('fire'),true,'jump gesture does not interrupt firing');
 input.endFrame();
-right('pointerdown',23,350,180);clock+=80;right('pointermove',23,350,130);right('pointerup',23,350,130);
-assert.equal(input.edge('jump'),true,'right-thumb upward flick triggers one jump');
+right('pointermove',22,400,160);
+assert.equal(input.edge('dash'),true,'sideways swipe during fire triggers dash immediately');
+assert.equal(input.dashDirection,'right','dash direction follows swipe');
+assert.equal(input.held('fire'),true,'dash gesture does not interrupt firing');
+right('pointerup',22,400,160);
+assert.equal(input.held('fire'),false,'lifting the right finger stops fire immediately');
+left('pointerup',11,145,125);
 input.endFrame();
-right('pointerdown',24,350,150);clock+=70;right('pointermove',24,405,150);right('pointerup',24,405,150);
-assert.equal(input.edge('dash'),true,'right-thumb horizontal flick triggers dash');
-assert.equal(input.dashDirection,'right','right-thumb flick preserves dash direction for the player frame');
-input.endFrame();
-right('pointerdown',25,350,150);clock+=70;right('pointermove',25,295,150);right('pointerup',25,295,150);
-assert.equal(input.edge('dash'),true,'leftward right-thumb flick triggers dash');
+
+// A fresh contact can dash left without first firing.
+right('pointerdown',23,350,150);clock+=50;right('pointermove',23,295,150);
+assert.equal(input.edge('dash'),true,'leftward swipe triggers dash');
 assert.equal(input.dashDirection,'left');
+right('pointercancel',23,295,150);
+assert.equal(input.held('fire'),false,'cancelled contact leaves fire released');
 
-input.endFrame();
-left('pointerdown',31,100,180);clock+=70;left('pointermove',31,140,140);
-assert.deepEqual(input.touchAimVector,{x:Math.SQRT1_2,y:-Math.SQRT1_2},'diagonal aim flick is quantised to eight directions');
-right('pointerdown',32,350,100);clock+=70;right('pointermove',32,350,140);
-assert.equal(input.held('fire'),true,'independent right pointer can fire while left pointer moves and aims');
+// Independent pointer cancellation must not cancel the other thumb.
+left('pointerdown',31,100,180);right('pointerdown',32,350,100);clock+=50;right('pointermove',32,350,140);
+assert.equal(input.held('fire'),true);
 right('pointercancel',32,350,140);
-assert.equal(input.held('fire'),false,'pointercancel releases fire');
-assert.equal(input.touchAimVector,null,'pointercancel resets temporary aim');
-assert.equal(input.joystickActive,true,'right pointer cancellation leaves left movement intact');
-left('pointercancel',31,140,140);
-assert.equal(input.joystickActive,false,'left pointer cancellation releases movement');
+assert.equal(input.held('fire'),false);
+assert.equal(input.joystickActive,true,'right cancellation leaves left movement intact');
+left('pointercancel',31,100,180);
+assert.equal(input.joystickActive,false);
 
-utility.dispatch('click');
-assert.equal(tray.hidden,false,'secondary action tray opens');
+// Touch actions remain discrete and independent.
 action('grenade').dispatch('pointerdown',{pointerId:44});
 action('grenade').dispatch('pointerup',{pointerId:44});
-assert.equal(input.edge('grenade'),true,'secondary grenade action emits one edge');
-assert.equal(tray.hidden,true,'secondary tray closes after selection');
+assert.equal(input.edge('grenade'),true,'grenade utility button emits one edge');
 input.endFrame();
-
-left('pointerdown',51,100,180);right('pointerdown',52,350,100);clock+=70;right('pointermove',52,350,140);
+left('pointerdown',51,100,180);right('pointerdown',52,350,100);clock+=60;right('pointermove',52,350,140);
 input.releaseAll();
 assert.equal(input.held('fire'),false,'releaseAll clears fire');
 assert.equal(input.joystickActive,false,'releaseAll clears movement');
-assert.equal(input.touchAimVector,null,'releaseAll clears temporary aim');
-// A slow joystick drag remains movement and must not silently retarget aim.
-input.endFrame();
-left('pointerdown',61,100,180);clock+=300;left('pointermove',61,150,180);
-assert.equal(input.touchAimVector,null,'slow movement is not interpreted as an aim flick');
-assert.ok(input.axisX()>0.5,'slow horizontal drag remains movement');
-left('pointerup',61,150,180);
-input.endFrame();
-// A stationary right touch is not an accidental shot.
-right('pointerdown',62,350,120);clock+=400;right('pointerup',62,350,120);
+assert.equal(input.touchAimVector,null,'releaseAll clears aim');
+
+// Stationary contact must not auto-fire; slow movement remains movement.
+input.endFrame();right('pointerdown',62,350,120);clock+=400;right('pointerup',62,350,120);
 assert.equal(input.held('fire'),false,'stationary right touch does not auto-fire');
+left('pointerdown',63,100,180);clock+=300;left('pointermove',63,150,180);
+assert.equal(input.touchAimVector,null,'movement outside active fire does not force aim');
+assert.ok(input.axisX()>.5,'slow horizontal drag remains movement');
+left('pointerup',63,150,180);
+
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+assert.match(html,/user-select:none/,'game UI disables text selection');
+assert.match(html,/-webkit-touch-callout:none/,'game UI disables iOS callout');
+for(const actionName of ['interact','switch','grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
+assert.doesNotMatch(html,/mobile-utility-tray/,'essential utilities are not hidden in an expandable tray');
 Date.now=originalNow;
-console.log('PASS: independent two-thumb movement/aim/fire, eight-way aim, right gestures, utility actions and cancellation');
+console.log('PASS: continuous analog aim, persistent fire gestures, jump/dash while firing, utilities, selection guard and cancellation');
