@@ -128,7 +128,7 @@ export class Input{
     // swipes trigger jump/dash during that same contact without releasing fire.
     const gesture=globalThis.document?.querySelector?.('#mobile-gesture-zone');
     if(gesture){
-      const finish=(e,cancelled=false)=>{if(e.pointerId!==this.mobileGesturePointerId)return;this.mobileFireActive=false;this.mobileGesturePointerId=null;this.mobileGestureStart=null;this.mobileFireOrigin=null;gesture.classList?.remove?.('active');gesture.classList?.remove?.('firing');if(cancelled)this.touchAimVector=null;};
+      const finish=(e,cancelled=false)=>{if(e.pointerId!==this.mobileGesturePointerId)return;this.mobileFireActive=false;this.mobileGesturePointerId=null;this.mobileGestureStart=null;this.mobileFireOrigin=null;this.touchAimVector=null;gesture.classList?.remove?.('active');gesture.classList?.remove?.('firing');};
       gesture.addEventListener('pointerdown',e=>{if(this.mobileGesturePointerId!==null||e.button!==0||this.context!=='platformer'||globalThis.document?.querySelector?.('#controls-dialog')?.open)return;e.preventDefault?.();this.mobileGesturePointerId=e.pointerId;this.mobileGestureStart={x:e.clientX,y:e.clientY,time:Date.now()};this.mobileFireOrigin=null;this.mobileFireActive=false;this.mobileGestureJumped=false;this.mobileGestureDashed=false;gesture.classList?.add?.('active');try{gesture.setPointerCapture?.(e.pointerId);}catch{}});
       gesture.addEventListener('pointermove',e=>{
         if(e.pointerId!==this.mobileGesturePointerId||!this.mobileGestureStart)return;
