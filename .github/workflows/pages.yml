@@ -1,4 +1,5 @@
 name: Deploy Brumaflor to GitHub Pages
+# Refresh preview bundle whenever the feature branch is updated and main is pushed.
 
 on:
   push:
