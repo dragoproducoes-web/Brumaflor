@@ -114,7 +114,7 @@ export class Input{
         const rect=stick.getBoundingClientRect(),dx=e.clientX-(rect.left+this.joystickOrigin.x),dy=e.clientY-(rect.top+this.joystickOrigin.y),distance=Math.hypot(dx,dy),elapsed=Date.now()-(this.joystickGestureStart?.time??Date.now());
         if(this.context==='platformer'&&!this.joystickAimRecognized&&elapsed<=240&&distance>=32){
           const sector=Math.round(Math.atan2(dy,dx)/(Math.PI/4)),angle=sector*Math.PI/4;
-          const clean=v=>Math.abs(v)<1e-9?0:Math.abs(Math.abs(v)-1)<1e-9?Math.sign(v):v;
+          const clean=v=>Math.abs(v)<1e-9?0:Math.abs(Math.abs(v)-1)<1e-9?Math.sign(v):Math.abs(Math.abs(v)-Math.SQRT1_2)<1e-9?Math.sign(v)*Math.SQRT1_2:v;
           this.touchAimVector={x:clean(Math.cos(angle)),y:clean(Math.sin(angle))};this.joystickAimRecognized=true;
           // Rebase at the flick endpoint: choosing an aim direction must not move the player.
           this.joystickOrigin={x:e.clientX-rect.left,y:e.clientY-rect.top};this.touchAxes={x:0,y:0};this.joystickGestureStart={x:e.clientX,y:e.clientY,time:Date.now()};knob.style.left='50%';knob.style.top='50%';return;
