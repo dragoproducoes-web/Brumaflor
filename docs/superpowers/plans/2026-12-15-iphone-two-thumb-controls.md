@@ -48,5 +48,5 @@
 - [x] Rodar todos os test-*.mjs em Node 22.
 - [x] Corrigir a precisão numérica dos vetores diagonais e repetir a suíte completa.
 - [x] Auditar o diff para confirmar escopo e compatibilidade; revisão técnica interna registrada.
-- [x] GitHub Actions passou: 174 testes/checks em Node 22 no commit b01460d.
+- [x] GitHub Actions passou: 174 testes/checks em Node 22 no commit abae87e.
 - [ ] Playtest humano no Safari do iPhone em landscape permanece pendente.
