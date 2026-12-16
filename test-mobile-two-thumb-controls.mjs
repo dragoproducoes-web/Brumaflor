@@ -25,6 +25,20 @@ globalThis.document={hidden:false,querySelector:s=>elements[s]||null,querySelect
 const {Input}=await import('./src/input.js');
 const input=new Input();
 assert.equal(input.mobileAutoFire,true,'mobile auto-fire should default to on');
+const jump=makeElement(),jumpFire=makeElement();jump.dataset.control='jump';jumpFire.dataset.control='jump-fire';
+elements['#mobile-jump']=jump;elements['#mobile-jump-fire']=jumpFire;
+// Controls are queried at Input construction, so dispatch through the same registered control listeners.
+
+jump.dispatch('pointerdown',{pointerId:50});
+assert.equal(input.edge('jump'),true,'dedicated jump button triggers jump');
+assert.equal(input.held('fire'),false,'jump-only button does not fire');
+input.endFrame();
+jumpFire.dispatch('pointerdown',{pointerId:51});
+assert.equal(input.edge('jump'),true,'jump-and-fire button triggers jump');
+assert.equal(input.held('fire'),true,'jump-and-fire button fires while held');
+jumpFire.dispatch('pointerup',{pointerId:51});
+assert.equal(input.held('fire'),false,'jump-and-fire releases fire when lifted');
+input.endFrame();
 aim.dispatch('pointerdown',{pointerId:22,clientX:250,clientY:155});
 assert.deepEqual(input.pointerAim,{x:480,y:270},'touch aim maps to logical 960x540 coordinates');
 assert.equal(input.mobileAimActive,true);
