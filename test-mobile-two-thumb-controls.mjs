@@ -17,7 +17,7 @@ const joystick=makeElement({left:0,top:0,width:440,height:270}),base=makeElement
 const aim=makeElement({left:240,top:0,width:240,height:270});
 const auto=makeElement(),utility=makeElement(),tray=makeElement();
 tray.hidden=true;
-const actions=['fire','interact','switch','grenade','emp','dash'].map(action=>{const el=makeElement();el.dataset.control=action;return el;});
+const actions=['fire','interact','switch','grenade','emp','dash','jump','jump-fire'].map(action=>{const el=makeElement();el.dataset.control=action;return el;});
 const manualFire=actions[0];manualFire.hidden=true;
 const mobileInteract=actions.find(el=>el.dataset.control==='interact');
 const elements={'#game':canvas,'#virtual-joystick-zone':joystick,'#virtual-joystick-base':base,'#virtual-joystick-knob':knob,'#mobile-aim-zone':aim,'#mobile-auto-fire':auto,'#mobile-manual-fire':manualFire,'#mobile-interact':mobileInteract,'#mobile-utility-toggle':utility,'#mobile-utility-tray':tray,'#pause':makeElement()};
@@ -25,9 +25,8 @@ globalThis.document={hidden:false,querySelector:s=>elements[s]||null,querySelect
 const {Input}=await import('./src/input.js');
 const input=new Input();
 assert.equal(input.mobileAutoFire,true,'mobile auto-fire should default to on');
-const jump=makeElement(),jumpFire=makeElement();jump.dataset.control='jump';jumpFire.dataset.control='jump-fire';
-elements['#mobile-jump']=jump;elements['#mobile-jump-fire']=jumpFire;
-// Controls are queried at Input construction, so dispatch through the same registered control listeners.
+const jump=actions.find(el=>el.dataset.control==='jump');
+const jumpFire=actions.find(el=>el.dataset.control==='jump-fire');
 
 jump.dispatch('pointerdown',{pointerId:50});
 assert.equal(input.edge('jump'),true,'dedicated jump button triggers jump');
