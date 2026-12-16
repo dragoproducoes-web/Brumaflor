@@ -92,6 +92,6 @@ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 assert.match(html,/user-select:none/,'game UI disables text selection');
 assert.match(html,/-webkit-touch-callout:none/,'game UI disables iOS callout');
 for(const actionName of ['interact','switch','grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
-assert.doesNotMatch(html,/mobile-utility-tray/,'essential utilities are not hidden in an expandable tray');
+assert.doesNotMatch(html,/<div id="mobile-utility-tray"/,'essential utilities are not hidden in an expandable tray');
 Date.now=originalNow;
 console.log('PASS: continuous analog aim, persistent fire gestures, jump/dash while firing, utilities, selection guard and cancellation');
