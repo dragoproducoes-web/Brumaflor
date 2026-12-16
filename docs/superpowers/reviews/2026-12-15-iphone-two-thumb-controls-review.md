@@ -18,7 +18,7 @@
 ## TDD e verificação
 - RED confirmado antes da correção: falha de mira vertical independente.
 - GREEN após correção do vetor de mira e normalização determinística dos vetores diagonais.
-- GitHub Actions Node 22: 174 testes/checks passaram no commit b01460df112644ca6f35320494614e008a492691.
+- GitHub Actions Node 22: 174 testes/checks passaram no commit abae87ef112644ca6f35320494614e008a492691.
 - O teste mobile cobre aim em oito direções, movimento após rebase, fogo por down-drag/hold, pulo/dash por flick, multi-touch, cancelamento, arrasto lento, toque parado, bandeja e releaseAll.
 
 ## Limitações e riscos restantes
