@@ -150,13 +150,23 @@ export class Input{
     const canvas=globalThis.document?.querySelector?.('#game');
     const updateAim=e=>{const rect=canvas?.getBoundingClientRect?.();if(!rect||!rect.width||!rect.height)return;this.pointerAim={x:(e.clientX-rect.left)*960/rect.width,y:(e.clientY-rect.top)*540/rect.height};this.pointerActive=true;};
     if(aimZone&&canvas){
-      aimZone.addEventListener('pointerdown',e=>{if(this.context!=='platformer'||this.mobileAimPointerId!==null||e.button!==0||globalThis.document?.querySelector?.('#controls-dialog')?.open)return;e.preventDefault?.();this.mobileAimPointerId=e.pointerId;this.mobileAimActive=true;updateAim(e);aimZone.classList.add('active');try{aimZone.setPointerCapture(e.pointerId);}catch{}});
+      aimZone.addEventListener('pointerdown',e=>{if(this.context!=='platformer'||this.mobileAimPointerId!==null||e.button!==0||globalThis.document?.querySelector?.('#controls-dialog')?.open)return;e.preventDefault?.();this.mobileAimPointerId=e.pointerId;this.mobileAimActive=true;this.mobileAimGestureStart={x:e.clientX,y:e.clientY,time:Date.now()};this.mobileAimGestureFired=false;updateAim(e);aimZone.classList.add('active');try{aimZone.setPointerCapture(e.pointerId);}catch{}});
       aimZone.addEventListener('pointermove',e=>{if(e.pointerId===this.mobileAimPointerId)updateAim(e);});
-      const endAim=(e,cancelled=false)=>{if(e.pointerId!==this.mobileAimPointerId)return;this.mobileAimPointerId=null;this.mobileAimActive=false;aimZone.classList.remove('active');if(cancelled)this.pointerActive=false;};
+      const endAim=(e,cancelled=false)=>{if(e.pointerId!==this.mobileAimPointerId)return;
+        if(!cancelled&&this.mobileAimGestureStart&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)){
+          const dx=e.clientX-this.mobileAimGestureStart.x,dy=e.clientY-this.mobileAimGestureStart.y;
+          const elapsed=Date.now()-this.mobileAimGestureStart.time,ax=Math.abs(dx),ay=Math.abs(dy);
+          if(elapsed<=420&&Math.max(ax,ay)>=46&&Math.max(ax,ay)>=Math.min(ax,ay)*1.25){
+            const action=ax>ay?(dx>0?'switch':'dash'):(dy<0?'grenade':'emp');
+            this.pressed.add(action);if(action==='dash')this.dashDirection='left';
+            this.mobileAimGestureFired=true;this.pointerActive=false;
+          }
+        }
+        this.mobileAimGestureStart=null;this.mobileAimPointerId=null;this.mobileAimActive=false;aimZone.classList.remove('active');if(cancelled)this.pointerActive=false;};
       aimZone.addEventListener('pointerup',e=>endAim(e,false));aimZone.addEventListener('pointercancel',e=>endAim(e,true));aimZone.addEventListener('lostpointercapture',e=>endAim(e,true));
     }
     const autoFireButton=globalThis.document?.querySelector?.('#mobile-auto-fire');
-    if(autoFireButton){const render=()=>{autoFireButton.textContent=this.mobileAutoFire?'AUTO-FIRE: ON':'AUTO-FIRE: OFF';autoFireButton.setAttribute?.('aria-pressed',String(this.mobileAutoFire));const manual=globalThis.document?.querySelector?.('#mobile-manual-fire');if(manual)manual.hidden=this.mobileAutoFire&&this.context==='platformer';};render();autoFireButton.addEventListener('click',()=>this.setMobileAutoFire(!this.mobileAutoFire));}
+    if(autoFireButton){const render=()=>{autoFireButton.textContent=this.mobileAutoFire?'AUTO-FIRE: ON':'AUTO-FIRE: OFF';autoFireButton.setAttribute?.('aria-pressed',String(this.mobileAutoFire));const manual=globalThis.document?.querySelector?.('#mobile-manual-fire');if(manual)manual.hidden=false;};render();autoFireButton.addEventListener('click',()=>this.setMobileAutoFire(!this.mobileAutoFire));}
     const utilityToggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');
     const utilityTray=globalThis.document?.querySelector?.('#mobile-utility-tray');
     if(utilityToggle&&utilityTray){utilityToggle.addEventListener('click',()=>{utilityTray.hidden=!utilityTray.hidden;utilityToggle.setAttribute?.('aria-expanded',String(!utilityTray.hidden));});globalThis.document?.addEventListener?.('pointerdown',e=>{if(utilityTray.hidden)return;const target=e.target;const inTray=utilityTray.contains?.(target)||target?.closest?.('#mobile-utility-tray');const inToggle=utilityToggle.contains?.(target)||target?.closest?.('#mobile-utility-toggle');if(!inTray&&!inToggle){utilityTray.hidden=true;utilityToggle.setAttribute?.('aria-expanded','false');}});}
@@ -166,7 +176,7 @@ export class Input{
   setContext(modeId){
     if(modeId!=='platformer'&&!Object.hasOwn(CONTROL_PROFILES,modeId))return false;
     if(modeId===this.context)return true;
-    this.releaseAll();this.context=modeId;globalThis.document?.body?.classList?.toggle?.('mobile-platformer',modeId==='platformer');const touchRoot=globalThis.document?.querySelector?.('#touch');if(touchRoot)touchRoot.dataset.context=modeId;const manual=globalThis.document?.querySelector?.('#mobile-manual-fire');if(manual)manual.hidden=this.context==='platformer'&&this.mobileAutoFire;return true;
+    this.releaseAll();this.context=modeId;globalThis.document?.body?.classList?.toggle?.('mobile-platformer',modeId==='platformer');const touchRoot=globalThis.document?.querySelector?.('#touch');if(touchRoot)touchRoot.dataset.context=modeId;const manual=globalThis.document?.querySelector?.('#mobile-manual-fire');if(manual)manual.hidden=false;return true;
   }
   getContextBindings(modeId=this.context){
     if(modeId==='platformer')return this.bindings;
@@ -191,7 +201,7 @@ export class Input{
   }
   saveContextBindings(){try{globalThis.localStorage?.setItem(CONTEXT_STORAGE_KEY,JSON.stringify(this.contextOverrides));return true;}catch{return false;}}
   releaseAllMouse(){this.mouseDown.clear();this.mouseButtonsActive.clear();this.mouseFire=false;}
-  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.joystickGestureStart=null;this.lastTouchDashTap={direction:null,time:0};this.dashDirection=null;this.mobileAimPointerId=null;this.mobileAimActive=false;this.mobileJumpFirePointers.clear();this.pointerActive=false;globalThis.document?.querySelector?.('#mobile-aim-zone')?.classList.remove('active');this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');for(const action of Object.keys(this.touch))this.touch[action]=false;}
+  releaseAll(){this.cancelCapture();this.down.clear();this.pressed.clear();this.joystickActive=false;this.joystickPointerId=null;this.joystickGestureStart=null;this.lastTouchDashTap={direction:null,time:0};this.dashDirection=null;this.mobileAimPointerId=null;this.mobileAimActive=false;this.mobileAimGestureStart=null;this.mobileAimGestureFired=false;this.mobileJumpFirePointers.clear();this.pointerActive=false;globalThis.document?.querySelector?.('#mobile-aim-zone')?.classList.remove('active');this.touchAxes={x:0,y:0};globalThis.document?.querySelector?.('#virtual-joystick-base')?.setAttribute('hidden','');globalThis.document?.querySelector?.('#virtual-joystick-zone')?.classList.remove('active');this.map=false;this.minimap=false;this.pause=false;this.releaseAllMouse();const tray=globalThis.document?.querySelector?.('#mobile-utility-tray');const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle');if(tray)tray.hidden=true;toggle?.setAttribute?.('aria-expanded','false');for(const action of Object.keys(this.touch))this.touch[action]=false;}
   held(action){
     const bindings=this.getContextBindings(this.context)||this.bindings;
     const axis=this.joystickActive?this.touchAxes:null;
