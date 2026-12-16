@@ -1,86 +1,51 @@
-# Brumaflor two-thumb mobile controls — Implementation Plan
+# Brumaflor two-thumb touch controls — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> **For agentic workers:** Execute this plan task-by-task with test-first changes. Steps use checkbox syntax for tracking.
 
-**Goal:** Adaptar os controles touch da campanha Brumaflor 8.5 para dois polegares sem alterar física, combate ou controles desktop.
-
-**Architecture:** Reutilizar o joystick flutuante em `src/input.js`; adicionar uma zona de mira touch independente, auto-fire opcional com tiro manual alternativo, gestos horizontais/verticais curtos e uma bandeja secundária explícita. `src/player.js` continua consumindo o mesmo contrato de input.
-
-**Tech Stack:** JavaScript ES modules, Pointer Events, CSS, Node.js 22 e GitHub Actions.
-
-**Spec:** `docs/superpowers/specs/2026-12-15-iphone-two-thumb-controls-design.md`
+**Goal:** Implementar os controles de dois polegares da campanha principal conforme a especificação aprovada.
+**Architecture:** O joystick esquerdo conserva o movimento e reconhece flicks de mira sem misturar vetores; a zona direita interpreta tiro por down-drag/hold, pulo por flick up e dash por flick horizontal. Player consome o vetor temporário de mira.
+**Tech Stack:** JavaScript ES modules, Pointer Events, CSS, Node.js 22, GitHub Actions.
+**Spec:** `docs/superpowers/specs/2026-12-16-independent-two-thumb-controls-design.md`
 
 ## Global Constraints
-- Base: Brumaflor 8.5.
-- Não alterar `src/player.js`, física, armas, dano, energia, cooldown, IA, níveis, saves, arte ou renderização.
-- Não alterar keyboard/mouse nem perfis de nave/topdown.
-- Nenhuma dependência externa; nenhum gyro obrigatório.
-- Mobile only; canvas lógico 960×540.
+- Não modificar física, colisões, armas, dano, energia, cooldowns, IA, fases, bosses, saves, arte ou animações.
+- Não adicionar dependências nem giroscópio.
+- Preservar teclado/mouse e controles específicos de nave/top-down.
+- Não publicar como validado no iPhone antes de playtest humano.
 
 ## Review Focus
-- Dois ponteiros simultâneos e Pointer Capture independente.
-- `pointercancel`, `lostpointercapture`, blur e visibilitychange liberam todos os estados.
-- Swipe lento não vira dash; gesto vertical não aciona pulo repetido.
-- Auto-fire desligado mantém mira e permite tiro manual.
-- Bandeja não cobre zona de mira e cada ação secundária gera um edge único.
+- Flick de mira não pode provocar deslocamento involuntário.
+- Movimento deve continuar após rebase do joystick.
+- Down-drag precisa iniciar fogo e pointerup/cancel interromper imediatamente.
+- Um ponteiro não pode cancelar o outro.
+- Dash deve continuar sujeito às regras existentes de habilidade/energia/cooldown.
 
 ---
 
-### Task 1: Contrato de input e CI
+### Task 1: Input independente
+**Files:** Modify `src/input.js`; test `test-mobile-two-thumb-controls.mjs`.
+- [x] Usar testes existentes como contrato: aim 8-way, tiro por down-drag/hold, flick jump/dash, multi-touch e cancelamento.
+- [x] Acrescentar regressões para arrasto lento e toque parado.
+- [x] Implementar estado independente do vetor de mira, ponteiro de fogo e joystick.
+- [x] Rebasear joystick após flick de orientação.
+- [x] Limpar estados em cancelamento, blur, visibilitychange e releaseAll.
 
-**Files:**
-- Create: `test-mobile-two-thumb-controls.mjs`
-- Create: `.github/workflows/node-tests.yml`
-
-- [x] Escrever teste de comportamento mobile.
-- [x] Adicionar CI para executar a suíte completa Node.
-- [x] Observar RED: CI run #1 falhou no novo contrato porque `mobileAutoFire` ainda não existia; os testes anteriores listados antes dele passaram.
-- [x] Ampliar teste para tiro manual, persistência, cancelamentos, ações secundárias, pausa e direção de dash.
-
-### Task 2: Entrada de dois polegares
-
-**Files:**
-- Modify: `src/input.js`
-- Test: `test-mobile-two-thumb-controls.mjs`
-
-**Interfaces:**
-- `Input.mobileAutoFire`: boolean.
-- `Input.setMobileAutoFire(enabled)`: persiste a preferência.
-- `Input.mobileAimPointerId/mobileAimActive`: ponteiro touch da mira.
-- `Input.pointerAim/pointerActive`: mantém o contrato atual com Player.
-
-- [x] Implementar mira touch com conversão 960×540.
-- [x] Implementar auto-fire default ON, toggle persistido e botão de tiro manual quando OFF.
-- [x] Implementar flick vertical curto para `jump` e double-flick horizontal mesmo sentido para `dash`; `axisX()` entrega a direção ao player no frame do dash.
-- [x] Testar cancelamento e multi-touch.
-- [x] Rodar testes existentes de mouse, remapeamento, dash, perfis e suite completa.
+### Task 2: Integração com Player
+**Files:** Modify `src/player.js`; test `test-mobile-independent-aim-vector.mjs`.
+- [x] Priorizar `touchAimVector` sobre o fallback de mira horizontal/vertical.
+- [x] Garantir que movimento horizontal não contamine mira vertical/diagonal.
 
 ### Task 3: Interface mobile
+**Files:** Modify `index.html`.
+- [x] Trocar mira/auto-fire antigos pela zona direita de gestos.
+- [x] Manter joystick flutuante à esquerda.
+- [x] Exibir instrução curta para flick/tiro/pulo/dash.
+- [x] Manter mapa, pausa e interação contextual acessíveis; bandeja para ações secundárias.
+- [x] Preservar os controles touch legados nos perfis não-platformer.
 
-**Files:**
-- Modify: `index.html`
-- Test: `test-mobile-two-thumb-controls.mjs` (acrescentar assertions de markup).
-
-- [x] Remover do mobile a grade de mira e a grade de oito botões no modo platformer; preservar os controles táteis legados nos demais perfis.
-- [x] Manter joystick à esquerda.
-- [x] Criar zona direita ampla de mira/tiro.
-- [x] Criar toggle auto-fire, tiro manual quando necessário, botão superior USAR e bandeja com DASH/TROCAR ARMA/GRANADA/EMP.
-- [x] Alvos >=44px, espaçamento, safe-area, estados visuais.
-- [x] Confirmar que o CSS touch não esconde nem altera desktop.
-
-### Task 4: Auditoria e entrega
-
-- [x] Executar a suíte integral no CI Node 22; HEAD `8261eb8` passou com 173 testes no GitHub Actions (push e pull_request).
-- [x] Conferir diff e confirmar ausência de mudanças fora do escopo.
-- [x] Fazer auditoria técnica interna Superpowers; revisão independente por subagente não estava disponível e não é alegada.
-- [x] Abrir PR para `main`; não fazer merge automático.
-- [ ] Fazer playtest humano no Safari do iPhone em landscape antes de merge.
-
-
-## Estado real de validação
-
-- CI GitHub Actions: commits `14ed761` e `34320e1` passaram com 173 testes; o HEAD `5be274c` está aguardando CI.
-- O teste novo teve RED/GREEN observado para o cancelamento do gesto de pulo e para a direção de dash.
-- Playtest em Safari iPhone real: pendente. Não declarar UX validada antes disso.
-- O botão DASH explícito na bandeja foi incluído como alternativa ao double-flick, pois a sessão GDC 2026 relata dificuldade de jogadores com combinações direcionais.
-- Revisão independente por subagente: não disponível neste ambiente; foi feita auditoria técnica interna e registrada em `docs/superpowers/reviews/2026-12-15-iphone-two-thumb-controls-review.md`.
+### Task 4: Verificação e auditoria
+- [ ] Rodar `node test-mobile-two-thumb-controls.mjs`.
+- [ ] Rodar todos os `test-*.mjs` em Node 22.
+- [ ] Corrigir falhas e repetir a suíte completa.
+- [ ] Auditar o diff para confirmar escopo e compatibilidade.
+- [ ] Registrar CI, revisão e limitações; playtest Safari iPhone permanece manual.

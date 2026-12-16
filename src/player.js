@@ -55,7 +55,8 @@ export class Player {
     if(carried){this.x+=carried.dx||0;this.y+=carried.dy||0;}
     this.supportId=null;
     const dir=typeof input.axisX==='function'?input.axisX():((input.held('right')?1:0)-(input.held('left')?1:0));
-    const aimY=Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
+    const touchAim=input.touchAimVector||null;
+    const aimY=touchAim?Math.sign(touchAim.y):Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
     const downFire=!!(input.held('aimDown')&&input.held('fire'));
     if(downFire&&!this.downFireLatch&&this.grounded&&previousSupportId){
       const support=world.solids(this.room,this).find(q=>q.id===previousSupportId);
@@ -63,8 +64,8 @@ export class Player {
       if(isPlatform){this.dropThroughId=support.id;this.dropThroughTimer=1.2;this.supportId=null;this.grounded=false;this.vy=Math.max(this.vy,115);this.state='drop';}
     }
     this.downFireLatch=downFire;
-    const aimHorizontal=(input.held('aimRight')?1:0)-(input.held('aimLeft')?1:0);
-    const aimX=Math.sign(aimHorizontal||(aimY?dir:0));
+    const aimHorizontal=touchAim?touchAim.x:(input.held('aimRight')?1:0)-(input.held('aimLeft')?1:0);
+    const aimX=touchAim?Math.sign(touchAim.x):Math.sign(aimHorizontal||(aimY?dir:0));
     const pointerAim=!aimX&&!aimY&&input.pointerActive&&input.pointerAim?input.pointerAim:null;
     const pointerDirection=!aimX&&!aimY&&pointerAim?pointerAimDirection(pointerAim,this,camera):null;
     if(aimX||aimY){this.aimX=aimX;this.aimY=aimY;this.aimAngle=Math.atan2(aimY,aimX);}else if(pointerDirection){this.aimX=pointerDirection.x;this.aimY=pointerDirection.y;this.aimAngle=pointerDirection.angle;}else{this.aimX=this.face;this.aimY=0;this.aimAngle=this.face<0?Math.PI:0;}

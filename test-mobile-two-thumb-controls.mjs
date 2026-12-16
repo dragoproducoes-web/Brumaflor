@@ -80,5 +80,15 @@ input.releaseAll();
 assert.equal(input.held('fire'),false,'releaseAll clears fire');
 assert.equal(input.joystickActive,false,'releaseAll clears movement');
 assert.equal(input.touchAimVector,null,'releaseAll clears temporary aim');
+// A slow joystick drag remains movement and must not silently retarget aim.
+input.endFrame();
+left('pointerdown',61,100,180);clock+=300;left('pointermove',61,150,180);
+assert.equal(input.touchAimVector,null,'slow movement is not interpreted as an aim flick');
+assert.ok(input.axisX()>0.5,'slow horizontal drag remains movement');
+left('pointerup',61,150,180);
+input.endFrame();
+// A stationary right touch is not an accidental shot.
+right('pointerdown',62,350,120);clock+=400;right('pointerup',62,350,120);
+assert.equal(input.held('fire'),false,'stationary right touch does not auto-fire');
 Date.now=originalNow;
 console.log('PASS: independent two-thumb movement/aim/fire, eight-way aim, right gestures, utility actions and cancellation');
