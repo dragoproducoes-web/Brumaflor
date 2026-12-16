@@ -21,14 +21,33 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout official version
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: official
+
+      - name: Checkout iPhone controls preview
+        uses: actions/checkout@v4
+        with:
+          ref: feat/iphone-two-thumb-controls
+          path: preview-source
+
+      - name: Assemble Pages site
+        run: |
+          cp -a official/. .
+          mkdir -p preview
+          cp -a preview-source/. preview/
+          rm -rf .git preview/.git preview-source
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
