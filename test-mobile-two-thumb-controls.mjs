@@ -48,13 +48,14 @@ joystick.dispatch('pointermove',{pointerId:11,clientX:122,clientY:180});
 assert.ok(input.touchAxes.x>0.5,'left joystick moves during right-thumb aiming');
 assert.equal(input.mobileAimActive,true,'left joystick does not cancel right aim');
 aim.dispatch('pointerup',{pointerId:22});
+assert.equal(input.edge('switch'),false,'a stationary aim release does not switch weapon');
 assert.equal(input.held('fire'),false,'auto-fire stops when right thumb lifts');
 assert.equal(aim.classList.contains('active'),false,'aim active state clears when the right thumb lifts');
 assert.equal(input.joystickActive,true,'releasing aim does not release movement');
 joystick.dispatch('pointerup',{pointerId:11,clientX:122,clientY:180});
 
 input.setMobileAutoFire(false);
-assert.equal(manualFire.hidden,false,'manual fire button appears when auto-fire is disabled');
+assert.equal(manualFire.hidden,false,'dedicated fire button remains visible when auto-fire is disabled');
 aim.dispatch('pointerdown',{pointerId:23,clientX:300,clientY:120});
 assert.equal(input.held('fire'),false,'aiming with auto-fire disabled does not shoot');
 manualFire.dispatch('pointerdown',{pointerId:24});
@@ -138,6 +139,12 @@ assert.equal(input.mobileAimActive,false,'visibilitychange releases aim');
 assert.equal(input.joystickActive,false,'visibilitychange releases movement');
 document.hidden=false;
 input.endFrame();
+// Right-thumb directional flicks map to four secondary actions without removing the left-thumb dash gesture.
+const flick=(id,x1,y1,x2,y2)=>{clock+=100;aim.dispatch('pointerdown',{pointerId:id,clientX:x1,clientY:y1});clock+=100;aim.dispatch('pointerup',{pointerId:id,clientX:x2,clientY:y2});};
+flick(60,330,150,390,150);assert.equal(input.edge('switch'),true,'right flick switches weapon');input.endFrame();
+flick(61,330,150,270,150);assert.equal(input.edge('dash'),true,'left flick triggers dash');assert.equal(input.dashDirection,'left');input.endFrame();
+flick(62,330,150,330,90);assert.equal(input.edge('grenade'),true,'up flick throws grenade');input.endFrame();
+flick(63,330,90,330,155);assert.equal(input.edge('emp'),true,'down flick triggers EMP');input.endFrame();
 input.setContext('topdown');
 aim.dispatch('pointerdown',{pointerId:30,clientX:330,clientY:130});
 assert.equal(input.mobileAimActive,false,'platformer auto-aim must not activate in topdown context');
