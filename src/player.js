@@ -56,7 +56,7 @@ export class Player {
     this.supportId=null;
     const dir=typeof input.axisX==='function'?input.axisX():((input.held('right')?1:0)-(input.held('left')?1:0));
     const touchAim=input.held('fire')?(input.touchAimVector||null):null;
-    const aimY=touchAim?Math.sign(touchAim.y):Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
+    const aimY=touchAim?touchAim.y:Math.sign((input.held('aimDown')?1:0)-(input.held('aimUp')?1:0));
     const downFire=!!(input.held('fire')&&(input.held('aimDown')||(input.touchAxes?.y??0)>.55));
     if(downFire&&!this.downFireLatch&&this.grounded&&previousSupportId){
       const support=world.solids(this.room,this).find(q=>q.id===previousSupportId);
@@ -65,7 +65,7 @@ export class Player {
     }
     this.downFireLatch=downFire;
     const aimHorizontal=touchAim?touchAim.x:(input.held('aimRight')?1:0)-(input.held('aimLeft')?1:0);
-    const aimX=touchAim?Math.sign(touchAim.x):Math.sign(aimHorizontal||(aimY?dir:0));
+    const aimX=touchAim?touchAim.x:Math.sign(aimHorizontal||(aimY?dir:0));
     const pointerAim=!aimX&&!aimY&&input.pointerActive&&input.pointerAim?input.pointerAim:null;
     const pointerDirection=!aimX&&!aimY&&pointerAim?pointerAimDirection(pointerAim,this,camera):null;
     if(aimX||aimY){this.aimX=aimX;this.aimY=aimY;this.aimAngle=Math.atan2(aimY,aimX);}else if(pointerDirection){this.aimX=pointerDirection.x;this.aimY=pointerDirection.y;this.aimAngle=pointerDirection.angle;}else{this.aimX=this.face;this.aimY=0;this.aimAngle=this.face<0?Math.PI:0;}
