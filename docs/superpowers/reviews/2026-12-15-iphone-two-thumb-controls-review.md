@@ -1,27 +1,31 @@
 # Auditoria Superpowers — Brumaflor two-thumb touch controls
 
 **Data:** 16/12/2026  
-**Branch:** `feat/iphone-two-thumb-controls`
+**Branch:** feat/iphone-two-thumb-controls
 
 ## Diagnóstico inicial
-- O PR já continha testes para o conceito novo, mas a implementação ainda mantinha auto-fire, zona de mira contínua à direita e gestos antigos.
-- A execução de CI existente falhava em `test-mobile-independent-aim-vector.mjs`: a mira vertical herdava a direção horizontal do movimento.
-- A implementação anterior e a especificação mais recente estavam divergentes; esta auditoria passa a considerar a especificação de 16/12 como fonte de verdade.
+- O PR continha testes para o conceito novo, mas a implementação ainda mantinha auto-fire, mira contínua à direita e gestos antigos.
+- O CI inicial falhava em test-mobile-independent-aim-vector.mjs: a mira vertical herdava a direção horizontal do movimento.
+- A implementação anterior e a especificação mais recente estavam divergentes; a especificação de 16/12 foi adotada como fonte de verdade.
 
-## Revisão do escopo
-- Input alterado para dois canais touch independentes: joystick/flick de mira à esquerda e gesto de fogo/pulo/dash à direita.
-- Player passa a consumir o vetor temporário de mira sem alterar a física.
-- Interface troca auto-fire e botões de pulo/tiro antigos pela zona de gestos e bandeja secundária.
-- Mouse/teclado e perfis especiais devem ser verificados pela suíte de regressão.
+## Auditoria do diff
+- src/input.js: canais independentes de joystick/flick de mira à esquerda e fogo/pulo/dash à direita; cancelamentos e perda de foco limpam os estados.
+- src/player.js: consome touchAimVector sem contaminar a direção de mira com o movimento.
+- index.html: remove auto-fire e botões de pulo/tiro antigos; mantém zona de gestos, instruções, pausa, mapa, interação e bandeja secundária.
+- Perfis especiais continuam com joystick e seus controles touch legados; teclado/mouse permanecem no fluxo anterior.
+- Não foram alterados física, dano, armas, IA, bosses, progressão, saves, arte ou animações.
 
-## Riscos a verificar
-1. Falso reconhecimento de flick em movimentos rápidos do joystick.
-2. Perda de captura de ponteiro durante fogo contínuo.
-3. Interferência de safe-area e topbar em Safari iOS landscape.
-4. Dash sujeito às validações originais do Player.
-5. Ergonomia real dos gestos em diferentes tamanhos de tela.
+## TDD e verificação
+- RED confirmado antes da correção: falha de mira vertical independente.
+- GREEN após correção do vetor de mira e normalização determinística dos vetores diagonais.
+- GitHub Actions Node 22: 174 testes/checks passaram no commit b01460df112644ca6f35320494614e008a492691.
+- O teste mobile cobre aim em oito direções, movimento após rebase, fogo por down-drag/hold, pulo/dash por flick, multi-touch, cancelamento, arrasto lento, toque parado, bandeja e releaseAll.
 
-## Estado da revisão
-- A auditoria independente por subagente não está disponível neste ambiente; não será alegada.
-- Revisão técnica interna e testes automatizados serão atualizados após o CI do commit.
-- Playtest humano em iPhone Safari landscape continua pendente.
+## Limitações e riscos restantes
+1. Falso reconhecimento de flick em movimentos rápidos do joystick ainda precisa ser avaliado por uso real.
+2. Safari iOS pode variar comportamento de captura e safe-area; playtest físico é obrigatório.
+3. Revisão independente por subagente não está disponível neste ambiente; esta é uma auditoria técnica interna, não uma revisão independente.
+4. Playtest humano em iPhone Safari landscape ainda não foi realizado.
+
+## Conclusão
+A suíte automatizada está verde e o diff está dentro do escopo aprovado. Não declarar ergonomia validada nem fazer merge até o teste humano no iPhone.
