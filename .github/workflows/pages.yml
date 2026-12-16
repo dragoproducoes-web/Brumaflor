@@ -1,4 +1,5 @@
 name: Deploy Brumaflor to GitHub Pages
+# Refresh the iPhone preview bundle after touch-control updates.
 # Refresh preview bundle whenever the feature branch is updated and main is pushed.
 
 on:
