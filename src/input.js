@@ -145,6 +145,7 @@ export class Input{
       gesture.addEventListener('pointermove',e=>{
         if(e.pointerId!==this.mobileGesturePointerId||!this.mobileGestureStart)return;
         const dx=e.clientX-this.mobileGestureStart.x,dy=e.clientY-this.mobileGestureStart.y;
+        if(Math.hypot(dx,dy)>=18)this.mobileTapCandidate=null;
         if(!this.mobileFireActive&&dy>=28&&dy>Math.abs(dx)*1.15){this.mobileFireActive=true;this.mobileFireOrigin={x:e.clientX,y:e.clientY};this.mobileGestureAnchor={x:e.clientX,y:e.clientY};gesture.classList?.add?.('firing');}
         const anchor=this.mobileGestureAnchor||this.mobileGestureStart,fx=e.clientX-anchor.x,fy=e.clientY-anchor.y;
         if(!this.mobileJumpLatched&&fy<=-38&&Math.abs(fy)>Math.abs(fx)*1.15){this.pressed.add('jump');this.mobileJumpLatched=true;this.mobileGestureJumped=true;}
