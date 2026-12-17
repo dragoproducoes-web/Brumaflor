@@ -111,12 +111,22 @@ assert.equal(input.edge('interact'),true,'upward joystick gesture emits contextu
 left('pointerup',64,100,105);
 
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const main=readFileSync(new URL('./src/main.js',import.meta.url),'utf8');
 assert.match(html,/user-select:none/,'game UI disables text selection');
 assert.match(html,/-webkit-touch-callout:none/,'game UI disables iOS callout');
-for(const actionName of ['switch','grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
+for(const actionName of ['grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
+assert.doesNotMatch(html,/data-control="switch"/,'dedicated weapon button is removed; double tap remains the mobile switch gesture');
+assert.match(html,/bottom:calc\(86px \+ env\(safe-area-inset-bottom\)\)/,'grenade and EMP controls are raised above the firing edge');
+assert.match(main,/if\(nearbyCheckpoint\)\{if\(input\.held\('fire'\)\)return;openComputaflorMenu/,'Computaflor cannot open while firing');
 assert.doesNotMatch(html,/id="mobile-interact"/,'dedicated interact button is removed');
 assert.doesNotMatch(html,/id="legacy-touch-controls"/,'legacy touch pad is removed');
 assert.doesNotMatch(html,/transform:rotate\(90deg\)/,'portrait mode no longer rotates the game with CSS');
 assert.match(html,/id="orientation-gate"/,'portrait mode shows an orientation gate');
 Date.now=originalNow;
-console.log('PASS: continuous analog aim, persistent fire gestures, jump/dash while firing, utilities, selection guard and cancellation');
+elements['#virtual-joystick-knob']=null;
+const noKnobInput=new Input();
+joystick.dispatch('pointerdown',{pointerId:91,clientX:80,clientY:90});
+joystick.dispatch('pointermove',{pointerId:91,clientX:115,clientY:100});
+joystick.dispatch('pointerup',{pointerId:91,clientX:115,clientY:100});
+assert.ok(noKnobInput.axisX()===0,'missing optional joystick knob does not crash or retain movement');
+console.log('PASS: analog aim, continuous fire, double jump/dash gestures, no-knob fallback, raised utilities and Computaflor fire lock');
