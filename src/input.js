@@ -118,7 +118,7 @@ export class Input{
         if(this.context==='platformer'&&this.touchAxes.y<-.72&&!this.joystickInteractLatched){this.pressed.add('interact');this.joystickInteractLatched=true;}else if(this.touchAxes.y>-.38)this.joystickInteractLatched=false;
         if(this.context==='platformer'&&this.mobileFireActive&&magnitude>deadZone){const length=Math.hypot(dx,dy)||1;this.touchAimVector={x:dx/length,y:dy/length};}
         else if(this.context==='platformer'&&!this.mobileFireActive)this.touchAimVector=null;
-        knob.style.left='calc(50% + '+px+'px)';knob.style.top='calc(50% + '+py+'px)';
+        if(knob){knob.style.left='calc(50% + '+px+'px)';knob.style.top='calc(50% + '+py+'px)';}
       };
       stick.addEventListener('pointerdown',e=>{if(this.joystickPointerId!==null||e.button!==0||this.context!=='platformer')return;e.preventDefault?.();const r=stick.getBoundingClientRect();this.joystickPointerId=e.pointerId;this.joystickActive=true;this.joystickOrigin={x:e.clientX-r.left,y:e.clientY-r.top};if(base){base.style.left=this.joystickOrigin.x+'px';base.style.top=this.joystickOrigin.y+'px';base.hidden=false;}if(knob){knob.style.left='50%';knob.style.top='50%';}stick.classList?.add?.('active');try{stick.setPointerCapture?.(e.pointerId);}catch{}move(e);});
       stick.addEventListener('pointermove',move);
