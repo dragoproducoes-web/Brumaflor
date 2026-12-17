@@ -15,6 +15,7 @@ const makeElement=(rect={left:0,top:0,width:480,height:270})=>{
 const listeners=new Map(),storage=new Map();
 globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
 globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+let portrait=false;globalThis.matchMedia=()=>({matches:portrait});
 const canvas=makeElement({left:10,top:20,width:480,height:270});
 const joystick=makeElement({left:0,top:0,width:240,height:270}),base=makeElement(),knob=makeElement();
 const gesture=makeElement({left:240,top:0,width:240,height:270});
@@ -24,6 +25,8 @@ const elements={'#game':canvas,'#virtual-joystick-zone':joystick,'#virtual-joyst
 globalThis.document={hidden:false,body:makeElement(),querySelector:s=>elements[s]||null,querySelectorAll:s=>s==='[data-control]'?actions:[],addEventListener(type,fn){if(!listeners.has('document:'+type))listeners.set('document:'+type,[]);listeners.get('document:'+type).push(fn);}};
 const {Input}=await import('./src/input.js');
 const input=new Input();
+portrait=true;for(const fn of listeners.get('orientationchange')||[])fn();assert.equal(input.orientationBlocked,true,'portrait orientation blocks gameplay input');
+portrait=false;for(const fn of listeners.get('orientationchange')||[])fn();assert.equal(input.orientationBlocked,false,'landscape orientation restores gameplay input');
 const originalNow=Date.now;let clock=1000;Date.now=()=>clock;
 const left=(type,id,x,y)=>joystick.dispatch(type,{pointerId:id,clientX:x,clientY:y});
 const right=(type,id,x,y)=>gesture.dispatch(type,{pointerId:id,clientX:x,clientY:y});
