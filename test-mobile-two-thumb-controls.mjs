@@ -41,10 +41,15 @@ assert.equal(input.held('fire'),true,'left-thumb aim adjustment does not stop ri
 
 // Jump and dash are recognized during the same held firing contact.
 right('pointermove',22,350,115);
-assert.equal(input.edge('jump'),true,'upward swipe during fire triggers jump immediately');
+assert.equal(input.edge('jump'),true,'first upward swipe during fire triggers jump');
 assert.equal(input.held('fire'),true,'jump gesture does not interrupt firing');
 input.endFrame();
-right('pointermove',22,400,160);
+right('pointermove',22,350,155); // return to neutral to re-arm the next jump
+right('pointermove',22,350,110);
+assert.equal(input.edge('jump'),true,'second upward swipe in the same contact triggers the double jump');
+assert.equal(input.held('fire'),true,'double jump keeps continuous fire active');
+input.endFrame();
+right('pointermove',22,400,155);
 assert.equal(input.edge('dash'),true,'sideways swipe during fire triggers dash immediately');
 assert.equal(input.dashDirection,'right','dash direction follows swipe');
 assert.equal(input.held('fire'),true,'dash gesture does not interrupt firing');
@@ -59,6 +64,15 @@ assert.equal(input.edge('dash'),true,'leftward swipe triggers dash');
 assert.equal(input.dashDirection,'left');
 right('pointercancel',23,295,150);
 assert.equal(input.held('fire'),false,'cancelled contact leaves fire released');
+
+// Two short stationary taps swap weapon; a single tap never starts fire.
+right('pointerdown',24,350,120);clock+=70;right('pointerup',24,350,120);
+assert.equal(input.held('fire'),false,'single tap does not fire');
+input.endFrame();clock+=170;
+right('pointerdown',25,352,121);clock+=65;right('pointerup',25,352,121);
+assert.equal(input.edge('switch'),true,'double tap emits exactly one weapon switch');
+assert.equal(input.held('fire'),false,'weapon double tap never creates ghost fire');
+input.endFrame();
 
 // Independent pointer cancellation must not cancel the other thumb.
 left('pointerdown',31,100,180);right('pointerdown',32,350,100);clock+=50;right('pointermove',32,350,140);
@@ -88,10 +102,18 @@ assert.equal(input.touchAimVector,null,'movement outside active fire does not fo
 assert.ok(input.axisX()>.5,'slow horizontal drag remains movement');
 left('pointerup',63,150,180);
 
+// Joystick upward flick replaces the old dedicated interact button.
+left('pointerdown',64,100,180);left('pointermove',64,100,105);
+assert.equal(input.edge('interact'),true,'upward joystick gesture emits contextual interact');
+left('pointerup',64,100,105);
+
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 assert.match(html,/user-select:none/,'game UI disables text selection');
 assert.match(html,/-webkit-touch-callout:none/,'game UI disables iOS callout');
-for(const actionName of ['interact','switch','grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
-assert.doesNotMatch(html,/<div id="mobile-utility-tray"/,'essential utilities are not hidden in an expandable tray');
+for(const actionName of ['switch','grenade','emp'])assert.match(html,new RegExp('data-control="'+actionName+'"'),'utility action '+actionName+' has a dedicated button');
+assert.doesNotMatch(html,/id="mobile-interact"/,'dedicated interact button is removed');
+assert.doesNotMatch(html,/id="legacy-touch-controls"/,'legacy touch pad is removed');
+assert.doesNotMatch(html,/transform:rotate\(90deg\)/,'portrait mode no longer rotates the game with CSS');
+assert.match(html,/id="orientation-gate"/,'portrait mode shows an orientation gate');
 Date.now=originalNow;
 console.log('PASS: continuous analog aim, persistent fire gestures, jump/dash while firing, utilities, selection guard and cancellation');
