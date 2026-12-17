@@ -298,7 +298,7 @@ function transition(){
   doorFade={portal:po,destination:dest,elapsed:0,switched:false,startX:player.x,startY:player.y,targetX:po.at-player.w/2,targetY:(po.floorY??820)-player.h};player.state='doorEnter';player.doorProgress=0;player.anim=0;
 }
 function update(dt){
-  if(state!=='play'||controlsDialog.open||checkpointMenuOpen)return;
+  if(state!=='play'||controlsDialog.open||checkpointMenuOpen||input.orientationBlocked)return;
   if(doorFade){
     if(!doorFade.switched){
       const duration=DOOR_FADE_DURATION*.62,progress=Math.min(1,doorFade.elapsed/duration),ease=progress*progress*(3-2*progress);
