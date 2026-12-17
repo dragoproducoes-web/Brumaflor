@@ -32,7 +32,7 @@ export class Input{
   constructor(){
     this.down=new Set();this.pressed=new Set();this.touch={};this.mouseFire=false;this.mouseDown=new Set();this.mouseButtonsActive=new Map();
     this.pointerAim=null;this.pointerActive=false;this.touchAimVector=null;this.mobileGesturePointerId=null;this.mobileGestureStart=null;this.mobileGestureAnchor=null;this.mobileFireActive=false;this.mobileTapCandidate=null;this.joystickInteractLatched=false;this.touchAxes={x:0,y:0};this.joystickActive=false;this.joystickPointerId=null;this.joystickGestureStart=null;this.joystickAimRecognized=false;this.map=false;this.minimap=false;this.pause=false;this.pauseMenuOpen=false;this.lastMoveTap={left:0,right:0,up:0,down:0};this.dashDirection=null;
-    const stored=readSettings();this.bindings=stored.keyboard;this.mouseBindings=stored.mouse;this.context='platformer';this.contextOverrides=readContextSettings();
+    const stored=readSettings();this.bindings=stored.keyboard;this.mouseBindings=stored.mouse;this.context='platformer';this.contextOverrides=readContextSettings();this.orientationBlocked=!!globalThis.matchMedia?.('(orientation: portrait)')?.matches;const syncOrientation=()=>{this.orientationBlocked=!!globalThis.matchMedia?.('(orientation: portrait)')?.matches;if(this.orientationBlocked)this.releaseAll();};globalThis.addEventListener?.('orientationchange',syncOrientation);globalThis.addEventListener?.('resize',syncOrientation);globalThis.visualViewport?.addEventListener?.('resize',syncOrientation);
     this.captureHandler=null;this.mouseCaptureHandler=null;this.bindKeys();this.bindTouch();this.bindPointer();globalThis.document?.body?.classList?.toggle?.('mobile-platformer',true);const touchRoot=globalThis.document?.querySelector?.('#touch');if(touchRoot)touchRoot.dataset.context='platformer';
   }
   bindKeys(){
@@ -107,9 +107,9 @@ export class Input{
     // Left thumb: continuous analog movement. During fire, sliding this same finger
     // steers the weapon at any angle; no discrete flick or new touch is required.
     const stick=globalThis.document?.querySelector?.('#virtual-joystick-zone'),base=globalThis.document?.querySelector?.('#virtual-joystick-base'),knob=globalThis.document?.querySelector?.('#virtual-joystick-knob');
-    if(stick&&base&&knob){
+    if(stick){
       const radius=48,deadZone=.12;
-      const reset=()=>{this.joystickPointerId=null;this.joystickActive=false;this.touchAxes={x:0,y:0};this.joystickInteractLatched=false;stick.classList?.remove?.('active');base.hidden=true;knob.style.left='50%';knob.style.top='50%';if(!this.mobileFireActive)this.touchAimVector=null;};
+      const reset=()=>{this.joystickPointerId=null;this.joystickActive=false;this.touchAxes={x:0,y:0};this.joystickInteractLatched=false;stick.classList?.remove?.('active');if(base)base.hidden=true;if(knob){knob.style.left='50%';knob.style.top='50%';}if(!this.mobileFireActive)this.touchAimVector=null;};
       const move=e=>{
         if(!this.joystickActive||e.pointerId!==this.joystickPointerId)return;
         const rect=stick.getBoundingClientRect(),dx=e.clientX-(rect.left+this.joystickOrigin.x),dy=e.clientY-(rect.top+this.joystickOrigin.y),distance=Math.hypot(dx,dy);
@@ -120,7 +120,7 @@ export class Input{
         else if(this.context==='platformer'&&!this.mobileFireActive)this.touchAimVector=null;
         knob.style.left='calc(50% + '+px+'px)';knob.style.top='calc(50% + '+py+'px)';
       };
-      stick.addEventListener('pointerdown',e=>{if(this.joystickPointerId!==null||e.button!==0||this.context!=='platformer')return;e.preventDefault?.();const r=stick.getBoundingClientRect();this.joystickPointerId=e.pointerId;this.joystickActive=true;this.joystickOrigin={x:e.clientX-r.left,y:e.clientY-r.top};base.style.left=this.joystickOrigin.x+'px';base.style.top=this.joystickOrigin.y+'px';knob.style.left='50%';knob.style.top='50%';base.hidden=false;stick.classList?.add?.('active');try{stick.setPointerCapture?.(e.pointerId);}catch{}move(e);});
+      stick.addEventListener('pointerdown',e=>{if(this.joystickPointerId!==null||e.button!==0||this.context!=='platformer')return;e.preventDefault?.();const r=stick.getBoundingClientRect();this.joystickPointerId=e.pointerId;this.joystickActive=true;this.joystickOrigin={x:e.clientX-r.left,y:e.clientY-r.top};if(base){base.style.left=this.joystickOrigin.x+'px';base.style.top=this.joystickOrigin.y+'px';base.hidden=false;}if(knob){knob.style.left='50%';knob.style.top='50%';}stick.classList?.add?.('active');try{stick.setPointerCapture?.(e.pointerId);}catch{}move(e);});
       stick.addEventListener('pointermove',move);
       const end=e=>{if(e.pointerId===this.joystickPointerId)reset();};
       stick.addEventListener('pointerup',end);stick.addEventListener('pointercancel',end);stick.addEventListener('lostpointercapture',end);
@@ -154,8 +154,7 @@ export class Input{
       });
       gesture.addEventListener('pointerup',e=>finish(e,false));gesture.addEventListener('pointercancel',e=>finish(e,true));gesture.addEventListener('lostpointercapture',e=>finish(e,true));
     }
-    const touchRoot=globalThis.document?.querySelector?.('#touch');
-    if(touchRoot&&!touchRoot.dataset.selectionGuard){touchRoot.dataset.selectionGuard='true';touchRoot.addEventListener('selectstart',e=>e.preventDefault?.());touchRoot.addEventListener('contextmenu',e=>e.preventDefault?.());touchRoot.addEventListener('dragstart',e=>e.preventDefault?.());}
+    for(const type of ['selectstart','contextmenu','dragstart'])globalThis.document?.addEventListener?.(type,e=>{if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault?.();});
     const toggle=globalThis.document?.querySelector?.('#mobile-utility-toggle'),tray=globalThis.document?.querySelector?.('#mobile-utility-tray');
     if(toggle&&tray){toggle.addEventListener('click',()=>{tray.hidden=!tray.hidden;toggle.setAttribute?.('aria-expanded',String(!tray.hidden));});globalThis.document?.addEventListener?.('pointerdown',e=>{if(!tray.hidden&&!tray.contains?.(e.target)&&!e.target?.closest?.('#mobile-utility-tray')&&!toggle.contains?.(e.target)&&!e.target?.closest?.('#mobile-utility-toggle')){tray.hidden=true;toggle.setAttribute?.('aria-expanded','false');}});}
     globalThis.document?.querySelector?.('#pause')?.addEventListener('click',()=>this.pause=true);
