@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 const renderer=await readFile('./src/renderer.js','utf8');
 const main=await readFile('./src/main.js','utf8');
 const html=await readFile('./index.html','utf8');
-if(!renderer.includes("this.rr(10,8,166,52")||!renderer.includes("this.rr(784,8,166,52"))throw new Error('Compact status HUD is missing');
+if(!renderer.includes("this.rr(10,8,166,52")||!renderer.includes("this.rr(10,66,166,52"))throw new Error('Compact status HUD is missing');
 if(!renderer.includes("fillText('ARMA'")||!renderer.includes("MUN. ${ammo}")||!renderer.includes("CONT. ${p.continues??0}")||!renderer.includes("VIDAS ${p.lives??5}")||!renderer.includes("GRANADAS ${p.grenades??0}/5"))throw new Error('HUD must restore selected weapon, ammunition, continues and lives');
 if(!renderer.includes("fillText('HP'")||!renderer.includes("fillText('ENERGIA'")||!renderer.includes('createLinearGradient(60,0,163,0)')||!renderer.includes('g.fillRect(17+i*(cell+gap),24,cell,cell)'))throw new Error('Square HP and vector energy bar are required');
 if(!renderer.includes('g.globalAlpha=.72;g.fillStyle=\'#06101b44\'')||!renderer.includes('x=830,y=466,w=122,h=64')||!renderer.includes('ui.showMinimap!==false'))throw new Error('Minimap must be compact, transparent and hideable');
