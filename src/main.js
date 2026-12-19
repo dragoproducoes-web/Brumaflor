@@ -214,7 +214,7 @@ function renderPauseMenu(){
 document.querySelector('#start-new').addEventListener('click',()=>{state='phasehub';updateSpaceRouteMenuStatus();syncMenus();});
 document.querySelector('#phase-main-start')?.addEventListener('click',()=>beginNewGame(difficultySelect.value));
 document.querySelector('#phase-main-continue')?.addEventListener('click',continueGame);
-document.querySelector('#phase-space-start')?.addEventListener('click',()=>{if(!DEV_UNLOCK_SPACE_PHASE&&!world.completed){say('CONCLUA A JORNADA PRINCIPAL PARA LIBERAR ESTA ROTA.',3);return;}window.location.href='./space-route-02.html';});
+document.querySelector('#phase-space-start')?.addEventListener('click',()=>{if(!DEV_UNLOCK_SPACE_PHASE&&!world.completed){say('CONCLUA A JORNADA PRINCIPAL PARA LIBERAR ESTA ROTA.',3);return;}window.location.href=`./space-route-02.html?difficulty=${encodeURIComponent(world.difficulty||'normal')}`;});
 document.querySelector('#phase-hub-back')?.addEventListener('click',()=>{state='title';syncMenus();});
 document.querySelector('#continue-game').addEventListener('click',continueGame);
 document.querySelector('#open-controls').addEventListener('click',()=>{buildControlsMenu();controlsDialog.showModal();});
