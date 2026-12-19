@@ -23,10 +23,10 @@ const state = {
     {id:'patrol-after',worldY:62400},
   ],
   spawnedPatrols:['patrol-before'],
-  enemies:[{id:'enemy-from-skipped-wave',waveId:'wave-skipped-mid'},{id:'enemy-from-before',waveId:'wave-cleared'}],
-  enemyProjectiles:[{id:'shot-from-skipped-wave',waveId:'wave-skipped-mid'}],
+  enemies:[{id:'enemy-from-skipped-wave',waveId:'wave-skipped-mid',y:52000},{id:'enemy-from-before',waveId:'wave-cleared',y:49800},{id:'enemy-forward',waveId:'wave-after-shortcut',y:61000}],
+  enemyProjectiles:[{id:'shot-from-skipped-wave',waveId:'wave-skipped-mid'},{id:'shot-without-source-id'}],
   playerProjectiles:[{id:'player-shot'}],
-  pickups:[{id:'skipped-loot',y:53000},{id:'later-loot',y:62000}],
+  pickups:[{id:'skipped-loot',y:53000},{id:'old-loot',y:49800},{id:'later-loot',y:62000}],
   asteroids:[{id:'skipped-rock',y:54000},{id:'later-rock',y:62000}],
   debrisBlocks:[{id:'skipped-debris',y:55000},{id:'later-debris',y:64000}],
   player:{y:50870,screenY:420},
@@ -44,10 +44,10 @@ assert.equal(state.cameraY,55600);
 assert.equal(state.player.y,56020,'the ship keeps its screen position after the jump');
 assert.deepEqual(state.spawnedWaves,['wave-cleared','wave-skipped-mid']);
 assert.deepEqual(state.spawnedPatrols,['patrol-before','patrol-skipped']);
-assert.deepEqual(state.enemies.map(enemy=>enemy.id),['enemy-from-before']);
-assert.deepEqual(state.enemyProjectiles,[]);
+assert.deepEqual(state.enemies.map(enemy=>enemy.id),['enemy-forward']);
+assert.deepEqual(state.enemyProjectiles,[],'all hostile fire is cleared even when it has no source wave id');
 assert.deepEqual(state.playerProjectiles,[{id:'player-shot'}]);
-assert.deepEqual(state.pickups.map(drop=>drop.id),['later-loot']);
+assert.deepEqual(state.pickups.map(drop=>drop.id),['later-loot'],'pickup objects left behind the camera are removed');
 assert.deepEqual(state.asteroids.map(rock=>rock.id),['later-rock']);
 assert.deepEqual(state.debrisBlocks.map(block=>block.id),['later-debris']);
 assert.equal(state.routeShortcut.used,true);
