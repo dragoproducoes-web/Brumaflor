@@ -35,6 +35,25 @@ for (const item of directions) {
   assert.equal(readSpaceTouchFrame(s).dash, false, 'dash must be a one-frame edge');
 }
 
+const thirdFlick = createSpaceTouchState();
+for (let i = 0; i < 3; i++) {
+  beginLeftTouch(thirdFlick, i + 1, 100, 100, i * 100);
+  endLeftTouch(thirdFlick, i + 1, 150, 100, i * 100 + 30);
+  const edge = readSpaceTouchFrame(thirdFlick);
+  assert.equal(edge.dash, i === 1, 'only the second matching flick may trigger dash');
+}
+
+const simultaneous = createSpaceTouchState();
+beginLeftTouch(simultaneous, 60, 100, 100, 0);
+beginRightTouch(simultaneous, 61, 400, 100, 0);
+moveLeftTouch(simultaneous, 60, 148, 100);
+moveRightTouch(simultaneous, 61, 400, 140);
+frame = readSpaceTouchFrame(simultaneous);
+assert.equal(frame.moveX, 1, 'left pointer must retain analog steering while right pointer is active');
+assert.equal(frame.fire, true, 'right pointer must retain fire while left pointer steers');
+endLeftTouch(simultaneous, 60, 148, 100, 50);
+endRightTouch(simultaneous, 61, 400, 140, 50);
+
 const mismatch = createSpaceTouchState();
 beginLeftTouch(mismatch, 1, 0, 0, 0); endLeftTouch(mismatch, 1, 50, 0, 30);
 beginLeftTouch(mismatch, 2, 0, 0, 100); endLeftTouch(mismatch, 2, -50, 0, 130);
@@ -82,6 +101,13 @@ const cancelled = createSpaceTouchState();
 beginRightTouch(cancelled, 50, 400, 100, 0); moveRightTouch(cancelled, 50, 400, 140);
 endRightTouch(cancelled, 50, 400, 140, 80, true);
 assert.equal(readSpaceTouchFrame(cancelled).fire, false, 'cancelled pointer must release fire');
+
+const cancelledFocus = createSpaceTouchState();
+beginRightTouch(cancelledFocus, 51, 400, 100, 0);
+moveRightTouch(cancelledFocus, 51, 400, 60);
+assert.equal(readSpaceTouchFrame(cancelledFocus).focus, true);
+endRightTouch(cancelledFocus, 51, 400, 60, 70, true);
+assert.equal(readSpaceTouchFrame(cancelledFocus).focus, false, 'cancelled pointer must release focus');
 
 const auxiliary = createSpaceTouchState();
 pressSpaceAuxAction(auxiliary, 'bomb');
