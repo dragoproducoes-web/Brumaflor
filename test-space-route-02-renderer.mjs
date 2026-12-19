@@ -30,9 +30,9 @@ assert.deepEqual(mapSpacePointerToLogical({left:100,top:50,width:480,height:270}
 assert.deepEqual(mapSpacePointerToLogical({left:0,top:0,width:1920,height:1080},960,540),{x:480,y:270});
 console.log('PASS: thirteen visual sector profiles, vertical parallax planes and fixed logical viewport');
 
-assert.ok(getSpaceRouteCameraZoom({ segment: { id: 'earth-orbit' }, segmentEnteredAt: 0 }, 0) > 1, 'Earth departure should begin with a cinematic zoom');
-assert.ok(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10 }, 10) > 1, 'Sangue Frio reveal should begin with a cinematic zoom');
-assert.ok(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10, boss: { defeated: false } }, 10) < 1, 'boss framing should override segment zoom without changing simulation coordinates');
+assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'earth-orbit' }, segmentEnteredAt: 0 }, 0), 1, 'Earth departure keeps a fixed 1:1 camera scale');
+assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10 }, 10), 1, 'Sangue Frio reveal keeps a fixed 1:1 camera scale');
+assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10, boss: { defeated: false } }, 10), 1, 'boss framing cannot zoom or crop the playfield');
 
 const fullEffects = getSpaceRouteEffectProfile(false);
 const reducedEffects = getSpaceRouteEffectProfile(true);
