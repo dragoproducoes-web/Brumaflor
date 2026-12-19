@@ -9,7 +9,7 @@ const pages = fs.readFileSync(new URL('./.github/workflows/pages.yml', import.me
 const worker = fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
 
 assert.match(html, /height:100dvh/, 'layout must use the live iPhone viewport height');
-assert.match(html, /padding:82px[^}]*#pause-overlay|#pause-overlay[^}]*padding:82px/, 'pause panel must be inset below the weapon HUD');
+assert.match(html, /#pause-overlay \.space-pause-panel\{max-height:100%;overflow:auto/, 'pause panel must scroll within the area below the weapon HUD');
 assert.match(runtime, /gesturestart/);
 assert.match(runtime, /gesturechange/);
 assert.match(runtime, /touches\?\.length > 1/, 'multi-touch page zoom must be blocked without disabling one-finger controls');
