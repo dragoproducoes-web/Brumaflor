@@ -97,6 +97,8 @@ function renderSpacePausePage(page = activePausePage) {
     const bindings = input.getContextBindings('ship-topdown');
     const names = { moveLeft:'Esquerda', moveRight:'Direita', moveUp:'Cima', moveDown:'Baixo', fire:'Disparo', focus:'Foco', boost:'Dash', special:'Ruptura Vetorial', bomb:'Bomba / EMP', switchWeapon:'Trocar arma', pause:'Pausa' };
     list(Object.entries(names).map(([key,label]) => `${label}: ${bindings[key] || '—'}`));
+    paragraph('TOQUE — polegar esquerdo: deslize para pilotar; dois flicks rápidos na mesma direção executam o dash. Polegar direito: arraste para baixo para disparar continuamente, deslize para cima para foco e toque duas vezes para trocar de arma.');
+    paragraph('BOMBA / EMP e RUPTURA VETORIAL ficam nos dois comandos separados no canto inferior direito.');
     action('EDITAR MAPEAMENTO', openControls);
   } else if (page === 'settings') {
     heading.textContent = 'APRESENTAÇÃO E ÁUDIO'; pauseContent.append(heading);
