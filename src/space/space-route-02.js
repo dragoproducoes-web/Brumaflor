@@ -5,6 +5,7 @@ import { renderSpaceRoute02, mapSpacePointerToPlayfield } from './space-route-02
 import { applySpaceRoute02Result, getSpaceRoute02Profile } from './space-route-02-progression.js';
 import { AudioFeedback } from '../audio.js';
 import { getSpaceRouteAudioCue } from './space-route-02-audio.js';
+import { readSpaceRouteCheckpoint, applySpaceRouteCheckpoint, writeSpaceRouteCheckpoint, clearSpaceRouteCheckpoint, getSpaceRouteCheckpointLabel } from './space-route-02-checkpoints.js';
 import { SPACE_ROUTE_02, WEAPON_PROFILES } from './space-route-02-data.js';
 
 const canvas = document.querySelector('#game');
@@ -23,6 +24,7 @@ const controlsPanel = byId('controls-panel'), controlsList = byId('controls-list
 const pauseNavigation = byId('space-pause-navigation'), pauseContent = byId('space-pause-content');
 const sfxVolumeControl = byId('sfx-volume'), reducedFlashesControl = byId('reduced-flashes');
 const testTools = byId('test-tools'), testInfiniteButton = byId('test-infinite-toggle');
+const checkpointResumeButton = byId('checkpoint-resume-button'), endResumeButton = byId('end-resume');
 const testDiagnostics = byId('test-diagnostics'), testInfiniteStart = byId('test-infinite-start');
 let state = null, paused = false, started = false, previous = 0, raf = 0, endSaved = false, activePausePage = 'status';
 let reducedFlashes = !!presentationSettings.reducedFlashes;
@@ -78,6 +80,7 @@ function renderSpacePausePage(page = activePausePage) {
     paragraph(`Pontuação ${state.score.toLocaleString('pt-BR')} · inimigos destruídos ${state.kills} · fragmentos de relé ${state.relayFragments}.`);
     const bar = document.createElement('div'); bar.className = 'space-progress'; const fill = document.createElement('span'); fill.style.width = `${Math.min(100, state.cameraY / state.routeLength * 100)}%`; bar.append(fill); pauseContent.append(bar);
     paragraph(`Travessia concluída: ${Math.floor(state.cameraY / state.routeLength * 100)}%.`);
+    paragraph(state.lastCheckpointId ? `Último marco salvo: ${getSpaceRouteCheckpointLabel(state.lastCheckpointId)}.` : 'Nenhum checkpoint salvo nesta tentativa ainda.');
   } else if (page === 'route') {
     heading.textContent = 'MAPA DA TRAVESSIA'; pauseContent.append(heading);
     const current = SPACE_ROUTE_02.segments.find(segment => state.cameraY >= segment.start && state.cameraY < segment.end) || SPACE_ROUTE_02.segments.at(-1);
@@ -92,6 +95,14 @@ function renderSpacePausePage(page = activePausePage) {
       return `${unlocked ? '●' : '○'} ${weapon.label} · munição ${ammo}${active}`;
     }));
     paragraph('Armas secundárias podem ser desbloqueadas nos caches e segredos durante a rota.');
+  } else if (page === 'escorts') {
+    heading.textContent = 'ESCOLTAS ELEMENTAIS'; pauseContent.append(heading);
+    const units = state.escorts?.units || [];
+    units.forEach((unit, index) => {
+      const status = !unit ? 'Ainda não recuperada' : unit.destroyed || unit.integrity <= 0 ? 'Destruída' : `Ativa · integridade ${unit.integrity}/2`;
+      paragraph(`Unidade ${index + 1}: ${status}.`);
+    });
+    paragraph('Cada elemental capturado libera uma escolta orbital. Elas disparam automaticamente contra inimigos e absorvem dois impactos cada. Elementais excedentes convertem-se em energia vetorial.');
   } else if (page === 'controls') {
     heading.textContent = 'CONTROLES DA NAVE'; pauseContent.append(heading);
     const bindings = input.getContextBindings('ship-topdown');
@@ -113,7 +124,34 @@ function renderSpacePausePage(page = activePausePage) {
   }
 }
 
-function startMission(mode = 'campaign') {
+function refreshCheckpointButtons() {
+  let record = null;
+  try { record = readSpaceRouteCheckpoint(globalThis.localStorage); } catch {}
+  const available = !!record;
+  if (checkpointResumeButton) {
+    checkpointResumeButton.hidden = !available;
+    checkpointResumeButton.textContent = available ? `RETOMAR · ${getSpaceRouteCheckpointLabel(record.checkpointId).toUpperCase()}` : 'RETOMAR DO CHECKPOINT';
+  }
+  if (endResumeButton) {
+    endResumeButton.hidden = !available;
+    endResumeButton.textContent = available ? `RETOMAR · ${getSpaceRouteCheckpointLabel(record.checkpointId).toUpperCase()}` : 'RETOMAR CHECKPOINT';
+  }
+  return record;
+}
+
+function persistPendingSpaceCheckpoint() {
+  if (!state?.pendingCheckpoint || state.testMode) return false;
+  const marker = state.pendingCheckpoint;
+  const saved = writeSpaceRouteCheckpoint(globalThis.localStorage, state, marker);
+  state.pendingCheckpoint = null;
+  if (!saved) return false;
+  state.lastCheckpointId = marker.id;
+  state.cameraEvents.push({ type: 'checkpoint-saved', checkpointId: marker.id, at: state.elapsed });
+  refreshCheckpointButtons();
+  return true;
+}
+
+function startMission(mode = 'campaign', resumeCheckpoint = false) {
   const testMode = mode === 'test';
   currentRunMode = testMode ? 'test' : 'campaign';
   audio.unlock(); audioEventIndex = 0; lastAudioKills = 0;
@@ -124,6 +162,13 @@ function startMission(mode = 'campaign') {
   }
   const seed = testMode ? 8303 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
   state = createSpaceRoute02({ seed, profile, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
+  if (!testMode && resumeCheckpoint) {
+    const record = refreshCheckpointButtons();
+    if (!record || !applySpaceRouteCheckpoint(state, record)) resumeCheckpoint = false;
+    else state.lastCheckpointId = record.checkpointId;
+  } else if (!testMode && !resumeCheckpoint) {
+    try { clearSpaceRouteCheckpoint(globalThis.localStorage); } catch {}
+  }
   started = true; paused = false; endSaved = false; previous = 0;
   intro.hidden = true; pauseOverlay.hidden = true; endOverlay.hidden = true; controlsPanel.hidden = true;
   testTools.hidden = !testMode;
@@ -208,6 +253,7 @@ function persistLocalResult() {
   }
   endSaved = true;
   const result = getSpaceMissionResult(state);
+  if (result.status === 'victory') { try { clearSpaceRouteCheckpoint(globalThis.localStorage); } catch {} }
   let persistence = { campaignUpdated: false, rewardsApplied: false };
   try { persistence = applySpaceRoute02Result(globalThis.localStorage, result); }
   catch { /* mission remains playable even if browser storage is unavailable */ }
@@ -216,6 +262,7 @@ function persistLocalResult() {
   const localOnlyMessage = persistence.reason === 'no-campaign-save'
     ? 'Recorde local salvo; inicie ou carregue uma campanha para integrar recompensas permanentes.'
     : 'O registro local foi preservado; o save da campanha não foi sobrescrito para evitar perda de progresso.';
+  refreshCheckpointButtons();
   byId('end-copy').textContent = result.status === 'victory'
     ? `O Fragmento de Lari foi desfeito. Fragmentos de relé recuperados: ${result.relayFragments}. Segredos encontrados: ${result.secrets.length}. Pontuação: ${result.score}. A nave alcançou a aproximação de Sangue Frio. ${persistence.rewardsApplied ? 'Recompensas da primeira conclusão integradas à campanha.' : persistence.campaignUpdated ? 'Progresso da rota atualizado; recompensas permanentes já haviam sido recebidas.' : localOnlyMessage}`
     : `A nave não completou a travessia. Pontuação: ${result.score}. Fragmentos de relé recuperados: ${result.relayFragments}. A tentativa foi registrada sem conceder recompensas de conclusão.`;
@@ -265,6 +312,7 @@ function frame(now) {
   if (!paused && controlsPanel.hidden && state.status === 'running') updateSpaceRoute02(state, inputFrame(), dt);
   if (!paused && controlsPanel.hidden) playMissionAudio(fireCooldownBefore, wasFiring);
   let renderMs = 0;
+  persistPendingSpaceCheckpoint();
   if (state.status === 'running' || state.status === 'victory' || state.status === 'defeat') {
     const renderStart = performance.now();
     renderSpaceRoute02(ctx, state, { time: state.elapsed, reducedFlashes });
@@ -302,6 +350,8 @@ function renderControls() {
 }
 
 byId('start-button').addEventListener('click', () => startMission('campaign'));
+checkpointResumeButton?.addEventListener('click', () => startMission('campaign', true));
+endResumeButton?.addEventListener('click', () => startMission('campaign', true));
 byId('test-start-button').addEventListener('click', () => startMission('test'));
 testInfiniteButton?.addEventListener('click', toggleTestInfiniteHealth);
 byId('pause-button').addEventListener('click', () => setPause(!paused));
@@ -386,4 +436,5 @@ function bindSpaceTouchControls() {
 }
 bindSpaceTouchControls();
 
+refreshCheckpointButtons();
 requestAnimationFrame(frame);
