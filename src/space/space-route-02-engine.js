@@ -60,10 +60,11 @@ function createBoss(cameraY) {
   };
 }
 
-export function createSpaceRoute02({ seed = 1, profile = null, testMode = false, infiniteHealth = false } = {}) {
+export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'normal', testMode = false, infiniteHealth = false } = {}) {
+  const selectedDifficulty = ['easy','normal','hard'].includes(difficulty) ? difficulty : 'normal';
   const random = rng(seed);
-  const waves = createRouteWaves(seed);
-  const patrols = createRoutePatrols(seed);
+  const waves = createRouteWaves(seed, selectedDifficulty);
+  const patrols = createRoutePatrols(seed, selectedDifficulty);
   const validWeapons = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
   const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
   const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
@@ -73,7 +74,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
     defaultAmmo[id] = Number.isSafeInteger(value) ? clamp(value, 0, 999) : 0;
   }
   const state = {
-    id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, testMode: !!testMode,
+    id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, difficulty: selectedDifficulty, testMode: !!testMode,
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed,
     segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
@@ -138,24 +139,32 @@ function spawnRouteAsteroids(state) {
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
   for (let index = first; index <= last; index++) {
-    if (state.spawnedAsteroids.includes(index)) continue;
-    const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
-    if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
-    if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    const asteroid = createRouteAsteroid(state.seed, index, worldY);
-    if (index === 85) {
-      // Guaranteed secret core: one high-risk relic opens the optional mid-route conduit.
-      Object.assign(asteroid, {
-        radius: 46, w: 92, h: 92, massClass: 'colossal',
-        health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
-        lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
-      });
+    const candidates = [
+      { id: index, worldY: ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP },
+      { id: index + 1000, worldY: ASTEROID_BELT_START + 430 + index * ASTEROID_WORLD_STEP },
+    ];
+    for (const candidate of candidates) {
+      if (state.spawnedAsteroids.includes(candidate.id)) continue;
+      const { worldY } = candidate;
+      if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
+      if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) {
+        state.spawnedAsteroids.push(candidate.id);
+        continue;
+      }
+      const asteroid = createRouteAsteroid(state.seed, candidate.id, worldY);
+      if (candidate.id === 85) {
+        // Keep the original guaranteed secret at its tested deep-belt world coordinate.
+        Object.assign(asteroid, {
+          radius: 46, w: 92, h: 92, massClass: 'colossal',
+          health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
+          lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
+        });
+      }
+      state.asteroids.push(asteroid);
+      state.spawnedAsteroids.push(candidate.id);
     }
-    state.asteroids.push(asteroid);
-    state.spawnedAsteroids.push(index);
   }
 }
-
 const DEBRIS_BLOCK_START = 31000;
 const DEBRIS_BLOCK_END = 79000;
 const DEBRIS_BLOCK_STEP = 1900;

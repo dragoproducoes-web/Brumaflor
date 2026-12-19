@@ -15,6 +15,72 @@ export const spaceScreenToWorldY = (screenY, cameraY = 0) => screenY + cameraY;
 const spacePanorama = typeof Image !== 'undefined' ? new Image() : null;
 let panoramaReady = false;
 if (spacePanorama) { spacePanorama.src = './assets/space-route-02/earth-orbit-panorama.png'; spacePanorama.onload = () => { panoramaReady = true; }; }
+const environmentArtSheet = typeof Image !== 'undefined' ? new Image() : null;
+let environmentArtReady = false;
+if (environmentArtSheet) {
+  environmentArtSheet.src = './assets/space-route-02/production-art-atlas.png';
+  environmentArtSheet.onload = () => { environmentArtReady = true; };
+}
+
+const ENVIRONMENT_ART = Object.freeze({
+  'earth-orbit': { key: 'earth-orbit', frame: { x: 6, y: 40, width: 240, height: 308 } },
+  'cislunar-transit': { key: 'derelict-station', frame: { x: 493, y: 40, width: 231, height: 308 } },
+  'asteroid-belt': { key: 'asteroid-belt', frame: { x: 253, y: 40, width: 233, height: 308 } },
+  'asteroid-belt-deep': { key: 'asteroid-belt', frame: { x: 253, y: 40, width: 233, height: 308 } },
+  'forgotten-datacenter': { key: 'data-core', frame: { x: 728, y: 40, width: 229, height: 308 } },
+  'orbital-server-ruins': { key: 'data-core', frame: { x: 728, y: 40, width: 229, height: 308 } },
+  'wreck-graveyard': { key: 'derelict-station', frame: { x: 493, y: 40, width: 231, height: 308 } },
+  'satellite-graveyard': { key: 'derelict-station', frame: { x: 493, y: 40, width: 231, height: 308 } },
+  'vacuum-garden': { key: 'vacuum-garden', frame: { x: 961, y: 40, width: 234, height: 308 } },
+  'whale-migration': { key: 'vacuum-garden', frame: { x: 961, y: 40, width: 234, height: 308 } },
+  'lari-first-manifestation': { key: 'lari-manifestation', frame: { x: 1199, y: 40, width: 228, height: 308 } },
+  'nano-diamond-corridor': { key: 'lari-manifestation', frame: { x: 1199, y: 40, width: 228, height: 308 } },
+  'blood-cold-approach': { key: 'blood-cold', frame: { x: 1430, y: 40, width: 236, height: 308 } }
+});
+
+export function getSpaceRouteEnvironmentAsset(segmentId) {
+  const asset = ENVIRONMENT_ART[segmentId];
+  return asset ? {
+    key: asset.key,
+    src: './assets/space-route-02/production-art-atlas.png',
+    frame: { ...asset.frame }
+  } : null;
+}
+
+function drawEnvironmentArtwork(g, segmentId, segment, progress, time) {
+  const asset = ENVIRONMENT_ART[segmentId];
+  if (!asset || !environmentArtReady || !environmentArtSheet) return;
+  const frame = asset.frame;
+  const localProgress = clamp(
+    (progress - segment.start) / Math.max(1, segment.end - segment.start), 0, 1
+  );
+  const scale = Math.max(960 / frame.width, 540 / frame.height);
+  const imageWidth = frame.width * scale;
+  const imageHeight = frame.height * scale;
+  const motion = 1.015 + 0.018 * Math.sin(time * 0.00016 + segment.start * 0.0001);
+  const width = imageWidth * motion;
+  const height = imageHeight * motion;
+  const travel = Math.max(0, height - 540) * 0.72;
+  const x = (960 - width) / 2 + Math.sin(time * 0.00011 + segment.start * 0.001) * 7;
+  const y = (540 - height) / 2 - (localProgress - 0.5) * travel;
+
+  g.save();
+  g.globalAlpha *= 0.96;
+  g.drawImage(
+    environmentArtSheet,
+    frame.x, frame.y, frame.width, frame.height,
+    x, y, width, height
+  );
+  const depthShade = g.createLinearGradient(0, 0, 0, 540);
+  depthShade.addColorStop(0, '#02061170');
+  depthShade.addColorStop(0.48, '#02061112');
+  depthShade.addColorStop(1, '#01040d85');
+  g.globalAlpha *= 0.72;
+  g.fillStyle = depthShade;
+  g.fillRect(0, 0, 960, 540);
+  g.restore();
+}
+
 const shipSpriteSheet = typeof Image !== 'undefined' ? new Image() : null;
 let shipSpritesReady = false;
 if (shipSpriteSheet) { shipSpriteSheet.src = './assets/space-route-02/ship-spritesheet-v2.png'; shipSpriteSheet.onload = () => { shipSpritesReady = true; }; }
@@ -351,6 +417,7 @@ function drawSegmentEnvironment(g, segment, progress, time, bossActive) {
   const alpha = getSpaceRouteSegmentBlend(segment, progress);
   if (alpha <= .002) return;
   g.save(); g.globalAlpha *= alpha;
+  drawEnvironmentArtwork(g, segment.id, segment, progress, time);
   switch (segment.id) {
     case 'earth-orbit': {
       const orbitalReveal = clamp((progress - 620) / 1120, 0, 1);
@@ -392,23 +459,25 @@ function drawBackdrop(g, state, time) {
   const progress = state.cameraY; const segment = getRouteSegmentAt(progress);
   const base = g.createLinearGradient(0, 0, 0, 540); base.addColorStop(0, '#02040a'); base.addColorStop(.55, '#07101c'); base.addColorStop(1, '#010207');
   g.fillStyle = base; g.fillRect(0, 0, 960, 540);
-  if (panoramaReady && spacePanorama) {
+  // The Earth panorama belongs to the opening orbit only; the art-board plates take over the route.
+  const earthBackdropAlpha = 1 - smooth01((progress - 6200) / 7800);
+  if (panoramaReady && spacePanorama && earthBackdropAlpha > 0.002) {
     g.save();
-    const zoom = getSpaceRoutePanoramaZoom(state);
-    // The planet in the photographic panorama is the zoom anchor. One image, one camera curve:
-    // the Earth begins cropped beyond every edge and recedes continuously without stitched plates.
+    const zoom = getSpaceRoutePanoramaZoom({ ...state, routeLength: 14000 });
     const focusX = spacePanorama.naturalWidth * 0.365;
     const focusY = spacePanorama.naturalHeight * 0.445;
     const drawX = 480 - focusX * zoom;
     const drawY = 270 - focusY * zoom;
-    const routeProgress = clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1);
+    const routeProgress = clamp((state.cameraY || 0) / 14000, 0, 1);
     const planetTransition = getSpaceRoutePlanetTransition(routeProgress);
-    g.globalAlpha = planetTransition.earth.opacity;
+    g.globalAlpha = earthBackdropAlpha * planetTransition.earth.opacity;
     const imagePanY = planetTransition.earth.y - 540 * .43;
     g.drawImage(spacePanorama, drawX, drawY + imagePanY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
     g.restore();
   }
-  if (!panoramaReady) drawEarthFallback(g, getSpaceRoutePlanetTransition(clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1)));
+  if (!panoramaReady && earthBackdropAlpha > 0.002) {
+    drawEarthFallback(g, getSpaceRoutePlanetTransition(clamp((state.cameraY || 0) / 14000, 0, 1)));
+  }
   drawStars(g, state, time);
   drawTransitDepthLayers(g, state, time);
   const bossActive = !!state.boss && !state.boss.defeated;
@@ -976,12 +1045,6 @@ export function mapSpacePointerToPlayfield(rect, clientX, clientY) {
 }
 
 export function getSpaceRouteCameraZoom(state, time = state?.elapsed || 0) {
-  if (!state) return 1;
-  if (state.boss && !state.boss.defeated) return 0.94 + Math.sin(time * 1.4) * 0.012;
-  if (state.segment?.id === 'lari-first-manifestation') return 0.98 + Math.sin(time * 0.5) * 0.015;
-  const age = Math.max(0, time - (state.segmentEnteredAt || 0));
-  if (state.segment?.id === 'earth-orbit' && age < 2.8) return 1.045 - age / 2.8 * 0.045;
-  if (state.segment?.id === 'blood-cold-approach' && age < 3.2) return 1.06 - age / 3.2 * 0.06;
-  if (state.segment?.id === 'forgotten-datacenter' && age < 2.1) return 1.025 - age / 2.1 * 0.025;
-  return 1;
+  // Fixed 1:1 world scale: no cinematic zoom pulses that can disorient or crop the playfield.
+  return state ? 1 : 1;
 }

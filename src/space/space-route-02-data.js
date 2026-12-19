@@ -105,9 +105,12 @@ const WAVE_BLUEPRINTS = [
   ['lari-harbinger'],
 ];
 
-export function createRouteWaves(seed = 1) {
+export function createRouteWaves(seed = 1, difficulty = 'normal') {
   const random = seededRandom(seed);
-  return WAVE_BLUEPRINTS.map((blueprint, index) => {
+  const extraCount = difficulty === 'hard' ? 3 : difficulty === 'easy' ? 0 : 1;
+  const fillerTypes = ['black-dart', 'formation-wing', 'server-drone', 'nano-bird', 'cyber-vine'];
+  return WAVE_BLUEPRINTS.map((baseBlueprint, index) => {
+    const blueprint = index === WAVE_BLUEPRINTS.length - 1 ? baseBlueprint : [...baseBlueprint, ...Array.from({ length: extraCount }, (_, slot) => fillerTypes[(index * 2 + slot + (difficulty === 'hard' ? 1 : 0)) % fillerTypes.length])];
     const worldY = index === WAVE_BLUEPRINTS.length - 1
       ? 84420 + Math.floor(random() * 420)
       : index === WAVE_BLUEPRINTS.length - 2
@@ -142,9 +145,12 @@ const PATROL_BLUEPRINTS = [
   ['nano-serpent', 'nano-bird'],
 ];
 
-export function createRoutePatrols(seed = 1) {
+export function createRoutePatrols(seed = 1, difficulty = 'normal') {
   const random = seededRandom((Number(seed) ^ 0x5a17c9e3) >>> 0);
-  return PATROL_BLUEPRINTS.map((blueprint, index) => {
+  const extraCount = difficulty === 'hard' ? 2 : difficulty === 'easy' ? 0 : 1;
+  const fillerTypes = ['black-dart', 'formation-wing', 'server-drone', 'nano-bird'];
+  return PATROL_BLUEPRINTS.map((baseBlueprint, index) => {
+    const blueprint = [...baseBlueprint, ...Array.from({ length: extraCount }, (_, slot) => fillerTypes[(index + slot) % fillerTypes.length])];
     const worldY = 9200 + index * 7600 + Math.floor(random() * 420);
     const side = index % 2 ? 1 : -1;
     const enemies = blueprint.map((type, slot) => ({
