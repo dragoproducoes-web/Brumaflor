@@ -39,6 +39,15 @@ function fitCanvas() {
 }
 window.addEventListener('resize', fitCanvas); fitCanvas();
 
+// iOS Safari can still deliver gesture events despite viewport user-scalable=no.
+// Block only multi-touch page gestures; the game's single-pointer controls remain active.
+const preventPageZoom = event => { if (event.cancelable) event.preventDefault(); };
+document.addEventListener('gesturestart', preventPageZoom, { passive: false });
+document.addEventListener('gesturechange', preventPageZoom, { passive: false });
+document.addEventListener('gestureend', preventPageZoom, { passive: false });
+document.addEventListener('touchmove', event => { if (event.touches?.length > 1) preventPageZoom(event); }, { passive: false });
+window.visualViewport?.addEventListener('resize', fitCanvas);
+
 function drawIntroBackdrop() {
   const gradient = ctx.createLinearGradient(0, 0, 0, 540);
   gradient.addColorStop(0, '#030a18'); gradient.addColorStop(.58, '#0b1b2c'); gradient.addColorStop(1, '#02050c');
