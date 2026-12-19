@@ -48,9 +48,10 @@ export function activateSpaceRouteShortcut(state) {
   uniquePush(state.spawnedWaves, skippedWaveIds);
   uniquePush(state.spawnedPatrols, skippedPatrolIds);
 
-  state.enemies = (state.enemies || []).filter(enemy => !skippedIds.has(enemy.waveId));
-  state.enemyProjectiles = (state.enemyProjectiles || []).filter(projectile => !skippedIds.has(projectile.waveId));
-  const insideSkippedRange = entity => Number.isFinite(entity?.y) && entity.y > fromY - 220 && entity.y <= toY + 220;
+  state.enemies = (state.enemies || []).filter(enemy => !skippedIds.has(enemy.waveId) && (!Number.isFinite(enemy.y) || enemy.y >= toY - 220));
+  // Hostile shots do not all carry their originating wave ID; clear them all on warp.
+  state.enemyProjectiles = [];
+  const insideSkippedRange = entity => Number.isFinite(entity?.y) && entity.y < toY - 220;
   state.pickups = (state.pickups || []).filter(drop => !insideSkippedRange(drop));
   state.asteroids = (state.asteroids || []).filter(asteroid => !insideSkippedRange(asteroid));
   state.debrisBlocks = (state.debrisBlocks || []).filter(block => !insideSkippedRange(block));
