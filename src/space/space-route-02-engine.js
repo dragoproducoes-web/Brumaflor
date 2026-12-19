@@ -132,12 +132,12 @@ export function spawnSpaceRouteDrop(state, enemy) { if (!state || !enemy) return
 const ASTEROID_BELT_WINDOWS = [[14000, 28000], [33000, 38500], [48500, 55500], [62000, 68500], [70500, 79000], [84500, 93000]];
 const ASTEROID_BELT_START = ASTEROID_BELT_WINDOWS[0][0];
 const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
-const ASTEROID_WORLD_STEP = 420;
+const ASTEROID_WORLD_STEP = 300;
 
 function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
-  const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
+  const last = Math.min(270, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
   for (let index = first; index <= last; index++) {
     if (state.spawnedAsteroids.includes(index)) continue;
     const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
