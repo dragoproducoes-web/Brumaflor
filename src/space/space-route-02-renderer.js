@@ -1,5 +1,6 @@
 import { SPACE_ROUTE_02, getRouteSegmentAt } from './space-route-02-data.js';
 import { getSpaceEscortStatus } from './space-route-02-escorts.js';
+import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './space-route-02-environment.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -254,7 +255,94 @@ function drawBloodCold(g, progress, time) {
   if (progress >= 94000) { g.fillStyle = '#c5d8e4'; g.font = '600 10px system-ui'; g.fillText('SANGUE FRIO', x - 100, y + radius + 24); }
 }
 function smooth01(value) { const t = clamp(value, 0, 1); return t * t * (3 - 2 * t); }
-export function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
+export function drawEarthFallback(g, transition) {
+  const earth = transition.earth;
+  if (earth.opacity <= .002) return;
+  const x = earth.x, y = earth.y, radius = earth.radius;
+  g.save(); g.globalAlpha *= earth.opacity;
+  glow(g, x, y, radius * 1.28, '#3c9bd7', .28);
+  const globe = g.createRadialGradient(x - radius * .38, y - radius * .42, radius * .04, x, y, radius);
+  globe.addColorStop(0, '#8ed6ed'); globe.addColorStop(.3, '#2879b6'); globe.addColorStop(.76, '#0b315e'); globe.addColorStop(1, '#041224');
+  g.fillStyle = globe; g.beginPath(); g.arc(x, y, radius, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, radius, 0, TAU); g.clip();
+  for (let i = 0; i < 9; i++) {
+    const cx = x + Math.sin(i * 2.13) * radius * .64;
+    const cy = y + (i - 4) * radius * .19;
+    const w = radius * (.14 + (i % 3) * .06);
+    const h = radius * (.09 + (i % 2) * .04);
+    g.fillStyle = i % 2 ? '#4d9864' : '#65a878';
+    g.beginPath(); g.ellipse(cx, cy, w, h, (i - 4) * .13, 0, TAU); g.fill();
+  }
+  g.strokeStyle = '#e9f7ff66'; g.lineWidth = radius * .045;
+  for (let i = 0; i < 7; i++) {
+    const cy = y - radius * .7 + i * radius * .22;
+    g.beginPath(); g.ellipse(x + Math.sin(i * 1.8) * radius * .22, cy, radius * .88, radius * .08, -.12, .1, Math.PI * 1.9); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = '#9fdcff88'; g.lineWidth = Math.max(2, radius * .018);
+  g.beginPath(); g.arc(x, y, radius * .985, -.4, 2.9); g.stroke();
+  g.restore();
+}
+
+function drawTitanTransit(g, state, time) {
+  const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
+  const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
+  const transition = getSpaceRoutePlanetTransition(progress);
+  const titan = transition.titan;
+  if (titan.opacity <= .002) return;
+  const x = titan.x, y = titan.y, radius = titan.radius * titan.scale;
+  g.save(); g.globalAlpha *= titan.opacity;
+  // Titan's upper blue haze and amber hydrocarbon atmosphere are deliberately distinct.
+  glow(g, x, y, radius * 1.65, '#d17b42', .18);
+  glow(g, x - radius * .18, y - radius * .84, radius * .9, '#85b9df', .2);
+  const globe = g.createRadialGradient(x - radius * .38, y - radius * .42, radius * .04, x, y, radius);
+  globe.addColorStop(0, '#f1c68d'); globe.addColorStop(.32, '#c88550'); globe.addColorStop(.7, '#995539'); globe.addColorStop(1, '#30213a');
+  g.fillStyle = globe; g.beginPath(); g.arc(x, y, radius, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, radius, 0, TAU); g.clip();
+  for (let band = 0; band < 10; band++) {
+    const bandY = y - radius * .82 + band * radius * .18;
+    g.strokeStyle = band % 2 ? '#efb47745' : '#6b3d4566';
+    g.lineWidth = radius * (.025 + (band % 3) * .012);
+    g.beginPath(); g.ellipse(x + Math.sin(band * .8 + time * .01) * radius * .16, bandY, radius * .94, radius * .13, -.1, .1, Math.PI * 1.95); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = '#a8d6f288'; g.lineWidth = Math.max(2, radius * .045);
+  g.beginPath(); g.arc(x, y, radius * 1.015, Math.PI * 1.08, Math.PI * 1.95); g.stroke();
+  g.strokeStyle = '#f3c38a88'; g.lineWidth = Math.max(1, radius * .014);
+  g.beginPath(); g.arc(x, y, radius * 1.04, -.7, .9); g.stroke();
+  g.restore();
+}
+
+function drawTransitDepthLayers(g, state, time) {
+  const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
+  const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
+  const offsets = getSpaceRouteParallaxOffsets(progress);
+  g.save();
+  // Distant nebula barely drifts; orbital dust and nearby debris move faster.
+  for (let i = 0; i < 5; i++) {
+    const x = 110 + i * 188 + Math.sin(time * .03 + i) * 12;
+    const y = ((i * 137 + offsets.distant) % 680) - 70;
+    glow(g, x, y, 90 + (i % 2) * 45, i % 2 ? '#426d9c' : '#315b74', .055);
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = hash(i * 29 + 4) * 960;
+    const y = ((hash(i * 17 + 9) * 620 + offsets.mid) % 620) - 30;
+    g.globalAlpha = .11 + hash(i * 47) * .13; g.fillStyle = i % 3 ? '#8cc7d7' : '#e4c28d';
+    g.beginPath(); g.arc(x, y, .7 + hash(i * 31) * 1.5, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = side < 0 ? 14 + hash(i * 13) * 52 : 894 + hash(i * 13) * 52;
+    const y = ((i * 97 + offsets.foreground) % 720) - 90;
+    const size = 5 + hash(i * 37) * 12;
+    g.save(); g.translate(x, y); g.rotate(hash(i * 19) * TAU + time * .008);
+    polygon(g, [[-size,-size*.35],[-size*.42,-size],[size*.45,-size*.7],[size,.18],[size*.3,size],[-size*.8,size*.6]], '#111925aa', '#77909a44', .8);
+    g.restore();
+  }
+  g.restore();
+}
+
+function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
   const fadeIn = segment.start <= 0 ? 1 : smooth01((progress - (segment.start - width)) / width);
   const fadeOut = segment.end >= SPACE_ROUTE_02.length ? 1 : 1 - smooth01((progress - (segment.end - width)) / width);
   return clamp(fadeIn * fadeOut, 0, 1);
@@ -281,7 +369,7 @@ function drawSegmentEnvironment(g, segment, progress, time, bossActive) {
     case 'lari-first-manifestation':
     case 'nano-diamond-corridor': break;
     case 'blood-cold-approach':
-      drawBloodCold(g, progress, time); break;
+      break;
   }
   g.restore();
 }
@@ -313,14 +401,20 @@ function drawBackdrop(g, state, time) {
     const focusY = spacePanorama.naturalHeight * 0.445;
     const drawX = 480 - focusX * zoom;
     const drawY = 270 - focusY * zoom;
-    g.globalAlpha = 1;
-    g.drawImage(spacePanorama, drawX, drawY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
+    const routeProgress = clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1);
+    const planetTransition = getSpaceRoutePlanetTransition(routeProgress);
+    g.globalAlpha = planetTransition.earth.opacity;
+    const imagePanY = planetTransition.earth.y - 540 * .43;
+    g.drawImage(spacePanorama, drawX, drawY + imagePanY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
     g.restore();
   }
+  if (!panoramaReady) drawEarthFallback(g, getSpaceRoutePlanetTransition(clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1)));
   drawStars(g, state, time);
+  drawTransitDepthLayers(g, state, time);
   const bossActive = !!state.boss && !state.boss.defeated;
   // Neighboring biomes overlap in world distance: no hard segment cut or pop-in.
   for (const layer of SPACE_ROUTE_02.segments) drawSegmentEnvironment(g, layer, progress, time, bossActive);
+  drawTitanTransit(g, state, time);
   if (progress >= 69000 && progress < 85000) {
     const first = SPACE_ROUTE_02.segments.find(layer => layer.id === 'lari-first-manifestation');
     const second = SPACE_ROUTE_02.segments.find(layer => layer.id === 'nano-diamond-corridor');
