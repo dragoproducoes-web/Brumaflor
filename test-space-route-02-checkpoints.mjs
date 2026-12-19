@@ -38,6 +38,7 @@ const state = {
     weaponLevels: { 'vector-cannon': 1, 'wide-array': 0, 'phase-lance': 2, 'guided-missile': 0, 'relay-chain': 0 },
     vectorEnergy: 65, vectorMax: 100,
   },
+  routeShortcut: { unlocked: true, used: false, sourceId: 'route02-asteroid-85' },
   escorts: {
     version: 1, collectedSourceIds: ['elemental-a','elemental-b'], overflowCount: 0, elapsed: 7,
     units: [
@@ -61,6 +62,7 @@ assert.equal(writeSpaceRouteCheckpoint(storage, state, { id: 'checkpoint-wreck-g
 const loaded = readSpaceRouteCheckpoint(storage);
 assert.equal(loaded.checkpointId, record.checkpointId);
 assert.deepEqual(loaded.spawnedPatrols, ['route02-patrol-1']);
+assert.deepEqual(loaded.routeShortcut, { unlocked:true, used:false, sourceId:'route02-asteroid-85' });
 assert.deepEqual(loaded.player.unlockedWeapons, ['vector-cannon','phase-lance']);
 assert.equal(loaded.escorts.units[0].integrity, 1);
 assert.equal(loaded.pickups[0].id, 'pending-life');
@@ -78,6 +80,7 @@ const target = {
   weaponCachesSpawned:[],elementalsSpawned:[],checkpointProgress:[],
   debrisBlocksDestroyedByCluster:{},collected:{cores:0,lives:0,armor:0,bombs:0,weapons:[]},
   escorts:{ units:[null,null], collectedSourceIds:[], overflowCount:0, elapsed:0 },
+  routeShortcut: { unlocked:false, used:false, sourceId:null },
   boss:{id:'should-clear'},bossEncounterState:'BOSS_ACTIVE',bossIntroStarted:true,preBossGateActive:true,preBossGateWaveId:'gate',
   segment:null,lastSegmentId:'earth-orbit',segmentEnteredAt:0,cameraEvents:[],
 };
@@ -89,6 +92,7 @@ assert.equal(target.player.health, 3);
 assert.equal(target.player.weapon, 'phase-lance');
 assert.equal(target.player.ammo['phase-lance'], 24);
 assert.deepEqual(target.escorts.units.map(unit=>unit.integrity), [1,2]);
+assert.deepEqual(target.routeShortcut, { unlocked:true, used:false, sourceId:'route02-asteroid-85' });
 assert.deepEqual(target.secrets.filter(secret=>secret.completed).map(secret=>secret.id), ['relay-cache-asteroids']);
 assert.equal(target.pickups[0].id, 'pending-life');
 assert.equal(target.asteroids[0].id, 'live-secret-rock', 'live special asteroids must survive checkpoint restore');
