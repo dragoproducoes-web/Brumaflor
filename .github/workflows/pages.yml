@@ -31,7 +31,7 @@ jobs:
       - name: Checkout active experimental preview
         uses: actions/checkout@v4
         with:
-          ref: feat/space-route-02-tuning
+          ref: ${{ github.ref_name }}
           path: preview-source
 
       - name: Assemble Pages site
