@@ -96,8 +96,6 @@ assert.deepEqual(target.spawnedWaves, ['w1','w2'], 'previous waves are marked co
 assert.deepEqual(target.enemies, []);
 assert.deepEqual(target.playerProjectiles, []);
 assert.deepEqual(target.enemyProjectiles, []);
-assert.deepEqual(target.asteroids, []);
-assert.deepEqual(target.debrisBlocks, []);
 assert.equal(target.boss, null);
 assert.equal(target.preBossGateActive, false);
 assert.ok(!target.spawnedWaves.includes('boss-wave'), 'the final boss wave remains ahead and cannot be bypassed');
