@@ -37,6 +37,7 @@ export const SPACE_ROUTE_02 = freeze({
     { id: 'relay-cache-garden', segment: 'vacuum-garden', trigger: 'protect-cyborg-whale', target: 'cyborg-whale', reward: { kind: 'relay-fragment', amount: 1 }, hint: 'A baleia não ataca. Elimine os parasitas que a perseguem sem atingir o animal.' },
     { id: 'vector-cache-singularity', segment: 'lari-first-manifestation', trigger: 'destroy-flock-anchor', target: 'flock-anchor', reward: { kind: 'vector-cell', amount: 45 }, hint: 'A formação se recompõe a partir de um losango maior. Encontre o ponto de ancoragem.' },
     { id: 'survival-cache-ruins', segment: 'orbital-server-ruins', trigger: 'destroy-three-debris-blocks', target: 'sealed-supply-cluster', reward: { kind: 'life', amount: 1 }, hint: 'Três caixas de suprimento estão presas no mesmo módulo. Destrua as três para abrir o compartimento secreto.' },
+    { id: 'survival-cache-ancient-asteroid', segment: 'asteroid-belt-deep', trigger: 'destroy-hidden-asteroid', target: 'colossal-asteroid', reward: { kind: 'life', amount: 1 }, bonusReward: { kind: 'weapon', weapon: 'phase-lance', amount: 56 }, hint: 'Uma rocha colossal guarda um núcleo antigo. Procure os veios azul-violeta e destrua o núcleo antes que saia da rota.' },
   ],
 });
 
