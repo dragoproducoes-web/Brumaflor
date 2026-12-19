@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createSpaceRoute02, updateSpaceRoute02 } from './src/space/space-route-02-engine.js';
 import {
   createSpaceRouteShortcutState,
   unlockSpaceRouteShortcut,
@@ -57,4 +58,23 @@ const locked = { ...state, routeShortcut:createSpaceRouteShortcutState(), camera
 assert.equal(activateSpaceRouteShortcut(locked),null,'the route cannot skip without unlocking the hidden mechanism');
 const bossGate = { ...state, routeShortcut:{unlocked:true,used:false,sourceId:'secret-rock'}, cameraY:83920, preBossGateActive:true };
 assert.equal(activateSpaceRouteShortcut(bossGate),null,'shortcut can never bypass the Lari gate');
+const engineState = createSpaceRoute02({ seed: 8501 });
+engineState.waves = [];
+engineState.cameraY = 49320;
+updateSpaceRoute02(engineState, {}, 1 / 60);
+const guaranteedSecret = engineState.asteroids.find(asteroid => asteroid.id === 'route02-asteroid-85');
+assert.ok(guaranteedSecret?.secret && guaranteedSecret.massClass === 'colossal', 'the mid-route special asteroid must be guaranteed in the deep belt');
+guaranteedSecret.x = 480;
+guaranteedSecret.y = engineState.cameraY + 180;
+guaranteedSecret.vx = 0;
+guaranteedSecret.vy = 0;
+engineState.playerProjectiles.push({
+  x: 460, y: guaranteedSecret.y - 20, w: 40, h: 40, vx: 0, vy: 0,
+  damage: 200, life: 1, pierce: false,
+});
+updateSpaceRoute02(engineState, {}, 1 / 60);
+assert.equal(engineState.routeShortcut.unlocked, true, 'destroying the secret asteroid unlocks the relay conduit');
+assert.ok(engineState.cameraEvents.some(event => event.type === 'shortcut-unlocked'));
+assert.ok(engineState.pickups.some(drop => drop.kind === 'space-elemental'), 'the guaranteed secret asteroid drops the second escort elemental');
+
 console.log('PASS: secret asteroid opens a one-time mid-route shortcut, marks skipped content and preserves the Lari gate');
