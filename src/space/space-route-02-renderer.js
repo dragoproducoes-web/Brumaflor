@@ -976,12 +976,6 @@ export function mapSpacePointerToPlayfield(rect, clientX, clientY) {
 }
 
 export function getSpaceRouteCameraZoom(state, time = state?.elapsed || 0) {
-  if (!state) return 1;
-  if (state.boss && !state.boss.defeated) return 0.94 + Math.sin(time * 1.4) * 0.012;
-  if (state.segment?.id === 'lari-first-manifestation') return 0.98 + Math.sin(time * 0.5) * 0.015;
-  const age = Math.max(0, time - (state.segmentEnteredAt || 0));
-  if (state.segment?.id === 'earth-orbit' && age < 2.8) return 1.045 - age / 2.8 * 0.045;
-  if (state.segment?.id === 'blood-cold-approach' && age < 3.2) return 1.06 - age / 3.2 * 0.06;
-  if (state.segment?.id === 'forgotten-datacenter' && age < 2.1) return 1.025 - age / 2.1 * 0.025;
-  return 1;
+  // Fixed 1:1 world scale: no cinematic zoom pulses that can disorient or crop the playfield.
+  return state ? 1 : 1;
 }
