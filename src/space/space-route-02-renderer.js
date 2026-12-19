@@ -493,24 +493,6 @@ function drawBoss(g, boss, cameraY, time) {
   g.restore();
 }
 
-function drawSpaceEscorts(g, state, time, reducedFlashes = false) {
-  const units = state.escorts?.units || [];
-  for (const unit of units) {
-    if (!unit || unit.destroyed || unit.integrity <= 0) continue;
-    const x = unit.x + 10;
-    const y = spaceWorldToScreenY(unit.y + 10, state.cameraY);
-    const pulse = .8 + Math.sin(time * 5 + unit.phase) * .12;
-    g.save(); g.translate(x, y); g.rotate(time * (unit.id === 'escort-1' ? .7 : -.7));
-    g.globalAlpha = reducedFlashes ? .84 : 1;
-    glow(g, 0, 0, 22, '#7cecf4', reducedFlashes ? .18 : .34);
-    g.strokeStyle = '#bdfaff'; g.lineWidth = 1.4;
-    g.beginPath(); g.ellipse(0, 0, 13 * pulse, 8 * pulse, 0, 0, TAU); g.stroke();
-    hex(g, 0, 0, 7.5, '#54b9d1', '#e5ffff', time * .55);
-    g.fillStyle = '#f1ffff'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
-    g.restore();
-  }
-}
-
 function drawShip(g, player, time, state, reducedFlashes = false) {
   const x = Number.isFinite(player?.x) ? player.x : 480;
   const y = Number.isFinite(player?.screenY) ? player.screenY : 410;
@@ -555,6 +537,24 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     g.fillStyle='#70f5e3';g.fillRect(-7,22,5,9+Math.sin(time*26)*3);g.fillRect(2,22,5,9+Math.sin(time*26+1)*3);
   }
   g.restore();
+}
+
+function drawSpaceEscorts(g, state, time, reducedFlashes = false) {
+  const units = state.escorts?.units || [];
+  for (const unit of units) {
+    if (!unit || unit.destroyed || unit.integrity <= 0) continue;
+    const x = unit.x + 10;
+    const y = spaceWorldToScreenY(unit.y + 10, state.cameraY);
+    const pulse = .8 + Math.sin(time * 5 + unit.phase) * .12;
+    g.save(); g.translate(x, y); g.rotate(time * (unit.id === 'escort-1' ? .7 : -.7));
+    g.globalAlpha = reducedFlashes ? .84 : 1;
+    glow(g, 0, 0, 22, '#7cecf4', reducedFlashes ? .18 : .34);
+    g.strokeStyle = '#bdfaff'; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(0, 0, 13 * pulse, 8 * pulse, 0, 0, TAU); g.stroke();
+    hex(g, 0, 0, 7.5, '#54b9d1', '#e5ffff', time * .55);
+    g.fillStyle = '#f1ffff'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
+    g.restore();
+  }
 }
 
 function drawProjectiles(g,state) {
