@@ -42,11 +42,15 @@ const { getSpaceRouteEnvironmentAsset } = await import('./src/space/space-route-
 const mappedAssets = new Set();
 for (const segment of SPACE_ROUTE_02.segments) {
   const asset = getSpaceRouteEnvironmentAsset(segment.id);
-  assert.ok(asset, `segment ${segment.id} must have a dedicated environment artwork mapping`);
-  assert.ok(fs.existsSync(new URL(asset, routePage)), `missing environment artwork: ${asset}`);
-  mappedAssets.add(asset);
+  assert.ok(asset?.key && asset?.frame && asset?.src,
+    `segment ${segment.id} must have a dedicated environment artwork mapping`);
+  assert.ok(fs.existsSync(new URL(asset.src, routePage)), `missing environment artwork: ${asset.src}`);
+  assert.ok(asset.frame.width > 0 && asset.frame.height > 0, 'artwork crop bounds must be positive');
+  mappedAssets.add(asset.key);
 }
 assert.ok(mappedAssets.size >= 7, 'all major environment plates from the reference board must be integrated');
+assert.ok(fs.existsSync(new URL('./assets/space-route-02/production-art-atlas.png', routePage)),
+  'the original Brumaflor production-art board must be used by the live route');
 assert.match(fs.readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8'),
   /drawEnvironmentArtwork\(g,\s*segment\.id/,
   'segment artwork must be rendered in the active environment transition');
