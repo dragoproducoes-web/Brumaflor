@@ -20,7 +20,7 @@ assert.match(html, /prefers-reduced-motion:s*reduce/, 'decorative menu movement 
 assert.match(html, /:focus-visible/, 'menus provide a visible keyboard focus');
 assert.match(html, /min-height:s*44px/, 'touch controls meet a 44px minimum target');
 assert.match(js, /data-space-page/, 'existing pause section navigation remains wired');
-assert.match(js, /checkpointResumeButton\\?\\.addEventListener/, 'checkpoint resume action remains wired');
-assert.match(js, /pauseNavigation\\?\\.addEventListener/, 'pause menu selection remains wired');
+assert.match(js, /checkpointResumeButton\?\.addEventListener/, 'checkpoint resume action remains wired');
+assert.match(js, /pauseNavigation\?\.addEventListener/, 'pause menu selection remains wired');
 
 console.log('PASS: space route menus preserve commands, expose original pilot identity, accessibility and responsive touch targets');
