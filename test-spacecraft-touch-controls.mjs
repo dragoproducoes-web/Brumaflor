@@ -12,7 +12,7 @@ let frame = readSpaceTouchFrame(state);
 assert.ok(Math.abs(frame.moveX - 0.4318181818) < 0.001, 'left thumb must provide proportional analog steering');
 assert.equal(frame.moveY, 0);
 endLeftTouch(state, 1, 124, 100, 50);
-assert.equal(readSpaceTouchFrame(state).moveX, 0, 'left analog axis must reset on release');
+assert.equal(readSpaceTouchFrame(state).moveX, null, 'left analog axis must be inactive on release');
 
 const directions = [
   { direction: 'left', x: -50, y: 0 },
