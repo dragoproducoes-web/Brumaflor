@@ -1,4 +1,4 @@
-import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, getRouteSegmentAt } from './space-route-02-data.js';
+import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
 import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
@@ -62,6 +62,7 @@ function createBoss(cameraY) {
 export function createSpaceRoute02({ seed = 1, profile = null, testMode = false, infiniteHealth = false } = {}) {
   const random = rng(seed);
   const waves = createRouteWaves(seed);
+  const patrols = createRoutePatrols(seed);
   const validWeapons = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
   const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
   const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
@@ -73,7 +74,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
   const state = {
     id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, testMode: !!testMode,
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed,
-    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
+    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
@@ -241,7 +242,8 @@ function updateSpaceRouteCheckpointState(state) {
     if (state.cameraY < marker.worldY || state.checkpointProgress.includes(marker.id)) continue;
     const precedingWaves = state.waves.filter(wave => wave.worldY < marker.worldY);
     const precedingWavesSpawned = precedingWaves.every(wave => state.spawnedWaves.includes(wave.id));
-    if (!precedingWavesSpawned) continue;
+    const precedingPatrolsSpawned = (state.patrols || []).filter(patrol => patrol.worldY < marker.worldY).every(patrol => state.spawnedPatrols.includes(patrol.id));
+    if (!precedingWavesSpawned || !precedingPatrolsSpawned) continue;
     const enemiesRemain = state.enemies.some(enemy => enemy && enemy.health > 0);
     const bossActive = !!state.boss && !state.boss.defeated;
     if (enemiesRemain || bossActive || state.preBossGateActive) continue;
@@ -1027,6 +1029,19 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
         const enemy = createEnemy(spec, wave, index, state.cameraY);
         if (enemy) state.enemies.push(enemy);
       }
+    }
+  }
+  if (!state.preBossGateActive) {
+    for (const patrol of state.patrols || []) {
+      if (state.spawnedPatrols.includes(patrol.id) || state.cameraY < patrol.worldY) continue;
+      // Leave a hard cap while filling quiet gaps between the larger authored waves.
+      if (state.enemies.length > 16) continue;
+      state.spawnedPatrols.push(patrol.id);
+      for (const [index, spec] of patrol.enemies.entries()) {
+        const enemy = createEnemy(spec, patrol, index, state.cameraY);
+        if (enemy) state.enemies.push(enemy);
+      }
+      state.cameraEvents.push({ type: 'patrol-enter', patrolId: patrol.id, at: state.elapsed });
     }
   }
   updateAsteroids(state, elapsed);
