@@ -132,31 +132,39 @@ export function spawnSpaceRouteDrop(state, enemy) { if (!state || !enemy) return
 const ASTEROID_BELT_WINDOWS = [[14000, 28000], [33000, 38500], [48500, 55500], [62000, 68500], [70500, 79000], [84500, 93000]];
 const ASTEROID_BELT_START = ASTEROID_BELT_WINDOWS[0][0];
 const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
-const ASTEROID_WORLD_STEP = 300;
+const ASTEROID_WORLD_STEP = 420;
 
 function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
-  const last = Math.min(270, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
+  const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
   for (let index = first; index <= last; index++) {
-    if (state.spawnedAsteroids.includes(index)) continue;
-    const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
-    if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
-    if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    const asteroid = createRouteAsteroid(state.seed, index, worldY);
-    if (index === 85) {
-      // Guaranteed secret core: one high-risk relic opens the optional mid-route conduit.
-      Object.assign(asteroid, {
-        radius: 46, w: 92, h: 92, massClass: 'colossal',
-        health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
-        lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
-      });
+    const candidates = [
+      { id: index, worldY: ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP },
+      { id: index + 1000, worldY: ASTEROID_BELT_START + 430 + index * ASTEROID_WORLD_STEP },
+    ];
+    for (const candidate of candidates) {
+      if (state.spawnedAsteroids.includes(candidate.id)) continue;
+      const { worldY } = candidate;
+      if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
+      if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) {
+        state.spawnedAsteroids.push(candidate.id);
+        continue;
+      }
+      const asteroid = createRouteAsteroid(state.seed, candidate.id, worldY);
+      if (candidate.id === 85) {
+        // Keep the original guaranteed secret at its tested deep-belt world coordinate.
+        Object.assign(asteroid, {
+          radius: 46, w: 92, h: 92, massClass: 'colossal',
+          health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
+          lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
+        });
+      }
+      state.asteroids.push(asteroid);
+      state.spawnedAsteroids.push(candidate.id);
     }
-    state.asteroids.push(asteroid);
-    state.spawnedAsteroids.push(index);
   }
 }
-
 const DEBRIS_BLOCK_START = 31000;
 const DEBRIS_BLOCK_END = 79000;
 const DEBRIS_BLOCK_STEP = 1900;
