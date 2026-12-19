@@ -7,6 +7,7 @@ import {
   writeSpaceRouteCheckpoint,
   applySpaceRouteCheckpoint,
 } from './src/space/space-route-02-checkpoints.js';
+import { createSpaceRoute02, updateSpaceRoute02 } from './src/space/space-route-02-engine.js';
 
 class MemoryStorage {
   constructor(entries = {}) { this.entries = new Map(Object.entries(entries)); }
@@ -110,5 +111,14 @@ assert.equal(readSpaceRouteCheckpoint(noStorage), null);
 assert.equal(writeSpaceRouteCheckpoint(noStorage, state, { id:'checkpoint-wreck-graveyard', worldY:56000 }), false);
 const invalid = { ...record, cameraY: 90000 };
 assert.equal(validateSpaceRouteCheckpoint(invalid), false, 'checkpoints after final approach are not valid');
+
+const routeState = createSpaceRoute02({ seed: 101 });
+routeState.cameraY = 28000;
+routeState.waves = routeState.waves;
+routeState.spawnedWaves = routeState.waves.filter(wave => wave.worldY < 28000).map(wave => wave.id);
+routeState.enemies = [];
+updateSpaceRoute02(routeState, {}, 0);
+assert.equal(routeState.pendingCheckpoint?.id, 'checkpoint-deep-belt', 'the engine arms a checkpoint only after every previous wave was spawned and the encounter area is clear');
+assert.deepEqual(routeState.checkpointProgress, ['checkpoint-deep-belt']);
 
 console.log('PASS: versioned route checkpoints preserve inventory, escorts and pending loot; restore clears transient threats and cannot skip the final boss');
