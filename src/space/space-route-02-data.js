@@ -129,6 +129,36 @@ export function createRouteWaves(seed = 1) {
   });
 }
 
+const PATROL_BLUEPRINTS = [
+  ['black-dart', 'formation-wing'],
+  ['formation-wing', 'black-dart'],
+  ['server-drone', 'black-dart'],
+  ['mineral-carrier', 'formation-wing'],
+  ['server-drone', 'cargo-lock'],
+  ['wreck-leviathan', 'black-dart'],
+  ['server-drone', 'cyber-vine'],
+  ['cyber-vine', 'formation-wing'],
+  ['nano-bird', 'nano-serpent'],
+  ['nano-serpent', 'nano-bird'],
+];
+
+export function createRoutePatrols(seed = 1) {
+  const random = seededRandom((Number(seed) ^ 0x5a17c9e3) >>> 0);
+  return PATROL_BLUEPRINTS.map((blueprint, index) => {
+    const worldY = 9200 + index * 7600 + Math.floor(random() * 420);
+    const side = index % 2 ? 1 : -1;
+    const enemies = blueprint.map((type, slot) => ({
+      id: `route02-patrol-${index + 1}-enemy-${slot + 1}`,
+      type,
+      x: SPACE_ROUTE_02.playfield.x + 42 + random() * (SPACE_ROUTE_02.playfield.width - 84),
+      offsetX: side * (slot === 0 ? 24 : -24),
+      offsetY: slot * 24,
+      formation: (index + 1) % 4,
+    }));
+    return { id: `route02-patrol-${index + 1}`, worldY, enemies };
+  });
+}
+
 export function getRouteSegmentAt(worldY) {
   const y = Math.max(0, Number.isFinite(worldY) ? worldY : 0);
   return SPACE_ROUTE_02.segments.find(segment => y >= segment.start && y < segment.end)
