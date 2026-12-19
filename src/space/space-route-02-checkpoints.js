@@ -148,6 +148,7 @@ export function createSpaceRouteCheckpoint(state, marker) {
     randomState: finite(state.randomState) ? state.randomState : 0,
     player,
     escorts: cloneEscortState(state.escorts),
+    routeShortcut: { unlocked: !!state.routeShortcut?.unlocked, used: !!state.routeShortcut?.used, sourceId: typeof state.routeShortcut?.sourceId === 'string' ? state.routeShortcut.sourceId.slice(0, 180) : null },
     secrets: (Array.isArray(state.secrets) ? state.secrets : []).filter(secret => typeof secret?.id === 'string')
       .map(secret => ({ id: secret.id.slice(0, 180), discovered: !!secret.discovered, completed: !!secret.completed })).slice(0, 64),
     collected: {
@@ -189,6 +190,7 @@ export function validateSpaceRouteCheckpoint(record) {
       record.player.unlockedWeapons.some(id => !VALID_WEAPONS.has(id)) ||
       !VALID_WEAPONS.has(record.player.weapon) || !record.player.unlockedWeapons.includes(record.player.weapon) ||
       !record.escorts || !Array.isArray(record.escorts.units) || record.escorts.units.length !== 2 ||
+      !record.routeShortcut || typeof record.routeShortcut.unlocked !== 'boolean' || typeof record.routeShortcut.used !== 'boolean' ||
       !Array.isArray(record.pickups) || record.pickups.length > 48 ||
       !Array.isArray(record.asteroids) || record.asteroids.length > 96 ||
       !Array.isArray(record.debrisBlocks) || record.debrisBlocks.length > 96 ||
@@ -251,6 +253,7 @@ export function applySpaceRouteCheckpoint(state, record) {
     fireCooldown: 0, invulnerable: 1.4, hitFlash: 0, grazeCooldown: 0,
   });
   state.escorts = JSON.parse(JSON.stringify(record.escorts));
+  state.routeShortcut = { ...record.routeShortcut };
   state.secrets = state.secrets.map(secret => {
     const saved = record.secrets.find(entry => entry.id === secret.id);
     return saved ? { ...secret, discovered: saved.discovered, completed: saved.completed } : secret;
