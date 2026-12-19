@@ -342,7 +342,7 @@ function drawTransitDepthLayers(g, state, time) {
   g.restore();
 }
 
-function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
+export function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
   const fadeIn = segment.start <= 0 ? 1 : smooth01((progress - (segment.start - width)) / width);
   const fadeOut = segment.end >= SPACE_ROUTE_02.length ? 1 : 1 - smooth01((progress - (segment.end - width)) / width);
   return clamp(fadeIn * fadeOut, 0, 1);
