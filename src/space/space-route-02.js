@@ -86,6 +86,10 @@ function renderSpacePausePage(page = activePausePage) {
     const current = SPACE_ROUTE_02.segments.find(segment => state.cameraY >= segment.start && state.cameraY < segment.end) || SPACE_ROUTE_02.segments.at(-1);
     paragraph(`Setor atual: ${current.label}. A nave percorre Terra → Sangue Frio.`);
     list(SPACE_ROUTE_02.segments.map(segment => `${state.cameraY >= segment.end ? '✓' : segment.id === current.id ? '▶' : '○'} ${segment.label}`));
+    const shortcutStatus = state.routeShortcut?.used ? 'Conduíte antigo utilizado · setor intermediário contornado.'
+      : state.routeShortcut?.unlocked ? 'Conduíte antigo desbloqueado · aproximação do próximo marco.'
+        : 'Conduíte antigo oculto · procure o núcleo colossal no cinturão profundo.';
+    paragraph(shortcutStatus);
   } else if (page === 'arsenal') {
     heading.textContent = 'ARSENAL'; pauseContent.append(heading);
     list(WEAPON_PROFILES.map(weapon => {
