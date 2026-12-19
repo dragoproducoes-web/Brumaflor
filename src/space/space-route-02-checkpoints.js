@@ -1,7 +1,7 @@
 import { SPACE_ROUTE_02, WEAPON_PROFILES, getRouteSegmentAt } from './space-route-02-data.js';
 
-export const SPACE_ROUTE_02_CHECKPOINT_KEY = 'brumaflor-space-route-02-checkpoint-v1';
-export const SPACE_ROUTE_02_CHECKPOINT_SCHEMA = 1;
+export const SPACE_ROUTE_02_CHECKPOINT_KEY = 'brumaflor-space-route-02-checkpoint-v2';
+export const SPACE_ROUTE_02_CHECKPOINT_SCHEMA = 2;
 
 const CHECKPOINT_MARKERS = Object.freeze({
   'checkpoint-deep-belt': 28000,
