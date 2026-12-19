@@ -230,6 +230,7 @@ function releaseSpaceTouchControls() {
 
 function inputFrame() {
   const touch = readSpaceTouchFrame(spaceTouchState);
+  if (touch.dash) input.dashDirection = touch.dashDirection;
   return {
     moveLeft: input.held('moveLeft'), moveRight: input.held('moveRight'),
     moveUp: input.held('moveUp'), moveDown: input.held('moveDown'),
@@ -238,7 +239,7 @@ function inputFrame() {
     focus: input.held('focus') || touch.focus,
     fire: input.held('fire') || touch.fire,
     boost: input.held('boost') || input.edge('dash') || touch.dash,
-    boostDirection: touch.dash ? touch.dashDirection : input.dashDirection,
+    boostDirection: input.dashDirection,
     specialPressed: input.edge('special') || touch.specialPressed,
     bombPressed: input.edge('bomb') || touch.bombPressed,
     switchWeapon: input.edge('switchWeapon') || touch.switchWeapon,
