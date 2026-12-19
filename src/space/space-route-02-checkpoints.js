@@ -159,6 +159,7 @@ export function createSpaceRouteCheckpoint(state, marker) {
     },
     claimedLoot: uniqueStrings(state.claimedLoot),
     spawnedWaves: uniqueStrings(state.spawnedWaves, 256),
+    spawnedPatrols: uniqueStrings(state.spawnedPatrols, 64),
     spawnedAsteroids: Array.isArray(state.spawnedAsteroids) ? state.spawnedAsteroids.filter(integer).filter(n => n >= 0 && n <= 512).slice(0, 512) : [],
     spawnedDebrisBlocks: Array.isArray(state.spawnedDebrisBlocks) ? state.spawnedDebrisBlocks.filter(integer).filter(n => n >= 0 && n <= 128).slice(0, 128) : [],
     weaponCachesSpawned: uniqueStrings(state.weaponCachesSpawned, 64),
@@ -192,7 +193,7 @@ export function validateSpaceRouteCheckpoint(record) {
       !Array.isArray(record.asteroids) || record.asteroids.length > 96 ||
       !Array.isArray(record.debrisBlocks) || record.debrisBlocks.length > 96 ||
       !Array.isArray(record.secrets) || !Array.isArray(record.claimedLoot) ||
-      !Array.isArray(record.spawnedWaves) || !Array.isArray(record.checkpointProgress)) return false;
+      !Array.isArray(record.spawnedWaves) || !Array.isArray(record.spawnedPatrols) || !Array.isArray(record.checkpointProgress)) return false;
   return record.escorts.units.every((unit, index) => unit === null ||
     (unit && unit.id === `escort-${index + 1}` && integer(unit.integrity) && unit.integrity >= 0 && unit.integrity <= 2));
 }
@@ -256,6 +257,7 @@ export function applySpaceRouteCheckpoint(state, record) {
   });
   state.claimedLoot = [...record.claimedLoot];
   state.spawnedWaves = state.waves.filter(wave => wave.worldY < record.cameraY).map(wave => wave.id);
+  state.spawnedPatrols = [...record.spawnedPatrols];
   state.spawnedAsteroids = [...record.spawnedAsteroids];
   state.spawnedDebrisBlocks = [...record.spawnedDebrisBlocks];
   state.weaponCachesSpawned = [...record.weaponCachesSpawned];
