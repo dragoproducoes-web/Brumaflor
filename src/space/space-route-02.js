@@ -27,6 +27,8 @@ const testTools = byId('test-tools'), testInfiniteButton = byId('test-infinite-t
 const checkpointResumeButton = byId('checkpoint-resume-button'), endResumeButton = byId('end-resume');
 const testDiagnostics = byId('test-diagnostics'), testInfiniteStart = byId('test-infinite-start');
 let state = null, paused = false, started = false, previous = 0, raf = 0, endSaved = false, activePausePage = 'status';
+const requestedDifficulty = new URLSearchParams(window.location.search).get('difficulty');
+const routeDifficulty = ['easy','normal','hard'].includes(requestedDifficulty) ? requestedDifficulty : 'normal';
 let reducedFlashes = !!presentationSettings.reducedFlashes;
 let audioEventIndex = 0, lastAudioKills = 0, currentRunMode = 'campaign';
 
@@ -174,7 +176,7 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
     catch { /* continue with the default ship loadout if storage is unavailable */ }
   }
   const seed = testMode ? 8303 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  state = createSpaceRoute02({ seed, profile, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
+  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
   if (!testMode && resumeCheckpoint) {
     const record = refreshCheckpointButtons();
     if (!record || !applySpaceRouteCheckpoint(state, record)) resumeCheckpoint = false;
