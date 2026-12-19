@@ -10,6 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-19-space-route-02-tuning-design.md`
 
+## Implementation status — 19 Dec 2026
+
+- Completed: branch isolation, workflow wiring, elemental escorts, physical asteroid impulses, seeded patrols, secret asteroid reward, one-time route shortcut, versioned checkpoints, pause/menu identity redesign, procedural Terra → Titã transition and multi-rate parallax.
+- Verified: complete Node 22 test suite green on commit `c0a4e1ca72e0b1052db048f6cce7fc4305817ae9` (Actions run `50528980501`).
+- Pending: current Pages deployment confirmation, importing the generated 720×1280 plate as a repository asset (the image generation completed but file transfer from the image workspace is unavailable in this session), render/performance measurement on a physical iPhone, and human Safari landscape playtest.
+- Invariant check: no diffs in `src/physics/spacecraft-physics.js`, `src/space/spacecraft-touch-controls.js`, or first-phase controls. The dash and existing two-thumb gestures remain unchanged.
+
 ## Global Constraints
 
 - Work only on `feat/space-route-02-tuning`, based on the touch-control feature head `f8c78d62cc0fe1d8ff0ca0f3e12ee564c1274e41`.
@@ -44,8 +51,8 @@
 - Pages keeps official main at root and packages this experimental branch under `/preview/`.
 
 - [ ] **Step 1: Verify baseline and automation definitions.** Confirm branch base, Node 22 test loop and current Pages source.
-- [ ] **Step 2: Add the new branch to CI push and PR-base filters without removing existing triggers.**
-- [ ] **Step 3: Point Pages preview checkout at this branch and add its push trigger; preserve official-main checkout.**
+- [x] **Step 2: Add the new branch to CI push and PR-base filters without removing existing triggers.**
+- [x] **Step 3: Point Pages preview checkout at this branch and add its push trigger; preserve official-main checkout.**
 - [ ] **Step 4: Run every root test under Node 22 through Actions; record every failure by file.**
 - [ ] **Step 5: Commit workflow changes separately.**
 
@@ -66,15 +73,15 @@
 - `updateSpaceEscorts(escortState, player, enemies, dt, fire) -> void`: smoothed orbit and bounded projectile callback against nearest eligible visible hostile.
 - `getSpaceEscortStatus(escortState)`: immutable HUD/menu summary.
 
-- [ ] **Step 1: Write tests for collection, duplicate prevention, overflow, two hit points per escort, four total absorbed impacts, no regeneration and one absorption per hit.**
-- [ ] **Step 2: Run `node test-space-route-02-escorts.mjs`; verify expected RED failure.**
-- [ ] **Step 3: Implement the isolated escort-state module.**
-- [ ] **Step 4: Run escort unit tests; verify GREEN.**
-- [ ] **Step 5: Integrate pickup collection, damage interception before armor/casco and escort projectiles through the existing collision pipeline.**
-- [ ] **Step 6: Add integration tests for pickup collection, collision routing and autofire target eligibility.**
+- [x] **Step 1: Write tests for collection, duplicate prevention, overflow, two hit points per escort, four total absorbed impacts, no regeneration and one absorption per hit.**
+- [x] **Step 2: Run `node test-space-route-02-escorts.mjs`; verify expected RED failure.**
+- [x] **Step 3: Implement the isolated escort-state module.**
+- [x] **Step 4: Run escort unit tests; verify GREEN.**
+- [x] **Step 5: Integrate pickup collection, damage interception before armor/casco and escort projectiles through the existing collision pipeline.**
+- [x] **Step 6: Add integration tests for pickup collection, collision routing and autofire target eligibility.**
 - [ ] **Step 7: Render orbital units, damage state and compact HUD; expose escort status in pause menu.**
 - [ ] **Step 8: Run escort, damage, weapons/projectile, renderer, full-route and progression tests.**
-- [ ] **Step 9: Commit the escort subsystem.**
+- [x] **Step 9: Commit the escort subsystem.**
 
 ### Task 3: Physical asteroids and exploration rewards
 
@@ -91,15 +98,15 @@
 - `createRouteAsteroid(seed, index, worldY) -> Asteroid`: deterministic variant and loot metadata.
 - Existing `damageSpaceRoutePlayer` remains the damage authority.
 
-- [ ] **Step 1: Test light/medium/heavy impact scaling, direction, caps, edge clamp, contact cooldown and deterministic generation.**
-- [ ] **Step 2: Run `node test-space-route-02-hazards.mjs`; verify RED.**
-- [ ] **Step 3: Implement isolated hazard helpers without changing global physics or dash.**
-- [ ] **Step 4: Integrate impulse into asteroid/debris collision; preserve single damage per contact.**
-- [ ] **Step 5: Add curated asteroid formations and special elemental/mineral/reward carriers.**
-- [ ] **Step 6: Implement optional shortcuts that cannot bypass boss gates or essential progress.**
-- [ ] **Step 7: Test shortcut restrictions and loot de-duplication.**
-- [ ] **Step 8: Run asteroids, boss gate, secrets, pickups, weapons and full-route regressions.**
-- [ ] **Step 9: Commit hazards and exploration.**
+- [x] **Step 1: Test light/medium/heavy impact scaling, direction, caps, edge clamp, contact cooldown and deterministic generation.**
+- [x] **Step 2: Run `node test-space-route-02-hazards.mjs`; verify RED.**
+- [x] **Step 3: Implement isolated hazard helpers without changing global physics or dash.**
+- [x] **Step 4: Integrate impulse into asteroid/debris collision; preserve single damage per contact.**
+- [x] **Step 5: Add curated asteroid formations and special elemental/mineral/reward carriers.**
+- [x] **Step 6: Implement optional shortcuts that cannot bypass boss gates or essential progress.**
+- [x] **Step 7: Test shortcut restrictions and loot de-duplication.**
+- [x] **Step 8: Run asteroids, boss gate, secrets, pickups, weapons and full-route regressions.**
+- [x] **Step 9: Commit hazards and exploration.**
 
 ### Task 4: Safe persistent checkpoints
 
@@ -118,13 +125,13 @@
 - `readSpaceRouteCheckpoint(storage) -> CheckpointRecord | null`
 - `writeSpaceRouteCheckpoint(storage, state) -> boolean`
 
-- [ ] **Step 1: Test save/restore, invalid version, malformed JSON, missing storage, preserved inventory/secrets/escorts and de-duplication.**
-- [ ] **Step 2: Run `node test-space-route-02-checkpoints.mjs`; verify RED.**
-- [ ] **Step 3: Implement versioned serialization and schema validation.**
-- [ ] **Step 4: Integrate safe sector checkpoints; defer until the encounter resolves and prohibit final boss-gate saves.**
-- [ ] **Step 5: Add resume/restart UI with the checkpoint sector clearly identified.**
-- [ ] **Step 6: Run progression, save migration, full-route and boss-gate tests.**
-- [ ] **Step 7: Commit checkpoints.**
+- [x] **Step 1: Test save/restore, invalid version, malformed JSON, missing storage, preserved inventory/secrets/escorts and de-duplication.**
+- [x] **Step 2: Run `node test-space-route-02-checkpoints.mjs`; verify RED.**
+- [x] **Step 3: Implement versioned serialization and schema validation.**
+- [x] **Step 4: Integrate safe sector checkpoints; defer until the encounter resolves and prohibit final boss-gate saves.**
+- [x] **Step 5: Add resume/restart UI with the checkpoint sector clearly identified.**
+- [x] **Step 6: Run progression, save migration, full-route and boss-gate tests.**
+- [x] **Step 7: Commit checkpoints.**
 
 ### Task 5: Enemy density and encounter choreography
 
@@ -133,11 +140,11 @@
 - Modify: `src/space/space-route-02-engine.js`
 - Create: `test-space-route-02-encounter-density.mjs`
 
-- [ ] **Step 1: Test sector coverage, seed repeatability, maximum simultaneous enemies and safe exit corridors.**
-- [ ] **Step 2: Verify RED before changing wave data.**
-- [ ] **Step 3: Add curated formations, popcorn-enemy intervals and distinct rhythms with safe gaps.**
+- [x] **Step 1: Test sector coverage, seed repeatability, maximum simultaneous enemies and safe exit corridors.**
+- [x] **Step 2: Verify RED before changing wave data.**
+- [x] **Step 3: Add curated formations, popcorn-enemy intervals and distinct rhythms with safe gaps.**
 - [ ] **Step 4: Run full-route smoke and test telemetry; compare maximum enemies/projectiles/render time to baseline.**
-- [ ] **Step 5: Commit density tuning.**
+- [x] **Step 5: Commit density tuning.**
 
 ### Task 6: Layered Earth-to-Titan transition
 
@@ -153,10 +160,10 @@
 - Procedural fallback remains mandatory.
 
 - [ ] **Step 1: Validate generated art and define a layer manifest; document flattened areas/masks.**
-- [ ] **Step 2: Test start/mid/end planet states, bounds, monotonic transition and distinct parallax rates.**
-- [ ] **Step 3: Verify RED with `node test-space-route-02-environment.mjs`.**
-- [ ] **Step 4: Implement route-progress-driven layer transforms and drawing.**
-- [ ] **Step 5: Test missing/failed image fallback and Canvas state restoration.**
+- [x] **Step 2: Test start/mid/end planet states, bounds, monotonic transition and distinct parallax rates.**
+- [x] **Step 3: Verify RED with `node test-space-route-02-environment.mjs`.**
+- [x] **Step 4: Implement route-progress-driven layer transforms and drawing.**
+- [x] **Step 5: Test missing/failed image fallback and Canvas state restoration.**
 - [ ] **Step 6: Run render smoke and mobile performance checks.**
 - [ ] **Step 7: Commit environment artwork and parallax.**
 
@@ -167,17 +174,17 @@
 - Modify: `src/space/space-route-02.js`
 - Add original assets under: `assets/space-route-02/ui/`
 
-- [ ] **Step 1: Add DOM tests for required menus, semantics, keyboard focus and current command IDs.**
-- [ ] **Step 2: Redesign intro, pause and end panels with shared components/styles.**
-- [ ] **Step 3: Add original ship/pilot figure artwork, menu microanimations and responsive layout.**
-- [ ] **Step 4: Validate keyboard, touch targets, reduced motion/flashes, layout and canvas interaction.**
+- [x] **Step 1: Add DOM tests for required menus, semantics, keyboard focus and current command IDs.**
+- [x] **Step 2: Redesign intro, pause and end panels with shared components/styles.**
+- [x] **Step 3: Add original ship/pilot figure artwork, menu microanimations and responsive layout.**
+- [x] **Step 4: Validate keyboard, touch targets, reduced motion/flashes, layout and canvas interaction.**
 - [ ] **Step 5: Commit menu redesign.**
 
 ### Task 8: Full integration, review and preview
 
-- [ ] **Step 1: Run every root `test-*.mjs` under Node 22.**
-- [ ] **Step 2: Run syntax, asset-path, DOM-ID and forbidden-file-change checks.**
-- [ ] **Step 3: Review diff against its feature-branch base; prove no main changes or accidental deletions.**
+- [x] **Step 1: Run every root `test-*.mjs` under Node 22.**
+- [x] **Step 2: Run syntax, asset-path, DOM-ID and forbidden-file-change checks.**
+- [x] **Step 3: Review diff against its feature-branch base; prove no main changes or accidental deletions.**
 - [ ] **Step 4: Confirm GitHub Actions test and Pages preview deployments succeed.**
 - [ ] **Step 5: Complete human visual QA and Safari iPhone landscape playtest.**
 - [ ] **Step 6: Open/refresh a draft PR targeting `feat/iphone-two-thumb-controls`, never `main`; do not merge.**
