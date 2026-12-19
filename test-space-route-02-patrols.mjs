@@ -22,4 +22,12 @@ const active = state.enemies.length;
 updateSpaceRoute02(state, {}, 1 / 60);
 assert.equal(state.enemies.length, active, 'patrols do not respawn every frame');
 
+const lateState = createSpaceRoute02({ seed: 20261219 });
+lateState.waves = [];
+lateState.cameraY = 84420;
+updateSpaceRoute02(lateState, {}, 1 / 60);
+assert.equal(lateState.enemies.length, 0, 'a missed section never dumps stale patrols into the boss approach');
+assert.equal(lateState.spawnedPatrols.length, lateState.patrols.length, 'overdue patrols are marked as passed so they cannot appear later');
+
+
 console.log('PASS: seeded micro-patrols fill quiet route intervals without adding boss waves or repeated spawns');
