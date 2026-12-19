@@ -72,7 +72,7 @@ const target = {
   waves: [{id:'w1',worldY:1000},{id:'w2',worldY:28000},{id:'w3',worldY:60000},{id:'boss-wave',worldY:84600}],
   enemies:[{id:'transient-enemy'}],playerProjectiles:[{id:'shot'}],enemyProjectiles:[{id:'enemy-shot'}],
   pickups:[],particles:[{id:'spark'}],asteroids:[{id:'old-rock'}],debrisBlocks:[{id:'old-debris'}],
-  secrets:[],claimedLoot:[],spawnedWaves:[],spawnedAsteroids:[],spawnedDebrisBlocks:[],
+  secrets:[{id:'relay-cache-asteroids',discovered:false,completed:false},{id:'survival-cache-ruins',discovered:false,completed:false}],claimedLoot:[],spawnedWaves:[],spawnedAsteroids:[],spawnedDebrisBlocks:[],
   weaponCachesSpawned:[],elementalsSpawned:[],checkpointProgress:[],
   debrisBlocksDestroyedByCluster:{},collected:{cores:0,lives:0,armor:0,bombs:0,weapons:[]},
   escorts:{ units:[null,null], collectedSourceIds:[], overflowCount:0, elapsed:0 },
