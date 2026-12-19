@@ -21,7 +21,7 @@ const state = {
   id: 'space-route-02-earth-to-blood-cold',
   status: 'running', seed: 4321, cameraY: 56032, elapsed: 112,
   routeLength: 96000, score: 8400, kills: 41, relayFragments: 2,
-  spawnedWaves: ['w1','w2'], spawnedAsteroids: [0,1,2], spawnedDebrisBlocks: [0,1],
+  spawnedWaves: ['w1','w2'], spawnedPatrols: ['route02-patrol-1'], spawnedAsteroids: [0,1,2], spawnedDebrisBlocks: [0,1],
   weaponCachesSpawned: ['weapon-cache-a'], elementalsSpawned: ['elemental-a','elemental-b'],
   claimedLoot: ['drop-1','asteroid-loot-4'], checkpointProgress: ['checkpoint-deep-belt','checkpoint-wreck-graveyard'],
   debrisBlocksDestroyedByCluster: { 'cluster-a': 3 },
@@ -60,6 +60,7 @@ assert.equal(validateSpaceRouteCheckpoint(record), true);
 assert.equal(writeSpaceRouteCheckpoint(storage, state, { id: 'checkpoint-wreck-graveyard', worldY: 56000 }), true);
 const loaded = readSpaceRouteCheckpoint(storage);
 assert.equal(loaded.checkpointId, record.checkpointId);
+assert.deepEqual(loaded.spawnedPatrols, ['route02-patrol-1']);
 assert.deepEqual(loaded.player.unlockedWeapons, ['vector-cannon','phase-lance']);
 assert.equal(loaded.escorts.units[0].integrity, 1);
 assert.equal(loaded.pickups[0].id, 'pending-life');
@@ -73,7 +74,7 @@ const target = {
   waves: [{id:'w1',worldY:1000},{id:'w2',worldY:28000},{id:'w3',worldY:60000},{id:'boss-wave',worldY:84600}],
   enemies:[{id:'transient-enemy'}],playerProjectiles:[{id:'shot'}],enemyProjectiles:[{id:'enemy-shot'}],
   pickups:[],particles:[{id:'spark'}],asteroids:[{id:'old-rock'}],debrisBlocks:[{id:'old-debris'}],
-  secrets:[{id:'relay-cache-asteroids',discovered:false,completed:false},{id:'survival-cache-ruins',discovered:false,completed:false}],claimedLoot:[],spawnedWaves:[],spawnedAsteroids:[],spawnedDebrisBlocks:[],
+  secrets:[{id:'relay-cache-asteroids',discovered:false,completed:false},{id:'survival-cache-ruins',discovered:false,completed:false}],claimedLoot:[],spawnedWaves:[],spawnedPatrols:[],spawnedAsteroids:[],spawnedDebrisBlocks:[],
   weaponCachesSpawned:[],elementalsSpawned:[],checkpointProgress:[],
   debrisBlocksDestroyedByCluster:{},collected:{cores:0,lives:0,armor:0,bombs:0,weapons:[]},
   escorts:{ units:[null,null], collectedSourceIds:[], overflowCount:0, elapsed:0 },
@@ -92,6 +93,7 @@ assert.deepEqual(target.secrets.filter(secret=>secret.completed).map(secret=>sec
 assert.equal(target.pickups[0].id, 'pending-life');
 assert.equal(target.asteroids[0].id, 'live-secret-rock', 'live special asteroids must survive checkpoint restore');
 assert.equal(target.debrisBlocks[0].id, 'live-debris', 'live destructible debris must survive checkpoint restore');
+assert.deepEqual(target.spawnedPatrols, ['route02-patrol-1']);
 assert.deepEqual(target.spawnedWaves, ['w1','w2'], 'previous waves are marked completed so they cannot respawn');
 assert.deepEqual(target.enemies, []);
 assert.deepEqual(target.playerProjectiles, []);
@@ -114,6 +116,7 @@ const routeState = createSpaceRoute02({ seed: 101 });
 routeState.cameraY = 28000;
 routeState.waves = routeState.waves;
 routeState.spawnedWaves = routeState.waves.filter(wave => wave.worldY < 28000).map(wave => wave.id);
+routeState.spawnedPatrols = routeState.patrols.filter(patrol => patrol.worldY < 28000).map(patrol => patrol.id);
 routeState.enemies = [];
 updateSpaceRoute02(routeState, {}, 0);
 assert.equal(routeState.pendingCheckpoint?.id, 'checkpoint-deep-belt', 'the engine arms a checkpoint only after every previous wave was spawned and the encounter area is clear');
