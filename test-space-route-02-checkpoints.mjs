@@ -53,7 +53,7 @@ const state = {
 };
 
 const record = createSpaceRouteCheckpoint(state, { id: 'checkpoint-wreck-graveyard', worldY: 56000 });
-assert.equal(record.schemaVersion, 1);
+assert.equal(record.schemaVersion, 2);
 assert.equal(record.checkpointId, 'checkpoint-wreck-graveyard');
 assert.equal(record.cameraY, 56032);
 assert.equal(validateSpaceRouteCheckpoint(record), true);
