@@ -258,7 +258,7 @@ function frame(now) {
   }
   if (!paused && !controlsPanel.hidden) input.releaseAll();
   const fireCooldownBefore = state.player.fireCooldown;
-  const wasFiring = input.held('fire');
+  const wasFiring = input.held('fire') || spaceTouchState.fire;
   if (!paused && controlsPanel.hidden && state.status === 'running') updateSpaceRoute02(state, inputFrame(), dt);
   if (!paused && controlsPanel.hidden) playMissionAudio(fireCooldownBefore, wasFiring);
   let renderMs = 0;
