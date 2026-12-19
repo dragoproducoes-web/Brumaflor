@@ -1,5 +1,6 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
+import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -122,14 +123,10 @@ function spawnDrop(state, enemy) {
 
 export function spawnSpaceRouteDrop(state, enemy) { if (!state || !enemy) return false; const before = state.pickups.length; spawnDrop(state, enemy); return state.pickups.length > before; }
 
-const ASTEROID_BELT_WINDOWS = [[14000, 28000], [48500, 55500], [70500, 79000]];
+const ASTEROID_BELT_WINDOWS = [[14000, 28000], [33000, 38500], [48500, 55500], [62000, 68500], [70500, 79000], [84500, 93000]];
 const ASTEROID_BELT_START = ASTEROID_BELT_WINDOWS[0][0];
 const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
 const ASTEROID_WORLD_STEP = 420;
-
-function asteroidRandom(seed, index) {
-  return rng((Number(seed) ^ Math.imul(index + 1, 0x45d9f3b)) >>> 0);
-}
 
 function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
@@ -141,24 +138,7 @@ function spawnRouteAsteroids(state) {
     const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
     if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    const radius = 13 + random() * 19;
-    const entersLeft = random() > 0.5;
-    const loot = random() < 0.27;
-    const lootKinds = ['vector-cell', 'armor', 'bomb', 'score'];
-    const lootKind = lootKinds[Math.floor(random() * lootKinds.length)];
-    const speed = 95 + random() * 110;
-    state.asteroids.push({
-      id: `route02-asteroid-${index}`, x: entersLeft ? -radius * 1.6 : 960 + radius * 1.6,
-      y: worldY, radius, w: radius * 2, h: radius * 2,
-      vx: entersLeft ? speed : -speed, vy: 72 + random() * 92,
-      rotation: random() * Math.PI * 2, rotationSpeed: (random() - 0.5) * 1.25,
-      health: loot ? 32 : 44, maxHealth: loot ? 32 : 44,
-      loot, hazard: true, lootKind: loot ? lootKind : null,
-      lootAmount: lootKind === 'vector-cell' ? 24 : 1,
-      lootClaimed: false, contactResolved: false,
-      depthScale: loot ? 1.24 : 0.74 + random() * 0.2,
-      age: 0, destroyed: false,
-    });
+    state.asteroids.push(createRouteAsteroid(state.seed, index, worldY));
     state.spawnedAsteroids.push(index);
   }
 }
@@ -225,8 +205,10 @@ function updateAsteroids(state, dt) {
     const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
     if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
       asteroid.contactResolved = true;
+      const impulse = getAsteroidImpactImpulse(asteroid, playerRect, { x: state.player.vx || 0, y: state.player.vy || 0 });
+      applyAsteroidImpactImpulse(state.player, impulse, SPACE_ROUTE_02.playfield);
       damageSpaceRoutePlayer(state, 1, 'asteroid-impact');
-      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, at: state.elapsed });
+      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
     }
   }
   state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
@@ -240,11 +222,15 @@ function destroyAsteroid(state, asteroid) {
   if (asteroid.loot && !asteroid.lootClaimed) {
     asteroid.lootClaimed = true;
     state.pickups.push({
-      id: `asteroid-loot-${asteroid.id}`, kind: asteroid.lootKind, amount: asteroid.lootAmount,
+      id: `asteroid-loot-${asteroid.id}`, kind: asteroid.lootKind, amount: asteroid.lootAmount, weapon: asteroid.weapon,
       x: asteroid.x - 12, y: asteroid.y - 12, w: 24, h: 24, age: 0, collected: false,
     });
   }
-  state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, at: state.elapsed });
+  if (asteroid.secret && !asteroid.secretResolved) {
+    asteroid.secretResolved = true;
+    resolveSecretObjective(state, 'destroy-hidden-asteroid');
+  }
+  state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, secret: !!asteroid.secret, massClass: asteroid.massClass, at: state.elapsed });
   return true;
 }
 
