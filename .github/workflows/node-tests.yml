@@ -6,11 +6,11 @@ on:
       - feat/iphone-two-thumb-controls
       - fix/space-route-02-iphone-density
       - feat/space-route-02-tuning
-      - fix/space-route-02-iphone-density
   pull_request:
     branches:
       - main
       - feat/iphone-two-thumb-controls
+      - feat/space-route-02-tuning
 
 jobs:
   node-tests:
