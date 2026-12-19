@@ -1,6 +1,7 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
 import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -75,6 +76,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
     segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
+    checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
     player: {
       x: SPACE_ROUTE_02.player.x, y: SPACE_ROUTE_02.player.screenY, screenY: SPACE_ROUTE_02.player.screenY,
       w: SPACE_ROUTE_02.player.width, h: SPACE_ROUTE_02.player.height,
@@ -231,6 +233,24 @@ function destroyAsteroid(state, asteroid) {
   }
   state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, secret: !!asteroid.secret, massClass: asteroid.massClass, at: state.elapsed });
   return true;
+}
+
+function updateSpaceRouteCheckpointState(state) {
+  if (!state || state.testMode || state.status !== 'running' || state.pendingCheckpoint) return false;
+  for (const marker of SPACE_ROUTE_02_CHECKPOINT_MARKERS) {
+    if (state.cameraY < marker.worldY || state.checkpointProgress.includes(marker.id)) continue;
+    const precedingWaves = state.waves.filter(wave => wave.worldY < marker.worldY);
+    const precedingWavesSpawned = precedingWaves.every(wave => state.spawnedWaves.includes(wave.id));
+    if (!precedingWavesSpawned) continue;
+    const enemiesRemain = state.enemies.some(enemy => enemy && enemy.health > 0);
+    const bossActive = !!state.boss && !state.boss.defeated;
+    if (enemiesRemain || bossActive || state.preBossGateActive) continue;
+    state.checkpointProgress.push(marker.id);
+    state.pendingCheckpoint = { id: marker.id, worldY: marker.worldY };
+    state.cameraEvents.push({ type: 'checkpoint-ready', checkpointId: marker.id, at: state.elapsed });
+    return true;
+  }
+  return false;
 }
 
 function addEnemyShot(state, enemy, pattern) {
@@ -1051,6 +1071,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     }
   }
   updatePickups(state, elapsed); updateSecrets(state); updateBoss(state, combatDt);
+  updateSpaceRouteCheckpointState(state);
   if (state.comboTimer > 0) state.comboTimer -= elapsed; else state.combo = 0;
   state.particles = state.particles.filter(p => (p.life -= elapsed) > 0);
   if (state.testMode && state.boss?.defeated) {
