@@ -247,62 +247,7 @@ function inputFrame() {
 
 function frame(now) {
   const processingStart = performance.now();
-  raf = function bindSpaceTouchControls() {
-  const leftZone = byId('space-touch-left-zone');
-  const rightZone = byId('space-touch-right-zone');
-  const active = () => started && !paused && state?.status === 'running' && intro.hidden && controlsPanel.hidden;
-  if (leftZone) {
-    leftZone.addEventListener('pointerdown', event => {
-      if (!active() || event.button !== 0) return;
-      if (!beginLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
-      event.preventDefault();
-      try { leftZone.setPointerCapture(event.pointerId); } catch {}
-    });
-    leftZone.addEventListener('pointermove', event => {
-      if (event.pointerId !== spaceTouchState.leftPointerId) return;
-      event.preventDefault(); moveLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
-    });
-    const finishLeft = (event, cancelled = false) => {
-      if (event.pointerId !== spaceTouchState.leftPointerId) return;
-      event.preventDefault?.();
-      endLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
-    };
-    leftZone.addEventListener('pointerup', event => finishLeft(event));
-    leftZone.addEventListener('pointercancel', event => finishLeft(event, true));
-    leftZone.addEventListener('lostpointercapture', event => finishLeft(event, true));
-  }
-  if (rightZone) {
-    rightZone.addEventListener('pointerdown', event => {
-      if (!active() || event.button !== 0) return;
-      if (!beginRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
-      event.preventDefault();
-      try { rightZone.setPointerCapture(event.pointerId); } catch {}
-    });
-    rightZone.addEventListener('pointermove', event => {
-      if (event.pointerId !== spaceTouchState.rightPointerId) return;
-      event.preventDefault(); moveRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
-    });
-    const finishRight = (event, cancelled = false) => {
-      if (event.pointerId !== spaceTouchState.rightPointerId) return;
-      event.preventDefault?.();
-      endRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
-    };
-    rightZone.addEventListener('pointerup', event => finishRight(event));
-    rightZone.addEventListener('pointercancel', event => finishRight(event, true));
-    rightZone.addEventListener('lostpointercapture', event => finishRight(event, true));
-  }
-  document.querySelectorAll('[data-space-action]').forEach(button => {
-    button.addEventListener('pointerdown', event => {
-      event.preventDefault(); event.stopPropagation();
-      if (!active()) return;
-      pressSpaceAuxAction(spaceTouchState, button.dataset.spaceAction);
-    });
-    button.addEventListener('click', event => event.preventDefault());
-  });
-}
-bindSpaceTouchControls();
-
-requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
   const frameMs = previous ? Math.max(0, now - previous) : 1000 / 60;
   const dt = Math.min(.05, frameMs / 1000);
   previous = now;
@@ -382,5 +327,62 @@ canvas.addEventListener('pointerdown', event => {
 });
 window.addEventListener('blur', () => { if (started && state?.status === 'running') setPause(true); });
 window.addEventListener('pagehide', () => { releaseSpaceTouchControls(); input.releaseAll(); cancelAnimationFrame(raf); });
+
+function bindSpaceTouchControls() {
+  const leftZone = byId('space-touch-left-zone');
+  const rightZone = byId('space-touch-right-zone');
+  const active = () => started && !paused && state?.status === 'running' && intro.hidden && controlsPanel.hidden;
+  if (leftZone) {
+    leftZone.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0) return;
+      if (!beginLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
+      event.preventDefault();
+      try { leftZone.setPointerCapture(event.pointerId); } catch {}
+    });
+    leftZone.addEventListener('pointermove', event => {
+      if (event.pointerId !== spaceTouchState.leftPointerId) return;
+      event.preventDefault(); moveLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
+    });
+    const finishLeft = (event, cancelled = false) => {
+      if (event.pointerId !== spaceTouchState.leftPointerId) return;
+      event.preventDefault?.();
+      endLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
+    };
+    leftZone.addEventListener('pointerup', event => finishLeft(event));
+    leftZone.addEventListener('pointercancel', event => finishLeft(event, true));
+    leftZone.addEventListener('lostpointercapture', event => finishLeft(event, true));
+  }
+  if (rightZone) {
+    rightZone.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0) return;
+      if (!beginRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
+      event.preventDefault();
+      try { rightZone.setPointerCapture(event.pointerId); } catch {}
+    });
+    rightZone.addEventListener('pointermove', event => {
+      if (event.pointerId !== spaceTouchState.rightPointerId) return;
+      event.preventDefault(); moveRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
+    });
+    const finishRight = (event, cancelled = false) => {
+      if (event.pointerId !== spaceTouchState.rightPointerId) return;
+      event.preventDefault?.();
+      endRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
+    };
+    rightZone.addEventListener('pointerup', event => finishRight(event));
+    rightZone.addEventListener('pointercancel', event => finishRight(event, true));
+    rightZone.addEventListener('lostpointercapture', event => finishRight(event, true));
+  }
+  document.querySelectorAll('[data-space-action]').forEach(button => {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault(); event.stopPropagation();
+      if (!active()) return;
+      pressSpaceAuxAction(spaceTouchState, button.dataset.spaceAction);
+    });
+    button.addEventListener('click', event => event.preventDefault());
+  });
+}
+bindSpaceTouchControls();
+
+bindSpaceTouchControls();
 
 requestAnimationFrame(frame);
