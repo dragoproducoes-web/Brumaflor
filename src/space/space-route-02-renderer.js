@@ -854,7 +854,7 @@ function drawNotice(g,state) {
   const eventAge=event?state.elapsed-event.at:Infinity;
   const segmentAge=state.elapsed-(state.segmentEnteredAt||0);
   let text='',kind='segment',age=segmentAge;
-  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow'].includes(event.type)){
+  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
     age=eventAge;kind=event.type;
     if(event.type==='secret-revealed')text='SEGREDO DESBLOQUEADO · FRAGMENTO DE RELÉ';
     if(event.type==='boss-intro')text='ALERTA · ASSINATURA DE LARI DETECTADA';
@@ -870,6 +870,8 @@ function drawNotice(g,state) {
     if(event.type==='escort-impact')text='ESCOLTA ABSORVEU O IMPACTO';
     if(event.type==='escort-destroyed')text='ESCOLTA DESTRUÍDA · PROTEÇÃO PERDIDA';
     if(event.type==='elemental-overflow')text='RESSONÂNCIA ELEMENTAL · ENERGIA VETORIAL';
+    if(event.type==='shortcut-unlocked')text='SEGREDO DESCOBERTO · CONDUÍTE ANTIGO DESBLOQUEADO';
+    if(event.type==='shortcut-activated')text='ATALHO VETORIAL · TRECHO INTERMEDIÁRIO CONTORNADO';
   } else if(segmentAge>=0&&segmentAge<2.3&&state.segment?.id!=='earth-orbit') text=state.segment?.label||'';
   if(!text||age>2.3)return;
   const alpha=clamp(Math.min(age*5,(2.3-age)*2),0,1);g.save();g.globalAlpha=alpha;g.fillStyle='#06111ddf';g.fillRect(280,456,400,32);g.strokeStyle=kind==='impact'?'#ff8e9c':'#7fe7df';g.strokeRect(280,456,400,32);g.fillStyle=kind==='impact'?'#ffb4bd':'#c8fff2';g.font='700 12px system-ui';g.textAlign='center';g.fillText(text,480,477);g.restore();
