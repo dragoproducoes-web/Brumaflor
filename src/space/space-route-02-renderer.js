@@ -337,15 +337,22 @@ function drawSpaceAsteroids(g, state, time) {
     const x = asteroid.x, y = spaceWorldToScreenY(asteroid.y, state.cameraY), size = asteroid.radius * (asteroid.depthScale || 1);
     if (y < -size - 30 || y > 570 + size) continue;
     g.save(); g.translate(x, y); g.rotate(asteroid.rotation || 0); g.scale(asteroid.depthScale || 1, asteroid.depthScale || 1);
-    const nearLoot = !!asteroid.loot;
+    const nearLoot = !!asteroid.loot || asteroid.massClass === 'heavy' || asteroid.massClass === 'colossal';
+    const accent = asteroid.secret ? '#d5b5ff' : asteroid.massClass === 'colossal' ? '#e6bb87' : '#8be6e2';
     const rock = g.createLinearGradient(-size, -size, size, size);
     rock.addColorStop(0, nearLoot ? '#666b72' : '#a0a4a7');
     rock.addColorStop(.34, nearLoot ? '#303842' : '#626a73');
     rock.addColorStop(1, nearLoot ? '#10151e' : '#252d38');
-    polygon(g, [[-size*.92,-size*.22],[-size*.58,-size*.78],[size*.08,-size],[size*.72,-size*.66],[size,.05],[size*.54,size*.75],[-size*.16,size*.92],[-size*.85,size*.5]], rock, nearLoot ? '#7b969b' : '#b5b3aa', nearLoot ? 1.5 : 1);
-    g.strokeStyle = nearLoot ? '#8be6e2' : '#d0c6b2'; g.globalAlpha = nearLoot ? .72 : .24; g.lineWidth = nearLoot ? 1.5 : .8;
+    if (asteroid.massClass === 'colossal' || asteroid.secret) glow(g, 0, 0, size * 1.6, accent, asteroid.secret ? .22 : .12);
+    polygon(g, [[-size*.92,-size*.22],[-size*.58,-size*.78],[size*.08,-size],[size*.72,-size*.66],[size,.05],[size*.54,size*.75],[-size*.16,size*.92],[-size*.85,size*.5]], rock, nearLoot ? accent : '#b5b3aa', nearLoot ? 1.7 : 1);
+    g.strokeStyle = nearLoot ? accent : '#d0c6b2'; g.globalAlpha = nearLoot ? .8 : .24; g.lineWidth = nearLoot ? 1.7 : .8;
     g.beginPath(); g.moveTo(-size*.35,-size*.28); g.lineTo(size*.05,size*.08); g.lineTo(size*.28,-size*.04); g.stroke();
-    if (nearLoot) { g.globalAlpha = .9; g.fillStyle = '#83e8e4'; g.beginPath(); g.arc(size*.12, -size*.05, 2.2, 0, TAU); g.fill(); }
+    if (nearLoot) { g.globalAlpha = .95; g.fillStyle = accent; g.beginPath(); g.arc(size*.12, -size*.05, asteroid.massClass === 'colossal' ? 4.5 : 2.5, 0, TAU); g.fill(); }
+    if (asteroid.secret) {
+      g.globalAlpha = .85; g.strokeStyle = '#e2c5ff'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, size * .52, -.6, 1.1); g.stroke();
+      g.beginPath(); g.moveTo(-size*.2, size*.35); g.lineTo(size*.22, -size*.34); g.stroke();
+    }
     g.restore();
   }
 }
