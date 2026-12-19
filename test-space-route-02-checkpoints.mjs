@@ -45,6 +45,8 @@ const state = {
     ],
   },
   pickups: [{ id:'pending-life',kind:'life',amount:1,x:400,y:56500,w:24,h:24,age:1,collected:false }],
+  asteroids: [{id:'live-secret-rock',x:460,y:56510,radius:42,w:84,h:84,massClass:'colossal',vx:4,vy:8,health:30,maxHealth:96,loot:true,hazard:true,lootKind:'life',lootAmount:1,secret:true,depthScale:1.5,age:4}],
+  debrisBlocks: [{id:'live-debris',clusterId:'cluster-a',x:300,y:56520,w:40,h:32,health:16,maxHealth:38,age:2,lootKind:'life',lootAmount:1}],
   randomState: .618,
 };
 
@@ -60,6 +62,8 @@ assert.equal(loaded.checkpointId, record.checkpointId);
 assert.deepEqual(loaded.player.unlockedWeapons, ['vector-cannon','phase-lance']);
 assert.equal(loaded.escorts.units[0].integrity, 1);
 assert.equal(loaded.pickups[0].id, 'pending-life');
+assert.equal(loaded.asteroids[0].id, 'live-secret-rock');
+assert.equal(loaded.debrisBlocks[0].id, 'live-debris');
 
 const target = {
   id: state.id, status:'running', seed: 1, cameraY:0, elapsed:0, routeLength:96000,
@@ -85,6 +89,8 @@ assert.equal(target.player.ammo['phase-lance'], 24);
 assert.deepEqual(target.escorts.units.map(unit=>unit.integrity), [1,2]);
 assert.deepEqual(target.secrets.filter(secret=>secret.completed).map(secret=>secret.id), ['relay-cache-asteroids']);
 assert.equal(target.pickups[0].id, 'pending-life');
+assert.equal(target.asteroids[0].id, 'live-secret-rock', 'live special asteroids must survive checkpoint restore');
+assert.equal(target.debrisBlocks[0].id, 'live-debris', 'live destructible debris must survive checkpoint restore');
 assert.deepEqual(target.spawnedWaves, ['w1','w2'], 'previous waves are marked completed so they cannot respawn');
 assert.deepEqual(target.enemies, []);
 assert.deepEqual(target.playerProjectiles, []);
