@@ -134,7 +134,6 @@ function spawnRouteAsteroids(state) {
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
   for (let index = first; index <= last; index++) {
     if (state.spawnedAsteroids.includes(index)) continue;
-    const random = asteroidRandom(state.seed, index);
     const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
     if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
