@@ -7,7 +7,7 @@ const CHECKPOINT_MARKERS = Object.freeze({
   'checkpoint-deep-belt': 28000,
   'checkpoint-wreck-graveyard': 56000,
   'checkpoint-garden-exit': 70000,
-  'checkpoint-pre-lari': 84000,
+  'checkpoint-pre-lari': 83000,
 });
 const VALID_WEAPONS = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -30,6 +30,46 @@ function clonePickup(drop) {
   };
   if (typeof drop.weapon === 'string' && VALID_WEAPONS.has(drop.weapon)) safe.weapon = drop.weapon;
   return safe;
+}
+
+function cloneAsteroid(asteroid) {
+  if (!asteroid || typeof asteroid !== 'object' || typeof asteroid.id !== 'string' ||
+      ![asteroid.x, asteroid.y, asteroid.radius, asteroid.vx, asteroid.vy, asteroid.health, asteroid.maxHealth].every(finite)) return null;
+  const massClass = ['fragment','medium','heavy','colossal'].includes(asteroid.massClass) ? asteroid.massClass : 'fragment';
+  return {
+    id: asteroid.id.slice(0, 180), x: clamp(asteroid.x, -200, 1160), y: clamp(asteroid.y, -200000, 200000),
+    radius: clamp(asteroid.radius, 4, 100), w: clamp(finite(asteroid.w) ? asteroid.w : asteroid.radius * 2, 1, 200),
+    h: clamp(finite(asteroid.h) ? asteroid.h : asteroid.radius * 2, 1, 200), massClass,
+    vx: clamp(asteroid.vx, -1000, 1000), vy: clamp(asteroid.vy, -1000, 1000),
+    rotation: finite(asteroid.rotation) ? asteroid.rotation : 0,
+    rotationSpeed: finite(asteroid.rotationSpeed) ? clamp(asteroid.rotationSpeed, -10, 10) : 0,
+    health: clamp(asteroid.health, 0, 1000), maxHealth: clamp(asteroid.maxHealth, 1, 1000),
+    loot: !!asteroid.loot, hazard: asteroid.hazard !== false,
+    lootKind: typeof asteroid.lootKind === 'string' ? asteroid.lootKind.slice(0, 40) : null,
+    lootAmount: integer(asteroid.lootAmount) ? clamp(asteroid.lootAmount, 0, 9999) : 1,
+    weapon: typeof asteroid.weapon === 'string' && VALID_WEAPONS.has(asteroid.weapon) ? asteroid.weapon : null,
+    secret: !!asteroid.secret, secretResolved: !!asteroid.secretResolved,
+    lootClaimed: !!asteroid.lootClaimed, contactResolved: !!asteroid.contactResolved,
+    depthScale: finite(asteroid.depthScale) ? clamp(asteroid.depthScale, .2, 3) : 1,
+    age: finite(asteroid.age) ? clamp(asteroid.age, 0, 600) : 0,
+    destroyed: !!asteroid.destroyed,
+  };
+}
+
+function cloneDebrisBlock(block) {
+  if (!block || typeof block !== 'object' || typeof block.id !== 'string' ||
+      ![block.x, block.y, block.w, block.h, block.health, block.maxHealth].every(finite)) return null;
+  return {
+    id: block.id.slice(0, 180),
+    clusterId: typeof block.clusterId === 'string' ? block.clusterId.slice(0, 120) : block.id.slice(0, 180),
+    x: clamp(block.x, -200, 1160), y: clamp(block.y, -200000, 200000),
+    w: clamp(block.w, 1, 200), h: clamp(block.h, 1, 200),
+    health: clamp(block.health, 0, 1000), maxHealth: clamp(block.maxHealth, 1, 1000),
+    age: finite(block.age) ? clamp(block.age, 0, 600) : 0,
+    contactResolved: !!block.contactResolved, destroyed: !!block.destroyed,
+    lootKind: typeof block.lootKind === 'string' ? block.lootKind.slice(0, 40) : 'score',
+    lootAmount: integer(block.lootAmount) ? clamp(block.lootAmount, 0, 9999) : 1,
+  };
 }
 
 function cloneEscortState(escorts) {
@@ -64,7 +104,7 @@ function clonePlayer(player) {
   const ammo = {};
   const levels = {};
   for (const id of VALID_WEAPONS) {
-    ammo[id] = integer(player?.ammo?.[id]) ? clamp(player.ammo[id], 0, 999) : (id === 'vector-cannon' ? Infinity : 0);
+    ammo[id] = id === 'vector-cannon' ? 0 : (integer(player?.ammo?.[id]) ? clamp(player.ammo[id], 0, 999) : 0);
     levels[id] = integer(player?.weaponLevels?.[id]) ? clamp(player.weaponLevels[id], 0, 3) : (weapons.includes(id) ? 1 : 0);
   }
   const maxHealth = integer(player?.maxHealth) ? clamp(player.maxHealth, 1, 12) : SPACE_ROUTE_02.player.health;
@@ -127,6 +167,8 @@ export function createSpaceRouteCheckpoint(state, marker) {
     debrisBlocksDestroyedByCluster: Object.fromEntries(Object.entries(state.debrisBlocksDestroyedByCluster || {})
       .filter(([key, value]) => typeof key === 'string' && integer(value) && value >= 0 && value <= 3).slice(0, 64)),
     pickups: (Array.isArray(state.pickups) ? state.pickups : []).map(clonePickup).filter(Boolean).slice(0, 48),
+    asteroids: (Array.isArray(state.asteroids) ? state.asteroids : []).map(cloneAsteroid).filter(Boolean).slice(0, 96),
+    debrisBlocks: (Array.isArray(state.debrisBlocks) ? state.debrisBlocks : []).map(cloneDebrisBlock).filter(Boolean).slice(0, 96),
   };
 }
 
@@ -147,6 +189,8 @@ export function validateSpaceRouteCheckpoint(record) {
       !VALID_WEAPONS.has(record.player.weapon) || !record.player.unlockedWeapons.includes(record.player.weapon) ||
       !record.escorts || !Array.isArray(record.escorts.units) || record.escorts.units.length !== 2 ||
       !Array.isArray(record.pickups) || record.pickups.length > 48 ||
+      !Array.isArray(record.asteroids) || record.asteroids.length > 96 ||
+      !Array.isArray(record.debrisBlocks) || record.debrisBlocks.length > 96 ||
       !Array.isArray(record.secrets) || !Array.isArray(record.claimedLoot) ||
       !Array.isArray(record.spawnedWaves) || !Array.isArray(record.checkpointProgress)) return false;
   return record.escorts.units.every((unit, index) => unit === null ||
@@ -219,6 +263,8 @@ export function applySpaceRouteCheckpoint(state, record) {
   state.checkpointProgress = [...new Set([...record.checkpointProgress, record.checkpointId])];
   state.debrisBlocksDestroyedByCluster = { ...record.debrisBlocksDestroyedByCluster };
   state.pickups = record.pickups.map(drop => ({ ...drop }));
+  state.asteroids = record.asteroids.map(asteroid => ({ ...asteroid }));
+  state.debrisBlocks = record.debrisBlocks.map(block => ({ ...block }));
   state.collected = JSON.parse(JSON.stringify(record.collected));
   state.enemies = [];
   state.playerProjectiles = [];
