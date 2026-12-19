@@ -92,6 +92,9 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
 @media(max-height:440px){.overlay#pause-overlay{padding-top:76px}.space-pause-panel{padding:10px}.space-pause-layout{min-height:120px}.space-pause-content{min-height:110px;padding:10px}.pause-status-strip{margin:6px 0 2px}.pause-status-strip span{padding:5px 7px}.space-pause-panel>.copy{margin-bottom:6px}}
 
 
+
+/* Keep persistent navigation below the full HUD row on touch devices. */
+@media(max-width:760px),(pointer:coarse){#top-actions{top:40px;bottom:auto;right:8px}}
 </style>
 </head>
 <body>
