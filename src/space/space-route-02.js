@@ -383,6 +383,4 @@ function bindSpaceTouchControls() {
 }
 bindSpaceTouchControls();
 
-bindSpaceTouchControls();
-
 requestAnimationFrame(frame);
