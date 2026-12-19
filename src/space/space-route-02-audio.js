@@ -62,6 +62,14 @@ const cues = Object.freeze({
   'asteroid-destroyed': Object.freeze([
     Object.freeze({ start: 190, end: 540, duration: 0.18, volume: 0.055, type: 'triangle' }),
   ]),
+  'shortcut-unlocked': Object.freeze([
+    Object.freeze({ start: 330, end: 880, duration: 0.32, volume: 0.06, type: 'sine' }),
+    Object.freeze({ start: 550, end: 1100, duration: 0.22, volume: 0.035, type: 'triangle' }),
+  ]),
+  'shortcut-activated': Object.freeze([
+    Object.freeze({ start: 110, end: 420, duration: 0.42, volume: 0.075, type: 'sawtooth' }),
+    Object.freeze({ start: 660, end: 260, duration: 0.3, volume: 0.045, type: 'triangle' }),
+  ]),
 });
 
 const fireCues = Object.freeze({
