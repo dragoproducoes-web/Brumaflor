@@ -288,7 +288,7 @@ function transition(){
   if(!input.edge('interact'))return;
   const cx=player.x+player.w/2;
   const nearbyCheckpoint=world.checkpoints.find(cp=>cp.room===player.room&&Math.hypot(cx-cp.x,(player.y+player.h/2)-(cp.y-25))<122);
-  if(nearbyCheckpoint){openComputaflorMenu(nearbyCheckpoint);return;}
+  if(nearbyCheckpoint){if(input.held('fire'))return;openComputaflorMenu(nearbyCheckpoint);return;}
   let nearest=null,nearestD=104;
   for(const puzzle of world.puzzles.filter(q=>q.room===player.room&&!q.solved))for(const device of puzzle.devices){const d=Math.hypot(cx-device.x,(player.y+player.h/2)-device.y);if(d<nearestD){nearest={puzzle,device};nearestD=d;}}
   if(nearest){const {puzzle,device}=nearest,result=world.interactPuzzle(puzzle.id,device.index);if(result.status==='solved')solvePuzzle(puzzle);else if(result.status==='wrong')say('ORDEM INCORRETA. A PISTA ESTÁ NO AMBIENTE.',2.2);else if(result.status==='progress')say('SEQUÊNCIA CORRETA · '+result.progress+'/'+puzzle.devices.length,1.5);else if(result.status==='incomplete')say('CIRCUITO INCOMPLETO · LEIA A PISTA E AJUSTE AS LINHAS.',2.5);else if(result.status==='mistimed')say('FORA DE SINCRONIA · AGUARDE O ARCO LUMINOSO.',1.8);else if(result.status==='toggled')say(device.label+': '+(result.active?'ATIVA':'DESATIVADA'),1.4);saveGame(player,world);hasSave=true;return;}
@@ -298,7 +298,7 @@ function transition(){
   doorFade={portal:po,destination:dest,elapsed:0,switched:false,startX:player.x,startY:player.y,targetX:po.at-player.w/2,targetY:(po.floorY??820)-player.h};player.state='doorEnter';player.doorProgress=0;player.anim=0;
 }
 function update(dt){
-  if(state!=='play'||controlsDialog.open||checkpointMenuOpen)return;
+  if(state!=='play'||controlsDialog.open||checkpointMenuOpen||input.orientationBlocked)return;
   if(doorFade){
     if(!doorFade.switched){
       const duration=DOOR_FADE_DURATION*.62,progress=Math.min(1,doorFade.elapsed/duration),ease=progress*progress*(3-2*progress);

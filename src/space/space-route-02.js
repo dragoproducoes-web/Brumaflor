@@ -1,4 +1,5 @@
 import { Input } from '../input.js';
+import { createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch, beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction, readSpaceTouchFrame } from './spacecraft-touch-controls.js';
 import { createSpaceRoute02, updateSpaceRoute02, getSpaceMissionResult, setSpaceRouteTestInfiniteHealth } from './space-route-02-engine.js';
 import { renderSpaceRoute02, mapSpacePointerToPlayfield } from './space-route-02-renderer.js';
 import { applySpaceRoute02Result, getSpaceRoute02Profile } from './space-route-02-progression.js';
@@ -10,6 +11,7 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d', { alpha: false });
 const input = new Input();
 input.setContext('ship-topdown');
+const spaceTouchState = createSpaceTouchState();
 const audio = new AudioFeedback();
 const SETTINGS_KEY = 'brumaflor-presentation-settings-v1';
 const presentationSettings = (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch { return {}; } })();
@@ -58,7 +60,7 @@ window.addEventListener('keydown', () => audio.unlock(), { once: true, capture: 
 function setPause(value) {
   if (!started || !state || state.status !== 'running') return;
   paused = !!value; pauseOverlay.hidden = !paused;
-  if (paused) { input.releaseAll(); renderSpacePausePage(activePausePage); }
+  if (paused) { releaseSpaceTouchControls(); input.releaseAll(); renderSpacePausePage(activePausePage); }
 }
 function renderSpacePausePage(page = activePausePage) {
   if (!state || !pauseContent || !pauseNavigation) return;
@@ -95,6 +97,8 @@ function renderSpacePausePage(page = activePausePage) {
     const bindings = input.getContextBindings('ship-topdown');
     const names = { moveLeft:'Esquerda', moveRight:'Direita', moveUp:'Cima', moveDown:'Baixo', fire:'Disparo', focus:'Foco', boost:'Dash', special:'Ruptura Vetorial', bomb:'Bomba / EMP', switchWeapon:'Trocar arma', pause:'Pausa' };
     list(Object.entries(names).map(([key,label]) => `${label}: ${bindings[key] || '—'}`));
+    paragraph('TOQUE — polegar esquerdo: deslize para pilotar; dois flicks rápidos na mesma direção executam o dash. Polegar direito: arraste para baixo para disparar continuamente, deslize para cima para foco e toque duas vezes para trocar de arma.');
+    paragraph('BOMBA / EMP e RUPTURA VETORIAL ficam nos dois comandos separados no canto inferior direito.');
     action('EDITAR MAPEAMENTO', openControls);
   } else if (page === 'settings') {
     heading.textContent = 'APRESENTAÇÃO E ÁUDIO'; pauseContent.append(heading);
@@ -127,7 +131,7 @@ function startMission(mode = 'campaign') {
   testDiagnostics.textContent = '';
   if (testMode && testInfiniteStart) testInfiniteStart.checked = !!state.player.infiniteHealth;
   updateTestTools();
-  input.releaseAll();
+  releaseSpaceTouchControls(); input.releaseAll();
 }
 function updateTestTools() {
   if (!testInfiniteButton) return;
@@ -218,14 +222,29 @@ function persistLocalResult() {
   endOverlay.hidden = false;
 }
 
+function releaseSpaceTouchControls() {
+  const now = performance.now();
+  if (spaceTouchState.leftPointerId !== null) endLeftTouch(spaceTouchState, spaceTouchState.leftPointerId, spaceTouchState.leftStart?.x || 0, spaceTouchState.leftStart?.y || 0, now, true);
+  if (spaceTouchState.rightPointerId !== null) endRightTouch(spaceTouchState, spaceTouchState.rightPointerId, spaceTouchState.rightStart?.x || 0, spaceTouchState.rightStart?.y || 0, now, true);
+  spaceTouchState.previousFlick = null;
+  readSpaceTouchFrame(spaceTouchState);
+}
+
 function inputFrame() {
+  const touch = readSpaceTouchFrame(spaceTouchState);
+  if (touch.dash) input.dashDirection = touch.dashDirection;
   return {
     moveLeft: input.held('moveLeft'), moveRight: input.held('moveRight'),
     moveUp: input.held('moveUp'), moveDown: input.held('moveDown'),
-    moveX: input.joystickActive ? input.touchAxes.x : null, moveY: input.joystickActive ? input.touchAxes.y : null,
-    focus: input.held('focus'),
-    fire: input.held('fire'), boost: input.held('boost') || input.edge('dash'), boostDirection: input.dashDirection,
-    specialPressed: input.edge('special'), bombPressed: input.edge('bomb'), switchWeapon: input.edge('switchWeapon'),
+    moveX: touch.moveX !== null ? touch.moveX : (input.joystickActive ? input.touchAxes.x : null),
+    moveY: touch.moveY !== null ? touch.moveY : (input.joystickActive ? input.touchAxes.y : null),
+    focus: input.held('focus') || touch.focus,
+    fire: input.held('fire') || touch.fire,
+    boost: input.held('boost') || input.edge('dash') || touch.dash,
+    boostDirection: input.dashDirection,
+    specialPressed: input.edge('special') || touch.specialPressed,
+    bombPressed: input.edge('bomb') || touch.bombPressed,
+    switchWeapon: input.edge('switchWeapon') || touch.switchWeapon,
   };
 }
 
@@ -242,7 +261,7 @@ function frame(now) {
   }
   if (!paused && !controlsPanel.hidden) input.releaseAll();
   const fireCooldownBefore = state.player.fireCooldown;
-  const wasFiring = input.held('fire');
+  const wasFiring = input.held('fire') || spaceTouchState.fire;
   if (!paused && controlsPanel.hidden && state.status === 'running') updateSpaceRoute02(state, inputFrame(), dt);
   if (!paused && controlsPanel.hidden) playMissionAudio(fireCooldownBefore, wasFiring);
   let renderMs = 0;
@@ -264,7 +283,7 @@ function renderControls() {
   controlsList.replaceChildren();
   const actions = [
     ['moveLeft','Mover à esquerda'],['moveRight','Mover à direita'],['moveUp','Mover para cima'],['moveDown','Mover para baixo'],
-    ['fire','Disparar'],['focus','Foco / esquiva precisa'],['boost','Dash curto (Shift ou toque duplo nos direcionais)'],['special','Ruptura Vetorial'],['bomb','Bomba / EMP'],['switchWeapon','Trocar arma'],['pause','Pausar'],
+    ['fire','Disparar'],['focus','Foco / esquiva precisa'],['boost','Dash curto (Shift ou duplo flick no polegar esquerdo)'],['special','Ruptura Vetorial'],['bomb','Bomba / EMP'],['switchWeapon','Trocar arma'],['pause','Pausar'],
   ];
   const bindings = input.getContextBindings('ship-topdown');
   for (const [action,label] of actions) {
@@ -310,6 +329,61 @@ canvas.addEventListener('pointerdown', event => {
   if (point) canvas.dataset.pointer = `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
 });
 window.addEventListener('blur', () => { if (started && state?.status === 'running') setPause(true); });
-window.addEventListener('pagehide', () => { input.releaseAll(); cancelAnimationFrame(raf); });
+window.addEventListener('pagehide', () => { releaseSpaceTouchControls(); input.releaseAll(); cancelAnimationFrame(raf); });
+
+function bindSpaceTouchControls() {
+  const leftZone = byId('space-touch-left-zone');
+  const rightZone = byId('space-touch-right-zone');
+  const active = () => started && !paused && state?.status === 'running' && intro.hidden && controlsPanel.hidden;
+  if (leftZone) {
+    leftZone.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0) return;
+      if (!beginLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
+      event.preventDefault();
+      try { leftZone.setPointerCapture(event.pointerId); } catch {}
+    });
+    leftZone.addEventListener('pointermove', event => {
+      if (event.pointerId !== spaceTouchState.leftPointerId) return;
+      event.preventDefault(); moveLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
+    });
+    const finishLeft = (event, cancelled = false) => {
+      if (event.pointerId !== spaceTouchState.leftPointerId) return;
+      event.preventDefault?.();
+      endLeftTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
+    };
+    leftZone.addEventListener('pointerup', event => finishLeft(event));
+    leftZone.addEventListener('pointercancel', event => finishLeft(event, true));
+    leftZone.addEventListener('lostpointercapture', event => finishLeft(event, true));
+  }
+  if (rightZone) {
+    rightZone.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0) return;
+      if (!beginRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now())) return;
+      event.preventDefault();
+      try { rightZone.setPointerCapture(event.pointerId); } catch {}
+    });
+    rightZone.addEventListener('pointermove', event => {
+      if (event.pointerId !== spaceTouchState.rightPointerId) return;
+      event.preventDefault(); moveRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY);
+    });
+    const finishRight = (event, cancelled = false) => {
+      if (event.pointerId !== spaceTouchState.rightPointerId) return;
+      event.preventDefault?.();
+      endRightTouch(spaceTouchState, event.pointerId, event.clientX, event.clientY, performance.now(), cancelled);
+    };
+    rightZone.addEventListener('pointerup', event => finishRight(event));
+    rightZone.addEventListener('pointercancel', event => finishRight(event, true));
+    rightZone.addEventListener('lostpointercapture', event => finishRight(event, true));
+  }
+  document.querySelectorAll('[data-space-action]').forEach(button => {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault(); event.stopPropagation();
+      if (!active()) return;
+      pressSpaceAuxAction(spaceTouchState, button.dataset.spaceAction);
+    });
+    button.addEventListener('click', event => event.preventDefault());
+  });
+}
+bindSpaceTouchControls();
 
 requestAnimationFrame(frame);

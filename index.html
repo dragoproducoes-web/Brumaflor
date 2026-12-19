@@ -32,8 +32,10 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
 @media(pointer:fine){#touch{display:none}}
 @media(pointer:coarse){.hint{display:none}}
 /* Correção de sobreposição: navegação no topo, controles de jogo na faixa inferior. */
-#topbar{left:auto;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;z-index:10}
-#touch{inset:0;padding:0;align-items:stretch}
+#topbar{left:auto;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:auto;z-index:10;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:min(76vw,590px)}
+#topbar .mobile-utility{display:none}
+@media(pointer:coarse){#topbar .mobile-utility{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:7px 9px;font-size:10px;touch-action:manipulation}#mobile-interact{min-width:48px;min-height:44px}}
+#touch{inset:0;padding:0;align-items:stretch;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #virtual-joystick-zone{position:absolute;left:0;bottom:0;width:46%;height:78%;pointer-events:auto;touch-action:none;z-index:1}
 #virtual-joystick-base{position:absolute;width:112px;height:112px;border:2px solid #b5d8e477;border-radius:50%;background:#07152266;box-shadow:inset 0 0 22px #70c8df22,0 4px 18px #0007;transform:translate(-50%,-50%);pointer-events:none}
 #virtual-joystick-base[hidden]{display:none}
@@ -42,7 +44,7 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
 #touch .touch-right{position:absolute;right:12px;bottom:7px;z-index:2;pointer-events:auto}
 
 @media(max-width:700px){#topbar{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}.menu-panel{padding:18px}.menu-actions{max-width:100%}.controls-grid{grid-template-columns:1fr}.touch-right{gap:3px}.aim-pad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px)}.aim-pad button{width:34px;height:34px}.action-pad{grid-template-columns:repeat(2,48px);grid-template-rows:repeat(4,40px);gap:3px}.action-pad button{width:48px;height:40px;font-size:10px}.move-pad{grid-template-columns:repeat(2,43px);gap:4px}.move-pad button{width:43px;height:48px}}
-@media(orientation:portrait){#shell{width:100vw;height:56.25vw;transform:rotate(90deg);transform-origin:center}body{background:#02060b}}
+@media(orientation:portrait){body{background:#02060b}}
 
 #pause-screen{padding:18px;background:#020711b4;backdrop-filter:blur(5px)}
 #pause-panel{width:min(1040px,97%);max-height:92%;grid-template-columns:176px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px;padding:18px;background:linear-gradient(145deg,#0b1c29f5,#07121df5);border:1px solid #6a879a88;border-radius:13px;box-shadow:0 18px 70px #000d}
@@ -65,6 +67,48 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
 .computaflor-destination-info{display:flex;flex-direction:column;gap:4px;min-width:0}.computaflor-destination-info strong{font-size:13px;color:#e8f7ed}.computaflor-destination-info small{font-size:9px;color:#9bbeb3;letter-spacing:.7px}
 .computaflor-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.computaflor-actions button,#computaflor-close{font-size:9px;padding:8px 10px;white-space:nowrap}.computaflor-actions button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:650px){.phase-grid{grid-template-columns:1fr}.phase-card{min-height:130px}#pause-panel{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);padding:12px}#pause-head{display:block}#pause-description{max-width:none;text-align:left}#pause-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:144px;border-right:0;border-bottom:1px solid #4d6b7b55;padding:0 0 8px}#computaflor-destination{display:block}.computaflor-destination{align-items:flex-start;flex-direction:column}.computaflor-actions{justify-content:flex-start}}
+
+
+/* Brumaflor Mobile: movimento e mira independentes com dois polegares. */
+#mobile-gesture-zone{position:absolute;right:0;bottom:0;width:54%;height:78%;z-index:1;pointer-events:auto;touch-action:none}
+#mobile-gesture-zone.active{background:linear-gradient(270deg,#79e5df0c,transparent)}
+#mobile-gesture-zone.firing{background:linear-gradient(270deg,#e9878730,transparent)}
+#mobile-gesture-zone>span,#virtual-joystick-zone::after{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));padding:6px 9px;border:1px solid #91d8d244;border-radius:20px;background:#07152266;color:#c7e8e8aa;font-size:9px;letter-spacing:.6px;pointer-events:none}
+#mobile-gesture-zone>span{right:14px}
+#virtual-joystick-zone::after{content:'FLICK PARA MIRAR';left:14px}
+#mobile-interact{display:none}
+@media(pointer:coarse){
+ #topbar button{min-height:44px;min-width:44px;padding:8px 10px}
+ #mobile-interact{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:8px 10px;background:#1c574fdd;border-color:#85e5ce;font-size:10px;pointer-events:auto;touch-action:manipulation}
+
+ #mobile-gesture-zone{width:54%;height:78%}
+}
+#legacy-touch-controls{display:none}
+@media(pointer:coarse){
+ body:not(.mobile-platformer) #legacy-touch-controls{display:flex}
+ body:not(.mobile-platformer) #mobile-gesture-zone,
+ body:not(.mobile-platformer) #mobile-utility-toggle,
+ body:not(.mobile-platformer) #mobile-utility-tray,
+ body:not(.mobile-platformer) #mobile-interact{display:none!important}
+}
+
+/* Etapa 3 — controles mobile sem elementos decorativos ou sobreposição do HUD. */
+#shell,#shell *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#shell input,#shell textarea,#shell select,#shell [contenteditable="true"]{user-select:text;-webkit-user-select:text}
+#virtual-joystick-zone::after,#mobile-gesture-zone>span{display:none!important;content:none!important}
+#virtual-joystick-base,#virtual-joystick-knob{display:none!important}
+#mobile-gesture-zone.active,#mobile-gesture-zone.firing{background:transparent!important}
+#mobile-gesture-zone{background:transparent!important;outline:0!important;border:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+#virtual-joystick-zone{-webkit-tap-highlight-color:transparent;background:transparent!important;outline:0!important;border:0!important;box-shadow:none!important}
+#topbar .mobile-utility{position:fixed;right:auto;top:calc(62px + env(safe-area-inset-top));bottom:auto;display:inline-flex!important;align-items:center;justify-content:center;min-width:38px;min-height:32px;height:32px;padding:4px 6px;font-size:8px;opacity:.76;box-shadow:0 2px 7px #0008;-webkit-tap-highlight-color:transparent}
+#topbar [data-control="grenade"]{right:calc(12px + 46px);border-radius:50%;background:#594226;border-color:#f0c477}
+#topbar [data-control="emp"]{right:12px;border-radius:6px 10px 6px 10px;background:#40356c;border-color:#b4a0ff}
+#orientation-gate{display:none;position:absolute;inset:0;z-index:30;align-items:center;justify-content:center;background:#050b13f5;text-align:center;padding:28px}
+#orientation-gate>div{display:flex;flex-direction:column;gap:12px;max-width:320px}
+#orientation-gate strong{font-size:clamp(24px,7vw,38px);letter-spacing:3px;color:#e9d29a}
+#orientation-gate span{font-size:14px;line-height:1.5;color:#c4d8df}
+@media(orientation:portrait){#orientation-gate{display:flex}#topbar .mobile-utility{display:none!important}}
+@media(pointer:fine){#topbar .mobile-utility{display:none!important}}
 
 </style>
 </head>
@@ -132,14 +176,13 @@ button,select{border:1px solid #7895a8;background:#101e2dcc;color:#eaf8ff;border
   <div id="controls-grid" class="controls-grid"></div>
   <div class="dialog-actions"><button id="reset-controls">RESTAURAR PADRÃO</button><button id="save-controls" class="primary">CONCLUIR</button></div>
  </dialog>
- <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button id="top-controls">TECLAS</button></div>
- <div id="touch">
-  <div id="virtual-joystick-zone" aria-label="Direcional analógico virtual"><div id="virtual-joystick-base" hidden><div id="virtual-joystick-knob"></div></div></div>
-  <div class="touch-cluster touch-right">
-   <div class="touch-section"><span class="touch-label">MIRA</span><div class="aim-pad"><button class="touch-btn" data-control="aimUp" style="grid-column:2;grid-row:1">↑</button><button class="touch-btn" data-control="aimLeft" style="grid-column:1;grid-row:2">←</button><button class="touch-btn" data-control="aimRight" style="grid-column:3;grid-row:2">→</button><button class="touch-btn" data-control="aimDown" style="grid-column:2;grid-row:3">↓</button></div></div>
-   <div class="touch-section"><span class="touch-label">AÇÕES</span><div class="action-pad"><button class="touch-btn" data-control="fire">TIRO</button><button class="touch-btn" data-control="jump">PULO</button><button class="touch-btn" data-control="dash">DASH</button><button class="touch-btn" data-control="interact">USAR</button><button class="touch-btn" data-control="switch">ARMA</button><button class="touch-btn" data-control="map">MAPA</button><button class="touch-btn" data-control="grenade">GRAN.</button><button class="touch-btn" data-control="emp">EMP</button></div></div>
-  </div>
+ <div id="topbar"><button id="pause">Ⅱ PAUSAR</button><button id="map-toggle">MAPA</button><button class="touch-btn mobile-utility" data-control="grenade" type="button" title="Granada">GRAN.</button><button class="touch-btn mobile-utility" data-control="emp" type="button" title="Pulso eletromagnético">EMP</button><button id="top-controls">TECLAS</button></div>
+ <div id="touch" data-context="platformer">
+  <div id="virtual-joystick-zone" aria-label="Direcional analógico virtual invisível"></div>
+  <div id="mobile-gesture-zone" aria-label="Arraste para baixo e segure para atirar; flick para cima para pular; flick lateral para dash"><span>↓ ATIRAR · ↑ PULAR · ↔ DASH</span></div>
+  
  </div>
+ <div id="orientation-gate" role="status" aria-live="polite"><div><strong>GIRE O IPHONE</strong><span>Brumaflor foi projetada para jogar na horizontal.</span></div></div>
  <div class="hint">A/D mover · W/S mirar · K pular · J ou clique esquerdo atirar · G granada · L trocar arma · I interagir · 1–6 selecionar armas · B EMP · M mapa global · H minimapa · S+J descer plataforma · ESC pausa · toque duplo A/D: dash</div>
 </main>
 <div id="boot-error" hidden></div>

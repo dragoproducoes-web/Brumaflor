@@ -346,12 +346,13 @@ export class Renderer{
   this.rr(59,48,105,7,2,'#07121b','#476c78');
   if(energy>0){g.save();g.beginPath();g.roundRect(60,49,103*energy/100,5,1.5);g.clip();const grad=g.createLinearGradient(60,0,163,0);grad.addColorStop(0,'#4f9f8b');grad.addColorStop(.7,'#8ee4c3');grad.addColorStop(1,'#d5ffd6');g.fillStyle=grad;g.fillRect(60,49,103*energy/100,5);g.restore();}
   this.rr(340,8,280,24,6,'#07101db8','#536f8255');g.fillStyle='#f3e4c6';g.font='bold 10px system-ui';g.textAlign='center';g.fillText(room.name||room.id,480,24);g.textAlign='left';
-  this.rr(784,8,166,52,6,'#07101dba','#536f8266');
+  // Weapon and ammunition status sits below health, clear of pause/map controls.
+  this.rr(10,66,166,52,6,'#07101dba','#536f8266');
   const names=['RIFLE','DISPERSOR','FOGUETE','ESPINHOS','ARCO DE FASE','MÍSSIL'],keys=['rifle','spread','rocket','thorn','arc','seeker'];
   const ammo=p.weapon===0?'∞':String(p.ammo?.[keys[p.weapon]]??0);
-  g.fillStyle='#8fe7df';g.font='bold 7px system-ui';g.fillText('ARMA',792,19);
-  g.fillStyle='#f4e6c8';g.font='bold 9px system-ui';g.fillText(names[p.weapon]||'RIFLE',792,31);
-  g.fillStyle='#c3d8e3';g.font='bold 6.5px system-ui';g.fillText(`MUN. ${ammo} · EMP ${p.empCharges??2}/4`,792,43);g.fillText(`GRANADAS ${p.grenades??0}/5`,792,54);
+  g.fillStyle='#8fe7df';g.font='bold 7px system-ui';g.fillText('ARMA',17,77);
+  g.fillStyle='#f4e6c8';g.font='bold 9px system-ui';g.fillText(names[p.weapon]||'RIFLE',17,89);
+  g.fillStyle='#c3d8e3';g.font='bold 6.5px system-ui';g.fillText(`MUN. ${ammo} · EMP ${p.empCharges??2}/4`,17,101);g.fillText(`GRANADAS ${p.grenades??0}/5`,17,112);
   if(!ui.map&&ui.showMinimap!==false)this.miniMap(world,room.id,p);
   if(ui.map)this.map(world,room.id,p);
  }
