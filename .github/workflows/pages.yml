@@ -3,7 +3,7 @@ name: Deploy Brumaflor to GitHub Pages
 
 on:
   push:
-    branches: ["main", "feat/iphone-two-thumb-controls", "feat/space-route-02-tuning"]
+    branches: ["main", "feat/iphone-two-thumb-controls", "feat/space-route-02-tuning", "fix/space-route-02-iphone-density"]
   workflow_dispatch:
 
 permissions:
