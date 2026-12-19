@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import {
   createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch,
   beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction,
@@ -88,6 +90,16 @@ frame = readSpaceTouchFrame(auxiliary);
 assert.equal(frame.bombPressed, true);
 assert.equal(frame.specialPressed, true);
 assert.equal(frame.fire, false, 'auxiliary actions must not activate combat gesture');
-assert.equal(frame.bombPressed, false, 'auxiliary actions are consumed once');
+assert.equal(readSpaceTouchFrame(auxiliary).bombPressed, false, 'auxiliary actions are consumed once');
+assert.equal(readSpaceTouchFrame(auxiliary).specialPressed, false, 'special action is consumed once');
+
+const syntax = spawnSync(process.execPath, ['--check', 'src/space/space-route-02.js'], { encoding: 'utf8' });
+assert.equal(syntax.status, 0, 'space route module must parse: ' + syntax.stderr);
+const html = readFileSync('space-route-02.html', 'utf8');
+assert.match(html, /id="space-touch-left-zone"/);
+assert.match(html, /id="space-touch-right-zone"/);
+assert.match(html, /data-space-action="bomb"/);
+assert.match(html, /data-space-action="special"/);
+assert.doesNotMatch(html, /data-control="boost"/, 'the touch UI must not expose a separate dash button');
 
 console.log('PASS: spacecraft touch state machine — analog steering, four-way double-flick dash, combat gestures, weapon double-tap, cancellation and auxiliary isolation');
