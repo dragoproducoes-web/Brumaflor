@@ -1034,6 +1034,8 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   if (!state.preBossGateActive) {
     for (const patrol of state.patrols || []) {
       if (state.spawnedPatrols.includes(patrol.id) || state.cameraY < patrol.worldY) continue;
+      // A direct test jump or a long combat lock must never dump an entire backlog beside the player.
+      if (state.cameraY - patrol.worldY > 760) { state.spawnedPatrols.push(patrol.id); continue; }
       // Leave a hard cap while filling quiet gaps between the larger authored waves.
       if (state.enemies.length > 16) continue;
       state.spawnedPatrols.push(patrol.id);
