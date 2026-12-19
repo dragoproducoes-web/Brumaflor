@@ -22,6 +22,23 @@ updateSpaceRoute02(a, {}, 0.016);
 assert.ok(a.player.armor < armorBefore || a.player.health < a.player.maxHealth, 'asteroid contact must damage the player');
 assert.ok(hazard.depthScale > 1 || hazard.loot, 'loot-bearing asteroids must be visually marked as near-depth objects');
 
+const knockbackState = createSpaceRoute02({ seed: 703 });
+knockbackState.waves = [];
+const shipBefore = { x: knockbackState.player.x, vx: knockbackState.player.vx };
+const shipHitbox = getSpaceRoutePlayerHitbox(knockbackState.player);
+knockbackState.asteroids = [{
+  id: 'integration-heavy-impact', x: shipHitbox.x + shipHitbox.w / 2,
+  y: shipHitbox.y + shipHitbox.h / 2, radius: 42, w: 84, h: 84,
+  vx: 0, vy: 0, rotation: 0, rotationSpeed: 0,
+  massClass: 'heavy', health: 72, maxHealth: 72,
+  loot: false, hazard: true, contactResolved: false, depthScale: 1.35,
+  age: 0, destroyed: false,
+}];
+updateSpaceRoute02(knockbackState, {}, 0.016);
+assert.ok(knockbackState.player.vx < shipBefore.vx, 'asteroid collision must transfer a physical horizontal impulse to the ship');
+assert.ok(knockbackState.player.x < shipBefore.x, 'asteroid collision must visibly displace the ship away from impact');
+assert.ok(knockbackState.cameraEvents.some(event => event.type === 'asteroid-impact' && event.massClass === 'heavy'), 'impact telemetry must record the physical asteroid class');
+
 const lootState = createSpaceRoute02({ seed: 702 });
 lootState.cameraY = 4200; lootState.waves = [];
 const lootRock = {

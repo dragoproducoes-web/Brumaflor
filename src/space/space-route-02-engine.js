@@ -1,4 +1,8 @@
-import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, getRouteSegmentAt } from './space-route-02-data.js';
+import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
+import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
+import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
+import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -59,6 +63,7 @@ function createBoss(cameraY) {
 export function createSpaceRoute02({ seed = 1, profile = null, testMode = false, infiniteHealth = false } = {}) {
   const random = rng(seed);
   const waves = createRouteWaves(seed);
+  const patrols = createRoutePatrols(seed);
   const validWeapons = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
   const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
   const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
@@ -70,8 +75,11 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
   const state = {
     id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, testMode: !!testMode,
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed,
-    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
+    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
+    escorts: createSpaceEscortState(), elementalsSpawned: [],
+    checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
+    routeShortcut: createSpaceRouteShortcutState(),
     player: {
       x: SPACE_ROUTE_02.player.x, y: SPACE_ROUTE_02.player.screenY, screenY: SPACE_ROUTE_02.player.screenY,
       w: SPACE_ROUTE_02.player.width, h: SPACE_ROUTE_02.player.height,
@@ -120,14 +128,10 @@ function spawnDrop(state, enemy) {
 
 export function spawnSpaceRouteDrop(state, enemy) { if (!state || !enemy) return false; const before = state.pickups.length; spawnDrop(state, enemy); return state.pickups.length > before; }
 
-const ASTEROID_BELT_WINDOWS = [[14000, 28000], [48500, 55500], [70500, 79000]];
+const ASTEROID_BELT_WINDOWS = [[14000, 28000], [33000, 38500], [48500, 55500], [62000, 68500], [70500, 79000], [84500, 93000]];
 const ASTEROID_BELT_START = ASTEROID_BELT_WINDOWS[0][0];
 const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
 const ASTEROID_WORLD_STEP = 420;
-
-function asteroidRandom(seed, index) {
-  return rng((Number(seed) ^ Math.imul(index + 1, 0x45d9f3b)) >>> 0);
-}
 
 function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
@@ -135,28 +139,19 @@ function spawnRouteAsteroids(state) {
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
   for (let index = first; index <= last; index++) {
     if (state.spawnedAsteroids.includes(index)) continue;
-    const random = asteroidRandom(state.seed, index);
     const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
     if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    const radius = 13 + random() * 19;
-    const entersLeft = random() > 0.5;
-    const loot = random() < 0.27;
-    const lootKinds = ['vector-cell', 'armor', 'bomb', 'score'];
-    const lootKind = lootKinds[Math.floor(random() * lootKinds.length)];
-    const speed = 95 + random() * 110;
-    state.asteroids.push({
-      id: `route02-asteroid-${index}`, x: entersLeft ? -radius * 1.6 : 960 + radius * 1.6,
-      y: worldY, radius, w: radius * 2, h: radius * 2,
-      vx: entersLeft ? speed : -speed, vy: 72 + random() * 92,
-      rotation: random() * Math.PI * 2, rotationSpeed: (random() - 0.5) * 1.25,
-      health: loot ? 32 : 44, maxHealth: loot ? 32 : 44,
-      loot, hazard: true, lootKind: loot ? lootKind : null,
-      lootAmount: lootKind === 'vector-cell' ? 24 : 1,
-      lootClaimed: false, contactResolved: false,
-      depthScale: loot ? 1.24 : 0.74 + random() * 0.2,
-      age: 0, destroyed: false,
-    });
+    const asteroid = createRouteAsteroid(state.seed, index, worldY);
+    if (index === 85) {
+      // Guaranteed secret core: one high-risk relic opens the optional mid-route conduit.
+      Object.assign(asteroid, {
+        radius: 46, w: 92, h: 92, massClass: 'colossal',
+        health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
+        lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
+      });
+    }
+    state.asteroids.push(asteroid);
     state.spawnedAsteroids.push(index);
   }
 }
@@ -223,8 +218,10 @@ function updateAsteroids(state, dt) {
     const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
     if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
       asteroid.contactResolved = true;
+      const impulse = getAsteroidImpactImpulse(asteroid, playerRect, { x: state.player.vx || 0, y: state.player.vy || 0 });
+      applyAsteroidImpactImpulse(state.player, impulse, SPACE_ROUTE_02.playfield);
       damageSpaceRoutePlayer(state, 1, 'asteroid-impact');
-      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, at: state.elapsed });
+      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
     }
   }
   state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
@@ -238,12 +235,37 @@ function destroyAsteroid(state, asteroid) {
   if (asteroid.loot && !asteroid.lootClaimed) {
     asteroid.lootClaimed = true;
     state.pickups.push({
-      id: `asteroid-loot-${asteroid.id}`, kind: asteroid.lootKind, amount: asteroid.lootAmount,
+      id: `asteroid-loot-${asteroid.id}`, kind: asteroid.lootKind, amount: asteroid.lootAmount, weapon: asteroid.weapon,
       x: asteroid.x - 12, y: asteroid.y - 12, w: 24, h: 24, age: 0, collected: false,
     });
   }
-  state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, at: state.elapsed });
+  if (asteroid.secret && !asteroid.secretResolved) {
+    asteroid.secretResolved = true;
+    resolveSecretObjective(state, 'destroy-hidden-asteroid');
+    const shortcut = unlockSpaceRouteShortcut(state.routeShortcut, asteroid.id);
+    if (shortcut.changed) state.cameraEvents.push({ type: 'shortcut-unlocked', sourceId: shortcut.sourceId, at: state.elapsed });
+  }
+  state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, secret: !!asteroid.secret, massClass: asteroid.massClass, at: state.elapsed });
   return true;
+}
+
+function updateSpaceRouteCheckpointState(state) {
+  if (!state || state.testMode || state.status !== 'running' || state.pendingCheckpoint) return false;
+  for (const marker of SPACE_ROUTE_02_CHECKPOINT_MARKERS) {
+    if (state.cameraY < marker.worldY || state.checkpointProgress.includes(marker.id)) continue;
+    const precedingWaves = state.waves.filter(wave => wave.worldY < marker.worldY);
+    const precedingWavesSpawned = precedingWaves.every(wave => state.spawnedWaves.includes(wave.id));
+    const precedingPatrolsSpawned = (state.patrols || []).filter(patrol => patrol.worldY < marker.worldY).every(patrol => state.spawnedPatrols.includes(patrol.id));
+    if (!precedingWavesSpawned || !precedingPatrolsSpawned) continue;
+    const enemiesRemain = state.enemies.some(enemy => enemy && enemy.health > 0);
+    const bossActive = !!state.boss && !state.boss.defeated;
+    if (enemiesRemain || bossActive || state.preBossGateActive) continue;
+    state.checkpointProgress.push(marker.id);
+    state.pendingCheckpoint = { id: marker.id, worldY: marker.worldY };
+    state.cameraEvents.push({ type: 'checkpoint-ready', checkpointId: marker.id, at: state.elapsed });
+    return true;
+  }
+  return false;
 }
 
 function addEnemyShot(state, enemy, pattern) {
@@ -339,6 +361,12 @@ export function damageSpaceRoutePlayer(state, amount = 1, source = 'unknown') {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.invulnerable > 0 || !finite(amount) || amount <= 0) return { damaged: false };
   if (state.testMode && player.infiniteHealth) return { damaged: false, infinite: true, health: player.health, armor: player.armor, lives: player.lives };
+  const escortImpact = interceptSpaceEscortDamage(state.escorts);
+  if (escortImpact.absorbed) {
+    player.invulnerable = 1.25; player.hitFlash = 0.12;
+    state.cameraEvents.push({ type: escortImpact.integrity === 0 ? 'escort-destroyed' : 'escort-impact', escortId: escortImpact.escortId, integrity: escortImpact.integrity, at: state.elapsed });
+    return { damaged: true, escortAbsorbed: true, escortId: escortImpact.escortId, integrity: escortImpact.integrity, armorLost: 0, healthLost: 0, lives: player.lives };
+  }
   let remaining = Math.max(1, Math.floor(amount));
   const armorLost = Math.min(player.armor, remaining); player.armor -= armorLost; remaining -= armorLost;
   const healthLost = Math.min(player.health, remaining); player.health -= healthLost;
@@ -404,6 +432,17 @@ function collectSpaceDrop(state, drop) {
       state.cameraEvents.push({ type: feedback, weapon, level: player.weaponLevels[weapon], at: state.elapsed }); break;
     }
     case 'vector-cell': player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 18)); break;
+    case 'space-elemental': {
+      const elemental = collectSpaceElemental(state.escorts, drop.id);
+      if (!elemental.collected) return false;
+      if (elemental.overflow) {
+        player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 24));
+        state.cameraEvents.push({ type: 'elemental-overflow', at: state.elapsed });
+      } else {
+        state.cameraEvents.push({ type: 'escort-unlocked', escortId: elemental.escortId, at: state.elapsed });
+      }
+      break;
+    }
     default: return false;
   }
   drop.collected = true; state.claimedLoot.push(drop.id); return true;
@@ -852,6 +891,22 @@ const ROUTE_WEAPON_CACHES = [
   { id: 'route-cache-final-resupply', at: 76000, weapon: 'wide-array', amount: 240 },
 ];
 
+const ROUTE_ELEMENTAL_CACHES = [
+  { id: 'elemental-cislunar-resonance', at: 11800, x: 270 },
+  { id: 'elemental-vacuum-garden', at: 60400, x: 690 },
+  { id: 'elemental-singularity-echo', at: 79400, x: 478 },
+];
+
+function spawnRouteElementals(state) {
+  if (state.testMode) return;
+  for (const elemental of ROUTE_ELEMENTAL_CACHES) {
+    if (state.elementalsSpawned.includes(elemental.id) || state.cameraY < elemental.at - 520) continue;
+    state.elementalsSpawned.push(elemental.id);
+    if (state.claimedLoot.includes(elemental.id) || state.cameraY > elemental.at + 560) continue;
+    state.pickups.push({ id: elemental.id, kind: 'space-elemental', amount: 24, x: elemental.x, y: elemental.at, w: 28, h: 28, age: 0, collected: false });
+  }
+}
+
 function spawnRouteWeaponCaches(state) {
   for (const cache of ROUTE_WEAPON_CACHES) {
     if (state.weaponCachesSpawned.includes(cache.id) || state.cameraY < cache.at - 520) continue;
@@ -882,7 +937,9 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   if (!state.preBossGateActive) {
     state.cameraY = Math.min(state.routeLength, state.cameraY + state.scrollSpeed * elapsed);
   }
+  activateSpaceRouteShortcut(state);
   spawnRouteWeaponCaches(state);
+  spawnRouteElementals(state);
   state.segment = getRouteSegmentAt(state.cameraY);
   if (state.segment.id !== state.lastSegmentId) {
     state.lastSegmentId = state.segment.id; state.segmentEnteredAt = state.elapsed;
@@ -988,12 +1045,37 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
       }
     }
   }
+  if (!state.preBossGateActive) {
+    for (const patrol of state.patrols || []) {
+      if (state.spawnedPatrols.includes(patrol.id) || state.cameraY < patrol.worldY) continue;
+      // A direct test jump or a long combat lock must never dump an entire backlog beside the player.
+      if (state.cameraY - patrol.worldY > 760) { state.spawnedPatrols.push(patrol.id); continue; }
+      // Leave a hard cap while filling quiet gaps between the larger authored waves.
+      if (state.enemies.length > 16) continue;
+      state.spawnedPatrols.push(patrol.id);
+      for (const [index, spec] of patrol.enemies.entries()) {
+        const enemy = createEnemy(spec, patrol, index, state.cameraY);
+        if (enemy) state.enemies.push(enemy);
+      }
+      state.cameraEvents.push({ type: 'patrol-enter', patrolId: patrol.id, at: state.elapsed });
+    }
+  }
   updateAsteroids(state, elapsed);
   updateDebrisBlocks(state, elapsed);
   state.enemies.forEach(enemy => updateEnemy(enemy, state, combatDt));
   state.enemies = state.enemies.filter(enemy => {
     if (enemy.health <= 0) { if (!enemy.destroyed) defeatEnemy(state, enemy); return false; }
     return enemy.y < state.cameraY + 760;
+  });
+  updateSpaceEscorts(state.escorts, player, state.enemies, elapsed, (unit, target) => {
+    const fromX = unit.x + 10, fromY = unit.y + 10;
+    const dx = target.x + target.w / 2 - fromX, dy = target.y + target.h / 2 - fromY;
+    const length = Math.hypot(dx, dy) || 1, speed = 620;
+    state.playerProjectiles.push({
+      x: fromX - 3, y: fromY - 6, w: 6, h: 12,
+      vx: dx / length * speed, vy: dy / length * speed,
+      damage: 5, life: 1.4, pattern: 'escort', color: '#9ceeff', pierce: false,
+    });
   });
   updateProjectiles(state, elapsed, combatDt);
   player.grazeCooldown = Math.max(0, (player.grazeCooldown || 0) - elapsed);
@@ -1020,6 +1102,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     }
   }
   updatePickups(state, elapsed); updateSecrets(state); updateBoss(state, combatDt);
+  updateSpaceRouteCheckpointState(state);
   if (state.comboTimer > 0) state.comboTimer -= elapsed; else state.combo = 0;
   state.particles = state.particles.filter(p => (p.life -= elapsed) > 0);
   if (state.testMode && state.boss?.defeated) {

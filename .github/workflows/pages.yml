@@ -1,10 +1,9 @@
 name: Deploy Brumaflor to GitHub Pages
-# Refresh the iPhone preview bundle after touch-control updates.
-# Refresh preview bundle whenever the feature branch is updated and main is pushed.
+# Official main stays at the root; the active experimental feature is /preview/.
 
 on:
   push:
-    branches: ["main", "feat/iphone-two-thumb-controls"]
+    branches: ["main", "feat/iphone-two-thumb-controls", "feat/space-route-02-tuning"]
   workflow_dispatch:
 
 permissions:
@@ -29,10 +28,10 @@ jobs:
           ref: main
           path: official
 
-      - name: Checkout iPhone controls preview
+      - name: Checkout active experimental preview
         uses: actions/checkout@v4
         with:
-          ref: feat/iphone-two-thumb-controls
+          ref: feat/space-route-02-tuning
           path: preview-source
 
       - name: Assemble Pages site

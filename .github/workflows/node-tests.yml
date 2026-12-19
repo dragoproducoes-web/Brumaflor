@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/iphone-two-thumb-controls
+      - feat/space-route-02-tuning
   pull_request:
     branches:
       - main
+      - feat/iphone-two-thumb-controls
 
 jobs:
   node-tests:

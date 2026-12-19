@@ -33,6 +33,43 @@ const cues = Object.freeze({
   dash: Object.freeze([
     Object.freeze({ start: 740, end: 230, duration: 0.12, volume: 0.055, type: 'triangle' }),
   ]),
+  'escort-unlocked': Object.freeze([
+    Object.freeze({ start: 390, end: 980, duration: 0.28, volume: 0.07, type: 'sine' }),
+    Object.freeze({ start: 780, end: 1240, duration: 0.2, volume: 0.045, type: 'triangle' }),
+  ]),
+  'escort-impact': Object.freeze([
+    Object.freeze({ start: 260, end: 120, duration: 0.16, volume: 0.07, type: 'triangle' }),
+  ]),
+  'escort-destroyed': Object.freeze([
+    Object.freeze({ start: 320, end: 76, duration: 0.36, volume: 0.075, type: 'sawtooth' }),
+  ]),
+  'elemental-overflow': Object.freeze([
+    Object.freeze({ start: 660, end: 1380, duration: 0.24, volume: 0.045, type: 'sine' }),
+  ]),
+  'checkpoint-ready': Object.freeze([
+    Object.freeze({ start: 440, end: 660, duration: 0.2, volume: 0.04, type: 'sine' }),
+  ]),
+  'checkpoint-saved': Object.freeze([
+    Object.freeze({ start: 660, end: 990, duration: 0.26, volume: 0.055, type: 'triangle' }),
+    Object.freeze({ start: 990, end: 1320, duration: 0.18, volume: 0.035, type: 'sine' }),
+  ]),
+  'patrol-enter': Object.freeze([
+    Object.freeze({ start: 210, end: 320, duration: 0.16, volume: 0.025, type: 'triangle' }),
+  ]),
+  'asteroid-impact': Object.freeze([
+    Object.freeze({ start: 92, end: 42, duration: 0.22, volume: 0.09, type: 'sawtooth' }),
+  ]),
+  'asteroid-destroyed': Object.freeze([
+    Object.freeze({ start: 190, end: 540, duration: 0.18, volume: 0.055, type: 'triangle' }),
+  ]),
+  'shortcut-unlocked': Object.freeze([
+    Object.freeze({ start: 330, end: 880, duration: 0.32, volume: 0.06, type: 'sine' }),
+    Object.freeze({ start: 550, end: 1100, duration: 0.22, volume: 0.035, type: 'triangle' }),
+  ]),
+  'shortcut-activated': Object.freeze([
+    Object.freeze({ start: 110, end: 420, duration: 0.42, volume: 0.075, type: 'sawtooth' }),
+    Object.freeze({ start: 660, end: 260, duration: 0.3, volume: 0.045, type: 'triangle' }),
+  ]),
 });
 
 const fireCues = Object.freeze({

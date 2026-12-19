@@ -1,4 +1,6 @@
 import { SPACE_ROUTE_02, getRouteSegmentAt } from './space-route-02-data.js';
+import { getSpaceEscortStatus } from './space-route-02-escorts.js';
+import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './space-route-02-environment.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -253,6 +255,93 @@ function drawBloodCold(g, progress, time) {
   if (progress >= 94000) { g.fillStyle = '#c5d8e4'; g.font = '600 10px system-ui'; g.fillText('SANGUE FRIO', x - 100, y + radius + 24); }
 }
 function smooth01(value) { const t = clamp(value, 0, 1); return t * t * (3 - 2 * t); }
+export function drawEarthFallback(g, transition) {
+  const earth = transition.earth;
+  if (earth.opacity <= .002) return;
+  const x = earth.x, y = earth.y, radius = earth.radius;
+  g.save(); g.globalAlpha *= earth.opacity;
+  glow(g, x, y, radius * 1.28, '#3c9bd7', .28);
+  const globe = g.createRadialGradient(x - radius * .38, y - radius * .42, radius * .04, x, y, radius);
+  globe.addColorStop(0, '#8ed6ed'); globe.addColorStop(.3, '#2879b6'); globe.addColorStop(.76, '#0b315e'); globe.addColorStop(1, '#041224');
+  g.fillStyle = globe; g.beginPath(); g.arc(x, y, radius, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, radius, 0, TAU); g.clip();
+  for (let i = 0; i < 9; i++) {
+    const cx = x + Math.sin(i * 2.13) * radius * .64;
+    const cy = y + (i - 4) * radius * .19;
+    const w = radius * (.14 + (i % 3) * .06);
+    const h = radius * (.09 + (i % 2) * .04);
+    g.fillStyle = i % 2 ? '#4d9864' : '#65a878';
+    g.beginPath(); g.ellipse(cx, cy, w, h, (i - 4) * .13, 0, TAU); g.fill();
+  }
+  g.strokeStyle = '#e9f7ff66'; g.lineWidth = radius * .045;
+  for (let i = 0; i < 7; i++) {
+    const cy = y - radius * .7 + i * radius * .22;
+    g.beginPath(); g.ellipse(x + Math.sin(i * 1.8) * radius * .22, cy, radius * .88, radius * .08, -.12, .1, Math.PI * 1.9); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = '#9fdcff88'; g.lineWidth = Math.max(2, radius * .018);
+  g.beginPath(); g.arc(x, y, radius * .985, -.4, 2.9); g.stroke();
+  g.restore();
+}
+
+function drawTitanTransit(g, state, time) {
+  const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
+  const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
+  const transition = getSpaceRoutePlanetTransition(progress);
+  const titan = transition.titan;
+  if (titan.opacity <= .002) return;
+  const x = titan.x, y = titan.y, radius = titan.radius * titan.scale;
+  g.save(); g.globalAlpha *= titan.opacity;
+  // Titan's upper blue haze and amber hydrocarbon atmosphere are deliberately distinct.
+  glow(g, x, y, radius * 1.65, '#d17b42', .18);
+  glow(g, x - radius * .18, y - radius * .84, radius * .9, '#85b9df', .2);
+  const globe = g.createRadialGradient(x - radius * .38, y - radius * .42, radius * .04, x, y, radius);
+  globe.addColorStop(0, '#f1c68d'); globe.addColorStop(.32, '#c88550'); globe.addColorStop(.7, '#995539'); globe.addColorStop(1, '#30213a');
+  g.fillStyle = globe; g.beginPath(); g.arc(x, y, radius, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, radius, 0, TAU); g.clip();
+  for (let band = 0; band < 10; band++) {
+    const bandY = y - radius * .82 + band * radius * .18;
+    g.strokeStyle = band % 2 ? '#efb47745' : '#6b3d4566';
+    g.lineWidth = radius * (.025 + (band % 3) * .012);
+    g.beginPath(); g.ellipse(x + Math.sin(band * .8 + time * .01) * radius * .16, bandY, radius * .94, radius * .13, -.1, .1, Math.PI * 1.95); g.stroke();
+  }
+  g.restore();
+  g.strokeStyle = '#a8d6f288'; g.lineWidth = Math.max(2, radius * .045);
+  g.beginPath(); g.arc(x, y, radius * 1.015, Math.PI * 1.08, Math.PI * 1.95); g.stroke();
+  g.strokeStyle = '#f3c38a88'; g.lineWidth = Math.max(1, radius * .014);
+  g.beginPath(); g.arc(x, y, radius * 1.04, -.7, .9); g.stroke();
+  g.restore();
+}
+
+function drawTransitDepthLayers(g, state, time) {
+  const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
+  const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
+  const offsets = getSpaceRouteParallaxOffsets(progress);
+  g.save();
+  // Distant nebula barely drifts; orbital dust and nearby debris move faster.
+  for (let i = 0; i < 5; i++) {
+    const x = 110 + i * 188 + Math.sin(time * .03 + i) * 12;
+    const y = ((i * 137 + offsets.distant) % 680) - 70;
+    glow(g, x, y, 90 + (i % 2) * 45, i % 2 ? '#426d9c' : '#315b74', .055);
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = hash(i * 29 + 4) * 960;
+    const y = ((hash(i * 17 + 9) * 620 + offsets.mid) % 620) - 30;
+    g.globalAlpha = .11 + hash(i * 47) * .13; g.fillStyle = i % 3 ? '#8cc7d7' : '#e4c28d';
+    g.beginPath(); g.arc(x, y, .7 + hash(i * 31) * 1.5, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = side < 0 ? 14 + hash(i * 13) * 52 : 894 + hash(i * 13) * 52;
+    const y = ((i * 97 + offsets.foreground) % 720) - 90;
+    const size = 5 + hash(i * 37) * 12;
+    g.save(); g.translate(x, y); g.rotate(hash(i * 19) * TAU + time * .008);
+    polygon(g, [[-size,-size*.35],[-size*.42,-size],[size*.45,-size*.7],[size,.18],[size*.3,size],[-size*.8,size*.6]], '#111925aa', '#77909a44', .8);
+    g.restore();
+  }
+  g.restore();
+}
+
 export function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
   const fadeIn = segment.start <= 0 ? 1 : smooth01((progress - (segment.start - width)) / width);
   const fadeOut = segment.end >= SPACE_ROUTE_02.length ? 1 : 1 - smooth01((progress - (segment.end - width)) / width);
@@ -280,7 +369,7 @@ function drawSegmentEnvironment(g, segment, progress, time, bossActive) {
     case 'lari-first-manifestation':
     case 'nano-diamond-corridor': break;
     case 'blood-cold-approach':
-      drawBloodCold(g, progress, time); break;
+      break;
   }
   g.restore();
 }
@@ -312,14 +401,20 @@ function drawBackdrop(g, state, time) {
     const focusY = spacePanorama.naturalHeight * 0.445;
     const drawX = 480 - focusX * zoom;
     const drawY = 270 - focusY * zoom;
-    g.globalAlpha = 1;
-    g.drawImage(spacePanorama, drawX, drawY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
+    const routeProgress = clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1);
+    const planetTransition = getSpaceRoutePlanetTransition(routeProgress);
+    g.globalAlpha = planetTransition.earth.opacity;
+    const imagePanY = planetTransition.earth.y - 540 * .43;
+    g.drawImage(spacePanorama, drawX, drawY + imagePanY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
     g.restore();
   }
+  if (!panoramaReady) drawEarthFallback(g, getSpaceRoutePlanetTransition(clamp((state.cameraY || 0) / Math.max(1, state.routeLength || SPACE_ROUTE_02.length), 0, 1)));
   drawStars(g, state, time);
+  drawTransitDepthLayers(g, state, time);
   const bossActive = !!state.boss && !state.boss.defeated;
   // Neighboring biomes overlap in world distance: no hard segment cut or pop-in.
   for (const layer of SPACE_ROUTE_02.segments) drawSegmentEnvironment(g, layer, progress, time, bossActive);
+  drawTitanTransit(g, state, time);
   if (progress >= 69000 && progress < 85000) {
     const first = SPACE_ROUTE_02.segments.find(layer => layer.id === 'lari-first-manifestation');
     const second = SPACE_ROUTE_02.segments.find(layer => layer.id === 'nano-diamond-corridor');
@@ -336,15 +431,22 @@ function drawSpaceAsteroids(g, state, time) {
     const x = asteroid.x, y = spaceWorldToScreenY(asteroid.y, state.cameraY), size = asteroid.radius * (asteroid.depthScale || 1);
     if (y < -size - 30 || y > 570 + size) continue;
     g.save(); g.translate(x, y); g.rotate(asteroid.rotation || 0); g.scale(asteroid.depthScale || 1, asteroid.depthScale || 1);
-    const nearLoot = !!asteroid.loot;
+    const nearLoot = !!asteroid.loot || asteroid.massClass === 'heavy' || asteroid.massClass === 'colossal';
+    const accent = asteroid.secret ? '#d5b5ff' : asteroid.massClass === 'colossal' ? '#e6bb87' : '#8be6e2';
     const rock = g.createLinearGradient(-size, -size, size, size);
     rock.addColorStop(0, nearLoot ? '#666b72' : '#a0a4a7');
     rock.addColorStop(.34, nearLoot ? '#303842' : '#626a73');
     rock.addColorStop(1, nearLoot ? '#10151e' : '#252d38');
-    polygon(g, [[-size*.92,-size*.22],[-size*.58,-size*.78],[size*.08,-size],[size*.72,-size*.66],[size,.05],[size*.54,size*.75],[-size*.16,size*.92],[-size*.85,size*.5]], rock, nearLoot ? '#7b969b' : '#b5b3aa', nearLoot ? 1.5 : 1);
-    g.strokeStyle = nearLoot ? '#8be6e2' : '#d0c6b2'; g.globalAlpha = nearLoot ? .72 : .24; g.lineWidth = nearLoot ? 1.5 : .8;
+    if (asteroid.massClass === 'colossal' || asteroid.secret) glow(g, 0, 0, size * 1.6, accent, asteroid.secret ? .22 : .12);
+    polygon(g, [[-size*.92,-size*.22],[-size*.58,-size*.78],[size*.08,-size],[size*.72,-size*.66],[size,.05],[size*.54,size*.75],[-size*.16,size*.92],[-size*.85,size*.5]], rock, nearLoot ? accent : '#b5b3aa', nearLoot ? 1.7 : 1);
+    g.strokeStyle = nearLoot ? accent : '#d0c6b2'; g.globalAlpha = nearLoot ? .8 : .24; g.lineWidth = nearLoot ? 1.7 : .8;
     g.beginPath(); g.moveTo(-size*.35,-size*.28); g.lineTo(size*.05,size*.08); g.lineTo(size*.28,-size*.04); g.stroke();
-    if (nearLoot) { g.globalAlpha = .9; g.fillStyle = '#83e8e4'; g.beginPath(); g.arc(size*.12, -size*.05, 2.2, 0, TAU); g.fill(); }
+    if (nearLoot) { g.globalAlpha = .95; g.fillStyle = accent; g.beginPath(); g.arc(size*.12, -size*.05, asteroid.massClass === 'colossal' ? 4.5 : 2.5, 0, TAU); g.fill(); }
+    if (asteroid.secret) {
+      g.globalAlpha = .85; g.strokeStyle = '#e2c5ff'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, size * .52, -.6, 1.1); g.stroke();
+      g.beginPath(); g.moveTo(-size*.2, size*.35); g.lineTo(size*.22, -size*.34); g.stroke();
+    }
     g.restore();
   }
 }
@@ -538,6 +640,24 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
   g.restore();
 }
 
+function drawSpaceEscorts(g, state, time, reducedFlashes = false) {
+  const units = state.escorts?.units || [];
+  for (const unit of units) {
+    if (!unit || unit.destroyed || unit.integrity <= 0) continue;
+    const x = unit.x + 10;
+    const y = spaceWorldToScreenY(unit.y + 10, state.cameraY);
+    const pulse = .8 + Math.sin(time * 5 + unit.phase) * .12;
+    g.save(); g.translate(x, y); g.rotate(time * (unit.id === 'escort-1' ? .7 : -.7));
+    g.globalAlpha = reducedFlashes ? .84 : 1;
+    glow(g, 0, 0, 22, '#7cecf4', reducedFlashes ? .18 : .34);
+    g.strokeStyle = '#bdfaff'; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(0, 0, 13 * pulse, 8 * pulse, 0, 0, TAU); g.stroke();
+    hex(g, 0, 0, 7.5, '#54b9d1', '#e5ffff', time * .55);
+    g.fillStyle = '#f1ffff'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
+    g.restore();
+  }
+}
+
 function drawProjectiles(g,state) {
   for(const shot of state.playerProjectiles){
     const y=spaceWorldToScreenY(shot.y,state.cameraY);
@@ -630,8 +750,8 @@ function drawSpaceParticles(g,state,time,reducedFlashes=false) {
 }
 
 function drawPickups(g,state,time) {
-  const colors={score:'#f6d67e','relay-fragment':'#9df3d2',core:'#b4a0ff',life:'#ff8b9d',armor:'#6cbcff',bomb:'#f39d70',weapon:'#fff0a8','vector-cell':'#7ef8ff',continue:'#f7e69a'};
-  for(const drop of state.pickups){const x=drop.x+12,y=spaceWorldToScreenY(drop.y,state.cameraY)+12,color=colors[drop.kind]||'#fff';g.save();g.translate(x,y);g.rotate(time*1.2);glow(g,0,0,24,color,.28);hex(g,0,0,11,color,'#ffffff',time*.5);g.fillStyle='#081522';g.font='bold 9px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(({ 'relay-fragment':'R',core:'C',life:'+',armor:'A',bomb:'B',weapon:'W','vector-cell':'V',continue:'C',score:'✦'})[drop.kind]||'•',0,0);g.restore();}
+  const colors={score:'#f6d67e','relay-fragment':'#9df3d2',core:'#b4a0ff',life:'#ff8b9d',armor:'#6cbcff',bomb:'#f39d70',weapon:'#fff0a8','vector-cell':'#7ef8ff',continue:'#f7e69a','space-elemental':'#b3f7ff'};
+  for(const drop of state.pickups){const x=drop.x+12,y=spaceWorldToScreenY(drop.y,state.cameraY)+12,color=colors[drop.kind]||'#fff';g.save();g.translate(x,y);g.rotate(time*1.2);glow(g,0,0,24,color,.28);hex(g,0,0,11,color,'#ffffff',time*.5);g.fillStyle='#081522';g.font='bold 9px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(({ 'relay-fragment':'R',core:'C',life:'+',armor:'A',bomb:'B',weapon:'W','vector-cell':'V',continue:'C',score:'✦','space-elemental':'✧'})[drop.kind]||'•',0,0);g.restore();}
 }
 export function getSpaceRouteHudLayout() {
   return Object.freeze({
@@ -719,10 +839,13 @@ function drawHud(g, state, segment) {
     g.textAlign = 'right'; g.fillStyle = p.infiniteHealth ? '#baffec' : '#e7cf93';
     g.font = '900 8px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
   }
-  if (state.secrets.some(secret => secret.completed)) {
-    g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
-    g.fillText(`SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`, 12, 530);
-  }
+  const escorts = getSpaceEscortStatus(state.escorts);
+  const escortLabel = escorts.map(slot => slot.alive ? `E${slot.slot} ${slot.integrity}/2` : slot.unlocked ? `E${slot.slot} ×` : `E${slot.slot} —`).join('  ');
+  const secretLabel = state.secrets?.length
+    ? ` · SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`
+    : '';
+  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
+  g.fillText(`ESCOLTAS ${escortLabel}${secretLabel}`, 12, 530);
   g.restore();
 }
 
@@ -731,7 +854,7 @@ function drawNotice(g,state) {
   const eventAge=event?state.elapsed-event.at:Infinity;
   const segmentAge=state.elapsed-(state.segmentEnteredAt||0);
   let text='',kind='segment',age=segmentAge;
-  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched'].includes(event.type)){
+  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
     age=eventAge;kind=event.type;
     if(event.type==='secret-revealed')text='SEGREDO DESBLOQUEADO · FRAGMENTO DE RELÉ';
     if(event.type==='boss-intro')text='ALERTA · ASSINATURA DE LARI DETECTADA';
@@ -743,6 +866,12 @@ function drawNotice(g,state) {
     if(event.type==='weapon-upgraded')text=`ARMA APRIMORADA · NÍVEL ${event.level}`;
     if(event.type==='weapon-refilled')text='MUNIÇÃO REABASTECIDA';
     if(event.type==='weapon-switched')text='ARSENAL · ARMA ALTERADA';
+    if(event.type==='escort-unlocked')text='ELEMENTAL CAPTURADO · ESCOLTA ATIVADA';
+    if(event.type==='escort-impact')text='ESCOLTA ABSORVEU O IMPACTO';
+    if(event.type==='escort-destroyed')text='ESCOLTA DESTRUÍDA · PROTEÇÃO PERDIDA';
+    if(event.type==='elemental-overflow')text='RESSONÂNCIA ELEMENTAL · ENERGIA VETORIAL';
+    if(event.type==='shortcut-unlocked')text='SEGREDO DESCOBERTO · CONDUÍTE ANTIGO DESBLOQUEADO';
+    if(event.type==='shortcut-activated')text='ATALHO VETORIAL · TRECHO INTERMEDIÁRIO CONTORNADO';
   } else if(segmentAge>=0&&segmentAge<2.3&&state.segment?.id!=='earth-orbit') text=state.segment?.label||'';
   if(!text||age>2.3)return;
   const alpha=clamp(Math.min(age*5,(2.3-age)*2),0,1);g.save();g.globalAlpha=alpha;g.fillStyle='#06111ddf';g.fillRect(280,456,400,32);g.strokeStyle=kind==='impact'?'#ff8e9c':'#7fe7df';g.strokeRect(280,456,400,32);g.fillStyle=kind==='impact'?'#ffb4bd':'#c8fff2';g.font='700 12px system-ui';g.textAlign='center';g.fillText(text,480,477);g.restore();
@@ -806,6 +935,7 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
     }
     // The player is a fixed screen-space anchor: never let parallax zoom, clipped world layers,
     // foreground enemies or segment transitions scale/clip the ship out of view.
+    drawSpaceEscorts(ctx, state, time, reducedFlashes);
     drawShip(ctx, state.player, time, state, reducedFlashes);
     drawHud(ctx, state, segment); drawNotice(ctx, state);
     return true;
@@ -824,7 +954,7 @@ export function getSpaceRouteRenderProfile(worldY) {
     playfield: { ...SPACE_ROUTE_02.playfield },
     palette: segment.palette,
     parallaxPlanes: ['deep-stars', 'near-stars', 'distant-planet', 'environmental-structures', 'near-debris', 'gameplay-veil', 'enemies', 'boss', 'pickups', 'projectiles', 'ship', 'effects', 'hud'],
-    drawOrder: ['background', 'segment-environment', 'gameplay-veil', 'enemies', 'boss', 'particles', 'pickups', 'vector-afterimages', 'projectiles', 'ship', 'hud'],
+    drawOrder: ['background', 'segment-environment', 'gameplay-veil', 'enemies', 'boss', 'particles', 'pickups', 'vector-afterimages', 'projectiles', 'escorts', 'ship', 'hud'],
     verticalScroll: true,
     logicalViewport: { ...SPACE_ROUTE_VIEW },
   };

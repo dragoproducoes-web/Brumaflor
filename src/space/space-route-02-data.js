@@ -37,6 +37,7 @@ export const SPACE_ROUTE_02 = freeze({
     { id: 'relay-cache-garden', segment: 'vacuum-garden', trigger: 'protect-cyborg-whale', target: 'cyborg-whale', reward: { kind: 'relay-fragment', amount: 1 }, hint: 'A baleia não ataca. Elimine os parasitas que a perseguem sem atingir o animal.' },
     { id: 'vector-cache-singularity', segment: 'lari-first-manifestation', trigger: 'destroy-flock-anchor', target: 'flock-anchor', reward: { kind: 'vector-cell', amount: 45 }, hint: 'A formação se recompõe a partir de um losango maior. Encontre o ponto de ancoragem.' },
     { id: 'survival-cache-ruins', segment: 'orbital-server-ruins', trigger: 'destroy-three-debris-blocks', target: 'sealed-supply-cluster', reward: { kind: 'life', amount: 1 }, hint: 'Três caixas de suprimento estão presas no mesmo módulo. Destrua as três para abrir o compartimento secreto.' },
+    { id: 'survival-cache-ancient-asteroid', segment: 'asteroid-belt-deep', trigger: 'destroy-hidden-asteroid', target: 'colossal-asteroid', reward: { kind: 'life', amount: 1 }, bonusReward: { kind: 'weapon', weapon: 'phase-lance', amount: 56 }, hint: 'Uma rocha colossal guarda um núcleo antigo. Procure os veios azul-violeta e destrua o núcleo antes que saia da rota.' },
   ],
 });
 
@@ -125,6 +126,36 @@ export function createRouteWaves(seed = 1) {
       formation: index % 4,
     }));
     return { id: `route02-wave-${index + 1}`, worldY, enemies };
+  });
+}
+
+const PATROL_BLUEPRINTS = [
+  ['black-dart', 'formation-wing'],
+  ['formation-wing', 'black-dart'],
+  ['server-drone', 'black-dart'],
+  ['mineral-carrier', 'formation-wing'],
+  ['server-drone', 'cargo-lock'],
+  ['wreck-leviathan', 'black-dart'],
+  ['server-drone', 'cyber-vine'],
+  ['cyber-vine', 'formation-wing'],
+  ['nano-bird', 'nano-serpent'],
+  ['nano-serpent', 'nano-bird'],
+];
+
+export function createRoutePatrols(seed = 1) {
+  const random = seededRandom((Number(seed) ^ 0x5a17c9e3) >>> 0);
+  return PATROL_BLUEPRINTS.map((blueprint, index) => {
+    const worldY = 9200 + index * 7600 + Math.floor(random() * 420);
+    const side = index % 2 ? 1 : -1;
+    const enemies = blueprint.map((type, slot) => ({
+      id: `route02-patrol-${index + 1}-enemy-${slot + 1}`,
+      type,
+      x: SPACE_ROUTE_02.playfield.x + 42 + random() * (SPACE_ROUTE_02.playfield.width - 84),
+      offsetX: side * (slot === 0 ? 24 : -24),
+      offsetY: slot * 24,
+      formation: (index + 1) % 4,
+    }));
+    return { id: `route02-patrol-${index + 1}`, worldY, enemies };
   });
 }
 
