@@ -54,7 +54,7 @@ body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,17
    <h1 class="title">TRAVESSIA VETORIAL</h1>
    <p class="copy">A Terra fica para trás. O destino é Sangue Frio. Entre os dois, um cinturão de asteroides, um data center morto, um cemitério de naves e um jardim que cresce no vácuo. Algo está aprendendo a assumir formas.</p>
    <p class="copy"><strong>Objetivo:</strong> sobreviver à rota, recuperar fragmentos de relé, descobrir compartimentos ocultos e atravessar a primeira manifestação de Lari.</p>
-   <div class="actions"><button class="primary" id="start-button">INICIAR MISSÃO</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div>
+   <div class="actions"><button class="primary" id="start-button">INICIAR MISSÃO</button><button id="checkpoint-resume-button" hidden>RETOMAR DO CHECKPOINT</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div>
    <div class="test-mode-options"><button id="test-start-button" type="button">MODO DE TESTE · ÚLTIMA FORMAÇÃO</button><label><input id="test-infinite-start" type="checkbox" checked> VIDA INFINITA NO TESTE</label><p>Começa na formação imediatamente anterior a Lari. Não grava progresso nem recompensas.</p></div>
    <p class="copy" style="font-size:10px;margin-top:14px">Movimento: WASD · Foco: K · Disparo: J / clique · Bomba: G · Ruptura Vetorial: B · Dash: Shift · Trocar arma: L · Pausa: Esc</p>
   </div>
@@ -66,7 +66,7 @@ body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,17
    <div class="space-pause-layout">
     <nav id="space-pause-navigation" class="space-pause-nav" aria-label="Menu da Travessia Vetorial">
      <button data-space-page="status" class="active">RESUMO</button><button data-space-page="route">MAPA DA ROTA</button>
-     <button data-space-page="arsenal">ARSENAL</button><button data-space-page="controls">CONTROLES</button>
+     <button data-space-page="arsenal">ARSENAL</button><button data-space-page="escorts">ESCOLTAS</button><button data-space-page="controls">CONTROLES</button>
      <button data-space-page="settings">AJUSTES</button>
     </nav>
     <div id="space-pause-content" class="space-pause-content" tabindex="0"></div>
@@ -75,7 +75,7 @@ body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,17
   </div>
  </section>
  <section class="overlay" id="end-overlay" hidden>
-  <div class="panel"><div class="kicker" id="end-kicker">MISSÃO ENCERRADA</div><h2 class="title" id="end-title">SANGUE FRIO À VISTA</h2><p class="copy" id="end-copy"></p><div class="actions"><button class="primary" id="end-restart">JOGAR NOVAMENTE</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div></div>
+  <div class="panel"><div class="kicker" id="end-kicker">MISSÃO ENCERRADA</div><h2 class="title" id="end-title">SANGUE FRIO À VISTA</h2><p class="copy" id="end-copy"></p><div class="actions"><button class="primary" id="end-restart">JOGAR NOVAMENTE</button><button id="end-resume" hidden>RETOMAR CHECKPOINT</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div></div>
  </section>
  <section id="controls-panel" hidden>
   <div class="panel"><div class="kicker">PERFIL CONTEXTUAL · NAVE VERTICAL</div><h2 class="title">CONFIGURAR CONTROLES</h2><p class="copy">As teclas da nave são independentes dos controles da campanha plataforma. Alterações ficam salvas neste navegador.</p><div id="controls-list"></div><div class="mission-settings"><label>VOLUME SFX <input id="sfx-volume" type="range" min="0" max="1" step="0.05"></label><label><input id="reduced-flashes" type="checkbox"> REDUZIR FLASHES</label></div><div class="actions"><button id="controls-close" class="primary">CONCLUIR</button></div></div>
