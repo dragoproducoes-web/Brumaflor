@@ -105,6 +105,7 @@ export function moveRightTouch(state, pointerId, x, y) {
 
 export function endRightTouch(state, pointerId, x, y, now, cancelled = false) {
   if (pointerId !== state.rightPointerId || !state.rightStart) return;
+  if (cancelled) state.previousTap = null;
   if (!cancelled && !state.rightMoved && Math.hypot(x - state.rightStart.x, y - state.rightStart.y) < TAP_DISTANCE && now - state.rightStart.now < TAP_MAX_MS) {
     const prior = state.previousTap;
     if (prior && now >= prior.time && now - prior.time <= TAP_WINDOW_MS && Math.hypot(x - prior.x, y - prior.y) < TAP_PAIR_DISTANCE) {
