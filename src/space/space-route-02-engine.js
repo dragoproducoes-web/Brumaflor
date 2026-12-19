@@ -2,6 +2,7 @@ import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRo
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
 import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
+import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const finite = v => typeof v === 'number' && Number.isFinite(v);
@@ -78,6 +79,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
+    routeShortcut: createSpaceRouteShortcutState(),
     player: {
       x: SPACE_ROUTE_02.player.x, y: SPACE_ROUTE_02.player.screenY, screenY: SPACE_ROUTE_02.player.screenY,
       w: SPACE_ROUTE_02.player.width, h: SPACE_ROUTE_02.player.height,
@@ -140,7 +142,16 @@ function spawnRouteAsteroids(state) {
     const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
     if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    state.asteroids.push(createRouteAsteroid(state.seed, index, worldY));
+    const asteroid = createRouteAsteroid(state.seed, index, worldY);
+    if (index === 85) {
+      // Guaranteed secret core: one high-risk relic opens the optional mid-route conduit.
+      Object.assign(asteroid, {
+        radius: 46, w: 92, h: 92, massClass: 'colossal',
+        health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
+        lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
+      });
+    }
+    state.asteroids.push(asteroid);
     state.spawnedAsteroids.push(index);
   }
 }
@@ -231,6 +242,8 @@ function destroyAsteroid(state, asteroid) {
   if (asteroid.secret && !asteroid.secretResolved) {
     asteroid.secretResolved = true;
     resolveSecretObjective(state, 'destroy-hidden-asteroid');
+    const shortcut = unlockSpaceRouteShortcut(state.routeShortcut, asteroid.id);
+    if (shortcut.changed) state.cameraEvents.push({ type: 'shortcut-unlocked', sourceId: shortcut.sourceId, at: state.elapsed });
   }
   state.cameraEvents.push({ type: 'asteroid-destroyed', asteroidId: asteroid.id, hasLoot: !!asteroid.loot, secret: !!asteroid.secret, massClass: asteroid.massClass, at: state.elapsed });
   return true;
@@ -924,6 +937,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   if (!state.preBossGateActive) {
     state.cameraY = Math.min(state.routeLength, state.cameraY + state.scrollSpeed * elapsed);
   }
+  activateSpaceRouteShortcut(state);
   spawnRouteWeaponCaches(state);
   spawnRouteElementals(state);
   state.segment = getRouteSegmentAt(state.cameraY);
