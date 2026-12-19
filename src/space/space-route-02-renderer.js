@@ -1,4 +1,5 @@
 import { SPACE_ROUTE_02, getRouteSegmentAt } from './space-route-02-data.js';
+import { getSpaceEscortStatus } from './space-route-02-escorts.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -492,6 +493,24 @@ function drawBoss(g, boss, cameraY, time) {
   g.restore();
 }
 
+function drawSpaceEscorts(g, state, time, reducedFlashes = false) {
+  const units = state.escorts?.units || [];
+  for (const unit of units) {
+    if (!unit || unit.destroyed || unit.integrity <= 0) continue;
+    const x = unit.x + 10;
+    const y = spaceWorldToScreenY(unit.y + 10, state.cameraY);
+    const pulse = .8 + Math.sin(time * 5 + unit.phase) * .12;
+    g.save(); g.translate(x, y); g.rotate(time * (unit.id === 'escort-1' ? .7 : -.7));
+    g.globalAlpha = reducedFlashes ? .84 : 1;
+    glow(g, 0, 0, 22, '#7cecf4', reducedFlashes ? .18 : .34);
+    g.strokeStyle = '#bdfaff'; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(0, 0, 13 * pulse, 8 * pulse, 0, 0, TAU); g.stroke();
+    hex(g, 0, 0, 7.5, '#54b9d1', '#e5ffff', time * .55);
+    g.fillStyle = '#f1ffff'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
+    g.restore();
+  }
+}
+
 function drawShip(g, player, time, state, reducedFlashes = false) {
   const x = Number.isFinite(player?.x) ? player.x : 480;
   const y = Number.isFinite(player?.screenY) ? player.screenY : 410;
@@ -630,8 +649,8 @@ function drawSpaceParticles(g,state,time,reducedFlashes=false) {
 }
 
 function drawPickups(g,state,time) {
-  const colors={score:'#f6d67e','relay-fragment':'#9df3d2',core:'#b4a0ff',life:'#ff8b9d',armor:'#6cbcff',bomb:'#f39d70',weapon:'#fff0a8','vector-cell':'#7ef8ff',continue:'#f7e69a'};
-  for(const drop of state.pickups){const x=drop.x+12,y=spaceWorldToScreenY(drop.y,state.cameraY)+12,color=colors[drop.kind]||'#fff';g.save();g.translate(x,y);g.rotate(time*1.2);glow(g,0,0,24,color,.28);hex(g,0,0,11,color,'#ffffff',time*.5);g.fillStyle='#081522';g.font='bold 9px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(({ 'relay-fragment':'R',core:'C',life:'+',armor:'A',bomb:'B',weapon:'W','vector-cell':'V',continue:'C',score:'✦'})[drop.kind]||'•',0,0);g.restore();}
+  const colors={score:'#f6d67e','relay-fragment':'#9df3d2',core:'#b4a0ff',life:'#ff8b9d',armor:'#6cbcff',bomb:'#f39d70',weapon:'#fff0a8','vector-cell':'#7ef8ff',continue:'#f7e69a','space-elemental':'#b3f7ff'};
+  for(const drop of state.pickups){const x=drop.x+12,y=spaceWorldToScreenY(drop.y,state.cameraY)+12,color=colors[drop.kind]||'#fff';g.save();g.translate(x,y);g.rotate(time*1.2);glow(g,0,0,24,color,.28);hex(g,0,0,11,color,'#ffffff',time*.5);g.fillStyle='#081522';g.font='bold 9px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(({ 'relay-fragment':'R',core:'C',life:'+',armor:'A',bomb:'B',weapon:'W','vector-cell':'V',continue:'C',score:'✦','space-elemental':'✧'})[drop.kind]||'•',0,0);g.restore();}
 }
 export function getSpaceRouteHudLayout() {
   return Object.freeze({
@@ -719,10 +738,13 @@ function drawHud(g, state, segment) {
     g.textAlign = 'right'; g.fillStyle = p.infiniteHealth ? '#baffec' : '#e7cf93';
     g.font = '900 8px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
   }
-  if (state.secrets.some(secret => secret.completed)) {
-    g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
-    g.fillText(`SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`, 12, 530);
-  }
+  const escorts = getSpaceEscortStatus(state.escorts);
+  const escortLabel = escorts.map(slot => slot.alive ? `E${slot.slot} ${slot.integrity}/2` : slot.unlocked ? `E${slot.slot} ×` : `E${slot.slot} —`).join('  ');
+  const secretLabel = state.secrets?.length
+    ? ` · SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`
+    : '';
+  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
+  g.fillText(`ESCOLTAS ${escortLabel}${secretLabel}`, 12, 530);
   g.restore();
 }
 
@@ -731,7 +753,7 @@ function drawNotice(g,state) {
   const eventAge=event?state.elapsed-event.at:Infinity;
   const segmentAge=state.elapsed-(state.segmentEnteredAt||0);
   let text='',kind='segment',age=segmentAge;
-  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched'].includes(event.type)){
+  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow'].includes(event.type)){
     age=eventAge;kind=event.type;
     if(event.type==='secret-revealed')text='SEGREDO DESBLOQUEADO · FRAGMENTO DE RELÉ';
     if(event.type==='boss-intro')text='ALERTA · ASSINATURA DE LARI DETECTADA';
@@ -743,6 +765,10 @@ function drawNotice(g,state) {
     if(event.type==='weapon-upgraded')text=`ARMA APRIMORADA · NÍVEL ${event.level}`;
     if(event.type==='weapon-refilled')text='MUNIÇÃO REABASTECIDA';
     if(event.type==='weapon-switched')text='ARSENAL · ARMA ALTERADA';
+    if(event.type==='escort-unlocked')text='ELEMENTAL CAPTURADO · ESCOLTA ATIVADA';
+    if(event.type==='escort-impact')text='ESCOLTA ABSORVEU O IMPACTO';
+    if(event.type==='escort-destroyed')text='ESCOLTA DESTRUÍDA · PROTEÇÃO PERDIDA';
+    if(event.type==='elemental-overflow')text='RESSONÂNCIA ELEMENTAL · ENERGIA VETORIAL';
   } else if(segmentAge>=0&&segmentAge<2.3&&state.segment?.id!=='earth-orbit') text=state.segment?.label||'';
   if(!text||age>2.3)return;
   const alpha=clamp(Math.min(age*5,(2.3-age)*2),0,1);g.save();g.globalAlpha=alpha;g.fillStyle='#06111ddf';g.fillRect(280,456,400,32);g.strokeStyle=kind==='impact'?'#ff8e9c':'#7fe7df';g.strokeRect(280,456,400,32);g.fillStyle=kind==='impact'?'#ffb4bd':'#c8fff2';g.font='700 12px system-ui';g.textAlign='center';g.fillText(text,480,477);g.restore();
@@ -806,6 +832,7 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
     }
     // The player is a fixed screen-space anchor: never let parallax zoom, clipped world layers,
     // foreground enemies or segment transitions scale/clip the ship out of view.
+    drawSpaceEscorts(ctx, state, time, reducedFlashes);
     drawShip(ctx, state.player, time, state, reducedFlashes);
     drawHud(ctx, state, segment); drawNotice(ctx, state);
     return true;
@@ -824,7 +851,7 @@ export function getSpaceRouteRenderProfile(worldY) {
     playfield: { ...SPACE_ROUTE_02.playfield },
     palette: segment.palette,
     parallaxPlanes: ['deep-stars', 'near-stars', 'distant-planet', 'environmental-structures', 'near-debris', 'gameplay-veil', 'enemies', 'boss', 'pickups', 'projectiles', 'ship', 'effects', 'hud'],
-    drawOrder: ['background', 'segment-environment', 'gameplay-veil', 'enemies', 'boss', 'particles', 'pickups', 'vector-afterimages', 'projectiles', 'ship', 'hud'],
+    drawOrder: ['background', 'segment-environment', 'gameplay-veil', 'enemies', 'boss', 'particles', 'pickups', 'vector-afterimages', 'projectiles', 'escorts', 'ship', 'hud'],
     verticalScroll: true,
     logicalViewport: { ...SPACE_ROUTE_VIEW },
   };
