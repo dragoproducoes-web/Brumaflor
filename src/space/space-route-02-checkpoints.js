@@ -270,8 +270,6 @@ export function applySpaceRouteCheckpoint(state, record) {
   state.playerProjectiles = [];
   state.enemyProjectiles = [];
   state.particles = [];
-  state.asteroids = [];
-  state.debrisBlocks = [];
   state.boss = null;
   state.bossEncounterState = 'APPROACH';
   state.bossIntroStarted = false;
