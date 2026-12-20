@@ -73,6 +73,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   const slot = Number.isInteger(options.slot) ? options.slot : 0;
   const cameraY = finite(options.cameraY) ? options.cameraY : positionY - 150;
   const speed = 130 + random() * 145;
+  const routeSpeed = finite(options.scrollSpeed) ? options.scrollSpeed : 176;
   const loot = random() < (massClass === 'colossal' ? .64 : .38);
   const reward = random();
   const lootKinds = ['vector-cell','armor','bomb','score','life','weapon','space-elemental'];
@@ -94,7 +95,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   let vx=entryMode==='left'?speed:entryMode==='right'?-speed:(random()-.5)*48;
   let vy=72+random()*112,orbitCenterX=null,orbitRadius=0,orbitSpeed=0;
   if(entryMode==='top'){y=cameraY-radius*2.2;vy=210+random()*55;}
-  else if(entryMode==='bottom'){y=cameraY+540+radius*2.1;vy=-155-random()*45;}
+  else if(entryMode==='bottom'){y=cameraY+540+radius*2.1;vy=-routeSpeed-155-random()*45;}
   else if(entryMode==='spiral'){
     orbitCenterX=clamp(safeLane+(slot%2?-225:225),110,850);
     orbitRadius=58+random()*38; orbitSpeed=(random()>.5?1:-1)*(1.7+random()*1.35);
