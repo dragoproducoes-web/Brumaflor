@@ -12,5 +12,5 @@ if(door.at<ledge.x||door.at>ledge.x+ledge.w)throw new Error('Final portal must s
 if(w.solids('vault',p).some(q=>q.id==='vault-final-door-ledge'))throw new Error('Final ledge must not exist before the player has both abilities');
 p.abilities.tripleJump=true;p.abilities.dash=true;
 if(!w.solids('vault',p).some(q=>q.id==='vault-final-door-ledge')||!w.portalOpen(door,p))throw new Error('Final ledge and door must unlock with triple jump plus dash');
-const combat=new Combat(w);combat.kill(final,p);if(!w.completed)throw new Error('Defeating the final boss in its new arena must still complete the game');
-console.log('PASS: enlarged boss bodies, raised boss HP, hidden final arena, genuinely elevated dash/triple-jump ascent, and victory state');
+const combat=new Combat(w);combat.kill(final,p);if(w.completed)throw new Error('Final boss defeat must keep the campaign playable until boarding');if(!w.campaignShip?.unlocked||w.campaignShip.room!=='sanctum')throw new Error('Final boss defeat must unlock the parked campaign ship in the sanctum');
+console.log('PASS: enlarged boss bodies, raised boss HP, hidden final arena, elevated dash/triple-jump ascent, and ship-unlock transition');
