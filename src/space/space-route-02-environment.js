@@ -33,7 +33,7 @@ export function getSpaceRouteParallaxOffsets(progress, width = 960, height = 540
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
   const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
   const speed = getSpaceRouteScrollSpeed(p, recovery);
-  const factor = speed / 158;
+  const factor = speed / 176;
   return Object.freeze({ distant: p * height * .035 * factor, mid: p * height * .16 * factor, near: p * height * .48 * factor, foreground: p * height * 1.05 * factor });
 }
 
@@ -49,6 +49,6 @@ export function getSpaceRouteScrollSpeed(progress, postBossBlend = 0) {
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
   const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
   const ramp = smooth01(p / .86);
-  const highSpeed = 158 + ramp * 122;
-  return highSpeed + (202 - highSpeed) * recovery;
+  const highSpeed = 176 + ramp * 140;
+  return highSpeed + (222 - highSpeed) * recovery;
 }

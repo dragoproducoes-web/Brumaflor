@@ -31,7 +31,7 @@ export function createSpaceEscortState({ startWithGuardians = false, playerX = 4
   };
 }
 
-export function collectSpaceElemental(escortState, sourceId) {
+export function collectSpaceElemental(escortState, sourceId, playerPosition = null) {
   if (!escortState || !Array.isArray(escortState.units) || !Array.isArray(escortState.collectedSourceIds)) {
     return { collected: false, activated: false, overflow: false, escortId: null };
   }
@@ -40,23 +40,22 @@ export function collectSpaceElemental(escortState, sourceId) {
     return { collected: false, activated: false, overflow: false, escortId: null };
   }
   escortState.collectedSourceIds.push(id);
-  const emptySlot = escortState.units.findIndex(unit => unit === null);
+  const emptySlot = escortState.units.findIndex(unit => !unit || unit.destroyed || unit.integrity <= 0);
   if (emptySlot < 0) {
     escortState.overflowCount = Math.min(999, (escortState.overflowCount || 0) + 1);
     return { collected: true, activated: false, overflow: true, escortId: null };
   }
 
   const escortId = `escort-${emptySlot + 1}`;
-  escortState.units[emptySlot] = {
-    id: escortId,
-    sourceId: id,
-    integrity: MAX_INTEGRITY,
-    maxIntegrity: MAX_INTEGRITY,
-    destroyed: false,
-    x: 0,
-    y: 0,
-    fireCooldown: 0,
-    phase: emptySlot * Math.PI,
+  const playerX=finite(playerPosition?.x)?playerPosition.x+(playerPosition.w||0)/2:480;
+  const playerY=finite(playerPosition?.y)?playerPosition.y+(playerPosition.h||0)/2:420;
+  const entrySide=emptySlot===0?'left':'right',entryDuration=1.05;
+  const startX=entrySide==='left'?-58:1008,startY=playerY+(emptySlot===0?-24:24)-10;
+  escortState.units[emptySlot]={
+    id:escortId,sourceId:id,integrity:MAX_INTEGRITY,maxIntegrity:MAX_INTEGRITY,destroyed:false,
+    x:startX,y:startY,fireCooldown:.18+emptySlot*.18,phase:emptySlot*Math.PI,entrySide,
+    arrivalStartX:startX,arrivalStartY:startY,arrivalTimer:entryDuration,arrivalDuration:entryDuration,
+    arrivalElapsed:0,arrived:false,
   };
   return { collected: true, activated: true, overflow: false, escortId };
 }
@@ -65,7 +64,7 @@ export function interceptSpaceEscortDamage(escortState) {
   if (!escortState || !Array.isArray(escortState.units)) {
     return { absorbed: false, escortId: null, integrity: 0 };
   }
-  const unit = escortState.units.find(entry => entry && !entry.destroyed && entry.integrity > 0);
+  const unit = escortState.units.find(entry => entry && entry.arrived !== false && !(entry.arrivalTimer > 0) && !entry.destroyed && entry.integrity > 0);
   if (!unit) return { absorbed: false, escortId: null, integrity: 0 };
   unit.integrity = Math.max(0, unit.integrity - 1);
   if (unit.integrity === 0) unit.destroyed = true;
@@ -97,6 +96,17 @@ export function updateSpaceEscorts(escortState, player, enemies, dt, fire) {
     const angle = escortState.elapsed * 1.35 + unit.phase;
     const targetX = playerCenterX + Math.cos(angle) * ORBIT_X - 10;
     const targetY = playerCenterY + Math.sin(angle) * ORBIT_Y - 10;
+    if ((unit.arrivalTimer || 0) > 0) {
+      unit.arrivalElapsed = Math.min(unit.arrivalDuration, (unit.arrivalElapsed || 0) + elapsed);
+      const t = clamp(unit.arrivalElapsed / Math.max(.01, unit.arrivalDuration), 0, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      unit.x = unit.arrivalStartX + (targetX - unit.arrivalStartX) * eased;
+      unit.y = unit.arrivalStartY + (targetY - unit.arrivalStartY) * eased;
+      unit.arrivalTimer = Math.max(0, unit.arrivalDuration - unit.arrivalElapsed);
+      if (unit.arrivalTimer === 0) { unit.x = targetX; unit.y = targetY; unit.arrived = true; }
+      continue;
+    }
+    unit.arrived = true;
     unit.x += (targetX - unit.x) * smooth;
     unit.y += (targetY - unit.y) * smooth;
     unit.fireCooldown = Math.max(0, unit.fireCooldown - elapsed);

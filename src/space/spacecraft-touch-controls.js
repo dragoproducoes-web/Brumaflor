@@ -1,3 +1,14 @@
+export function createSpaceKeyboardGestureState() {
+  return { lastKPressAt: Number.NEGATIVE_INFINITY };
+}
+export function registerSpaceFocusTap(state, timestamp, repeat = false) {
+  if (!state || !Number.isFinite(timestamp) || repeat) return false;
+  const previous = state.lastKPressAt;
+  const doubleTap = Number.isFinite(previous) && timestamp >= previous && timestamp - previous <= 330;
+  state.lastKPressAt = doubleTap ? Number.NEGATIVE_INFINITY : timestamp;
+  return doubleTap;
+}
+
 const FLICK_MIN_DISTANCE = 42;
 const FLICK_DOMINANCE = 1.2;
 const FLICK_WINDOW_MS = 280;

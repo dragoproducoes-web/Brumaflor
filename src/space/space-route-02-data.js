@@ -12,7 +12,7 @@ export const SPACE_ROUTE_02 = freeze({
   mode: 'ship-topdown',
   scrollAxis: 'vertical',
   length: 96000,
-  scrollSpeed: 158,
+  scrollSpeed: 176,
   playfield: { x: 0, y: 0, width: 960, height: 540 },
   player: { x: 468, screenY: 420, width: 30, height: 38, speed: 370, acceleration: 1900, drag: 7.5, health: 4, lives: 3, armor: 2, bombs: 2 },
   segments: [
