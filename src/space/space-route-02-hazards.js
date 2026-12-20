@@ -105,7 +105,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
 
   const ingressDuration = clamp(2.25 * (190 / speed), 1.65, 3.5);
   const endX = clamp(safeLane + (slot % 2 ? 92 : -92), radius + 16, PLAYFIELD_WIDTH - radius - 16);
-  const endY = entryMode === 'top' || entryMode === 'bottom' ? cameraY + 300 + (slot % 3) * 24 : y + 110 + (slot % 3) * 18;
+  const endY = y + routeSpeed * ingressDuration + (entryMode === 'top' || entryMode === 'bottom' ? 300 + (slot % 3) * 24 : 110 + (slot % 3) * 18);
   const entryStart = { x, y };
   const entryControl = { x: (x + endX) * .5 + (slot % 2 ? -118 : 118), y: (y + endY) * .5 - (entryMode === 'bottom' ? -118 : 118) };
   const entryEnd = { x: endX, y: endY };

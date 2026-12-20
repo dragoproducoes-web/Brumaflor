@@ -62,6 +62,9 @@ assert.deepEqual(saved.spaceRouteProgress[victory.stageId].weaponAmmo, { 'wide-a
 const shipProfile = getSpaceRoute02Profile(campaign);
 assert.deepEqual(shipProfile.unlockedWeapons, ['vector-cannon','wide-array','guided-missile']);
 assert.deepEqual(shipProfile.weaponAmmo, { 'wide-array': 32, 'guided-missile': 7 });
+assert.equal(shipProfile.lives, 3, 'phase-two profile must inherit remaining campaign lives');
+assert.equal(shipProfile.continues, 0, 'phase-two profile must inherit campaign continues without creating extras');
+assert.equal(shipProfile.journeyTotals.score, saved.journeyTotals?.score ?? saved.score, 'journey score starts from the saved campaign total');
 const replayShip = createSpaceRoute02({ seed: 19, profile: shipProfile });
 assert.deepEqual(replayShip.player.unlockedWeapons, ['vector-cannon','wide-array','guided-missile']);
 assert.equal(replayShip.player.ammo['wide-array'], 32); assert.equal(replayShip.player.ammo['guided-missile'], 7);
@@ -74,6 +77,7 @@ assert.equal(second.campaignUpdated, true);
 assert.equal(second.rewardsApplied, false, 'replaying a cleared stage must not grant permanent rewards twice');
 assert.equal(replaySave.relays, 13); assert.equal(replaySave.cores, 10); assert.equal(replaySave.lives, 3);
 assert.equal(replaySave.armorHp, 2); assert.equal(replaySave.grenades, 1);
+assert.equal(replaySave.score, 17000, 'phase score is added to campaign score exactly once');
 assert.equal(replaySave.stageProgress[victory.stageId].attempts, 2);
 assert.equal(replaySave.stageProgress[victory.stageId].completions, 2);
 

@@ -82,6 +82,7 @@ assert.match(save, /campaignShip/);
 assert.match(save, /journeyTotals/);
 assert.match(progression, /continues/);
 assert.match(progression, /journeyTotals/);
+assert.match(progression, /cumulativeScore/);
 assert.match(renderer, /nano-diamond-corridor/);
 assert.match(renderer, /forceProceduralShip/);
 assert.match(routePage, /campaign-interface\.css/);

@@ -87,7 +87,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed, postBossRecovery: 0,
     journeyTotals: {score:Math.max(0,Number(profile?.journeyTotals?.score)||0),kills:Math.max(0,Number(profile?.journeyTotals?.kills)||0),distance:Math.max(0,Number(profile?.journeyTotals?.distance)||0),seconds:Math.max(0,Number(profile?.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(profile?.journeyTotals?.phasesCompleted)||0)},
     segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [], specialEffects: [],
-    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: Math.max(0,Number(profile?.score)||0), kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
+    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
     routeShortcut: createSpaceRouteShortcutState(),
@@ -1309,7 +1309,7 @@ export function getSpaceMissionResult(state) {
     lives:Math.max(0,Math.floor(state?.player?.lives??0)),
     continues:Math.max(0,Math.floor(state?.player?.continues??0)),
     journeyTotals:{
-      score:Math.max(0,Math.floor(state?.score||0)),
+      score:Math.max(0,Math.floor((state?.journeyTotals?.score||0)+(state?.score||0))),
       kills:Math.max(0,Math.floor((state?.journeyTotals?.kills||0)+(state?.kills||0))),
       distance:Math.max(0,Number(state?.journeyTotals?.distance||0)+(state?.cameraY||0)),
       seconds:Math.max(0,Number(state?.journeyTotals?.seconds||0)+(state?.elapsed||0)),

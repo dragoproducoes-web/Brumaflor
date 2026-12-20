@@ -40,7 +40,7 @@ export function getSpaceRoute02Profile(storage) {
     weaponAmmo:ammo,secrets:Array.isArray(route.secrets)?route.secrets:[],
     weapon:'vector-cannon',lives:Number.isSafeInteger(campaign?.lives)?Math.max(1,campaign.lives):5,
     continues:Number.isSafeInteger(campaign?.continues)?Math.max(0,campaign.continues):0,
-    score:Number.isFinite(campaign?.score)?Math.max(0,campaign.score):0,
+    score:0,
     journeyTotals:totals,
   };
 }
@@ -136,7 +136,10 @@ export function applySpaceRoute02Result(storage, result) {
     campaign.spaceRouteProgress = normalizeSpaceRouteProgress(previousRoute);
     if(Number.isSafeInteger(result.lives))campaign.lives=Math.max(0,Math.min(99,result.lives));
     if(Number.isSafeInteger(result.continues))campaign.continues=Math.max(0,Math.min(99,result.continues));
-    if(finite(result.score)&&result.score>=0)campaign.score=Math.floor(result.score);
+    if(finite(result.score)&&result.score>=0){
+      const cumulativeScore=Number(result.journeyTotals?.score);
+      campaign.score=Number.isFinite(cumulativeScore)?Math.max(0,Math.floor(cumulativeScore)):Math.max(0,Number(campaign.score)||0)+Math.floor(result.score);
+    }
     if(result.journeyTotals&&typeof result.journeyTotals==='object'){
       campaign.journeyTotals={
         score:Math.max(0,Number(result.journeyTotals.score)||campaign.score||0),

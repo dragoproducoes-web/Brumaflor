@@ -76,7 +76,7 @@ export function loadGame(player,world){
       ? {...d.campaignShip,room:world.room(d.campaignShip.room)?.id||'sanctum',x:Number.isFinite(d.campaignShip.x)?Math.max(0,Math.min(4650,d.campaignShip.x)):4100,y:Number.isFinite(d.campaignShip.y)?d.campaignShip.y:770,w:150,h:58,unlocked:!!d.campaignShip.unlocked||lastBossDefeated,boarded:!!d.campaignShip.boarded}
       : {room:'sanctum',x:4100,y:770,w:150,h:58,unlocked:lastBossDefeated,boarded:false};
     world.completed=false;
-    player.journeyTotals={score:Math.max(0,Number(d.journeyTotals?.score??d.score)||0),kills:Math.max(0,Number(d.journeyTotals?.kills)||0),distance:Math.max(0,Number(d.journeyTotals?.distance)||0),seconds:Math.max(0,Number(d.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(d.journeyTotals?.phasesCompleted)||0)};
+    player.journeyTotals={score:Math.max(0,Number(d.journeyTotals?.score??d.score)||0),kills:Math.max(0,Number(d.journeyTotals?.kills)||0),distance:Math.max(0,Number(d.journeyTotals?.distance)||0),seconds:Math.max(0,Number(d.journeyTotals?.seconds)||0),phasesCompleted:Math.max(lastBossDefeated?1:0,Number(d.journeyTotals?.phasesCompleted)||0)};
     world.applyPortalDiscovery?.(d.discoveredPortals||[],d.completedPortals||[],d.discoveredRooms||[]);
     world.syncSecretStates?.(d.secretState||[]);
     player.empCharges=Number.isFinite(d.empCharges)?Math.max(0,Math.min(4,d.empCharges)):2;
