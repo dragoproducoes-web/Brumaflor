@@ -16,7 +16,7 @@ const playerRect = getSpaceRoutePlayerHitbox(a.player);
 const hazard = a.asteroids.find(asteroid => asteroid.loot) || a.asteroids[0];
 hazard.x = a.player.x + a.player.w / 2 - hazard.radius;
 hazard.y = a.player.y + a.player.h / 2 - hazard.radius;
-hazard.vx = 0; hazard.vy = 0; hazard.contactResolved = false;
+hazard.vx = 0; hazard.vy = 0; hazard.flightMode = 'inertial'; hazard.entryStart = hazard.entryControl = hazard.entryEnd = null; hazard.contactResolved = false;
 // Isolate hull collision here: starting route guardians are covered by the dedicated escort tests.
 a.escorts.units = [null, null];
 const armorBefore = a.player.armor;
