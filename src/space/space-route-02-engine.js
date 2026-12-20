@@ -161,7 +161,6 @@ function spawnRouteAsteroids(state) {
       { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
       { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },
       { id:index+4000, worldY:baseY+340, entryMode:'spiral', slot:4 },
-      { id:index+5000, worldY:baseY+460, entryMode:'spiral', slot:5 },
     ];
     for (const candidate of candidates) {
       if (state.spawnedAsteroids.includes(candidate.id)) continue;

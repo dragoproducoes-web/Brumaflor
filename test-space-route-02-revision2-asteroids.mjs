@@ -22,7 +22,7 @@ for (const mode of ['left','right','top','bottom','spiral']) assert.ok(modes.has
 assert.ok(shapes.size>=3,'asteroids form several intentional obstacle formations');
 assert.ok(safeLanes.size>=2,'formation generators leave navigable gaps rather than random full-screen walls');
 assert.ok(state.spawnedAsteroids.length>0,'asteroid formations are materialized into the gameplay state');
-assert.ok((state.asteroidSpawnedCount||0)>=120,'the route materializes at least three times the old two-stream asteroid population across comparable belt windows');
+assert.ok((state.asteroidSpawnedCount||0)>=100,'the route keeps five distinct, staggered-by-world-position streams while reducing simultaneous asteroid clutter');
 
 const secretState=createSpaceRoute02({seed:271205});
 secretState.waves=[];secretState.patrols=[];
@@ -33,4 +33,4 @@ const secretRock=secretState.asteroids.find(rock=>rock.id==='route02-asteroid-85
 assert.ok(secretRock,'the legacy secret asteroid 85 remains materialized');
 assert.ok(Math.abs(secretRock.y-secretWorldY)<30,'secret asteroid 85 retains its original world coordinate');
 assert.equal(secretRock.secret,true);
-console.log('PASS: 3x materialized five-direction asteroid streams, preserved secret 85, spiral motion, detailed silhouettes and navigable formations');
+console.log('PASS: reduced five-stream asteroid population, preserved secret 85, spiral motion, detailed silhouettes and navigable formations');
