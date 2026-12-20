@@ -17,6 +17,8 @@ const hazard = a.asteroids.find(asteroid => asteroid.loot) || a.asteroids[0];
 hazard.x = a.player.x + a.player.w / 2 - hazard.radius;
 hazard.y = a.player.y + a.player.h / 2 - hazard.radius;
 hazard.vx = 0; hazard.vy = 0; hazard.contactResolved = false;
+// Isolate hull collision here: starting route guardians are covered by the dedicated escort tests.
+a.escorts.units = [null, null];
 const armorBefore = a.player.armor;
 updateSpaceRoute02(a, {}, 0.016);
 assert.ok(a.player.armor < armorBefore || a.player.health < a.player.maxHealth, 'asteroid contact must damage the player');
