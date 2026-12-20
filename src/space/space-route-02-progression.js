@@ -105,7 +105,7 @@ export function applySpaceRoute02Result(storage, result) {
       status: result.status,
       score: result.score,
       elapsed: result.elapsed,
-      rewards: result.rewards ?? [],
+      rewards: (Array.isArray(result.rewards) ? result.rewards : []).filter(reward => !(reward?.type === 'score' && reward.amount === Math.floor(Number(result.score) || 0))),
       returnTarget: result.returnTarget ?? 'blood-cold-arrival',
     });
     const previousRoute = normalizeSpaceRouteProgress(campaign.spaceRouteProgress);
@@ -136,7 +136,11 @@ export function applySpaceRoute02Result(storage, result) {
     campaign.spaceRouteProgress = normalizeSpaceRouteProgress(previousRoute);
     if(Number.isSafeInteger(result.lives))campaign.lives=Math.max(0,Math.min(99,result.lives));
     if(Number.isSafeInteger(result.continues))campaign.continues=Math.max(0,Math.min(99,result.continues));
-    // applyStageResult is the single owner of score increments and replay idempotency.
+    // Campaign score receives only the improvement over this stage's saved best score.
+    // This keeps replay idempotent while allowing a better run to improve journey totals.
+    const scoreImprovement=Math.max(0,score-previous.bestScore);
+    if(scoreImprovement>0)campaign.score=Math.max(0,Number(campaign.score)||0)+scoreImprovement;
+    // applyStageResult handles first-clear rewards; the run score above is tracked separately.
     // Mirror its resulting score into the journey counters; never add the same result twice.
     const previousTotals=campaign.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{};
     const resultTotals=result.journeyTotals&&typeof result.journeyTotals==='object'?result.journeyTotals:{};
