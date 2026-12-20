@@ -94,7 +94,7 @@ ruptureState.enemies = [{ id: 'rupture-target', type: 'black-dart', x: ruptureSt
 assert.equal(activateVectorRupture(ruptureState), true, 'legacy Ruptura remains directly callable for compatibility');
 updateSpaceRoute02(ruptureState, {}, 0.2);
 assert.equal(ruptureState.kills, 1, 'Ruptura should hit visible targets');
-assert.ok(ruptureState.player.vectorEnergy < 1, 'kills made by Ruptura must not recharge the just-spent vector meter');
+assert.ok(ruptureState.player.vectorEnergy < 2, 'kills made by legacy Ruptura must not refund its 100-unit cost (small frame-time regeneration is allowed)');
 
 // Neutral cyborg whales cannot be targeted by the special or bomb until provoked.
 const neutralState = createSpaceRoute02({ seed: 13 });
