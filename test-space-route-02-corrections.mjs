@@ -91,7 +91,8 @@ const ruptureState = createSpaceRoute02({ seed: 12 });
 ruptureState.waves = [];
 ruptureState.player.vectorEnergy = 100;
 ruptureState.enemies = [{ id: 'rupture-target', type: 'black-dart', x: ruptureState.player.x, y: ruptureState.cameraY + 250, w: 22, h: 22, health: 1, maxHealth: 18, speed: 0, behavior: 'sentry', firePattern: 'single-aimed', fireCooldown: 99, fireTelegraph: 0, age: 0, phase: 0, hitFlash: 0, score: 80, lootChance: 0, waveId: 'rupture-test', destroyed: false }];
-updateSpaceRoute02(ruptureState, { specialPressed: true }, 0.2);
+assert.equal(activateVectorRupture(ruptureState), true, 'legacy Ruptura remains directly callable for compatibility');
+updateSpaceRoute02(ruptureState, {}, 0.2);
 assert.equal(ruptureState.kills, 1, 'Ruptura should hit visible targets');
 assert.ok(ruptureState.player.vectorEnergy < 1, 'kills made by Ruptura must not recharge the just-spent vector meter');
 
