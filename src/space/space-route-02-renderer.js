@@ -618,7 +618,7 @@ function drawSpaceAsteroids(g,state,time){
 function drawSpaceSpecialEffects(g,state,time,reducedFlashes=false){
   for(const effect of state.specialEffects||[]){
     if(effect.type!=='emp-wave')continue;
-    const x=effect.x,y=spaceWorldToScreenY(effect.y,state.cameraY);
+    const x=effect.x,y=effect.screenSpace?effect.y:spaceWorldToScreenY(effect.y,state.cameraY);
     const radius=effect.radius||0;
     const progress=clamp(effect.age/Math.max(.01,effect.duration),0,1);
     const alpha=(reducedFlashes?.28:.62)*(1-progress);

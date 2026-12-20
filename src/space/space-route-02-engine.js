@@ -1159,7 +1159,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     state.enemyProjectiles = [];
     state.specialEffects ||= [];
     if (state.specialEffects.length >= 4) state.specialEffects.shift();
-    state.specialEffects.push({ id: `emp-wave-${state.elapsed.toFixed(3)}`, type: 'emp-wave', x: player.x + player.w / 2, y: player.y + player.h / 2, age: 0, duration: 1.14, radius: 0, maxRadius: 610, seed: (state.seed ^ Math.floor(state.elapsed * 1000)) >>> 0 });
+    state.specialEffects.push({ id: `emp-wave-${state.elapsed.toFixed(3)}`, type: 'emp-wave', x: player.x + player.w / 2, y: player.screenY + player.h / 2, screenSpace: true, age: 0, duration: 1.14, radius: 0, maxRadius: 610, seed: (state.seed ^ Math.floor(state.elapsed * 1000)) >>> 0 });
     state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
     if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
       if (state.boss.phase === 1) {
