@@ -374,7 +374,7 @@ function drawCampaignShip(){
   g.fillStyle='#8df5ee';g.fillRect(10,ship.h*.73,22,5);g.fillRect(ship.w-32,ship.h*.73,22,5);
   g.restore();
   if(near){
-    g.save();g.fillStyle='#06121ee8';g.strokeStyle='#79e6df';g.lineWidth=1;g.beginPath();g.roundRect(Math.max(12,p.x-30),Math.max(14,p.y-48),210,30,7);g.fill();g.stroke();
+    g.save();g.fillStyle='#06121ee8';g.strokeStyle='#79e6df';g.lineWidth=1;g.fillRect(Math.max(12,p.x-30),Math.max(14,p.y-48),210,30);g.strokeRect(Math.max(12,p.x-30),Math.max(14,p.y-48),210,30);
     g.fillStyle='#e6fffb';g.font='700 12px system-ui';g.textAlign='center';g.fillText('['+formatKey(input.bindings.interact)+'] EMBARCAR',Math.max(12,p.x-30)+105,Math.max(14,p.y-48)+19);g.restore();
   }
 }

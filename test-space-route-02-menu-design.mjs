@@ -27,6 +27,8 @@ assert.match(js, /pauseNavigation\?\.addEventListener/, 'pause menu selection re
 assert.match(html, /campaign-interface\.css/, 'space menu imports shared campaign interface tokens');
 assert.match(mainHtml, /campaign-interface\.css/, 'platform menu imports the same campaign interface tokens');
 assert.match(sharedCss, /max-height:min\(90dvh,820px\)/, 'shared panels are constrained to the visible viewport');
+assert.match(sharedCss, /#pause-panel/, 'phase-one pause panels receive the common layout');
+assert.match(sharedCss, /#pause-overlay \.panel/, 'phase-two pause panel receives the same common layout');
 assert.match(sharedCss, /env\(safe-area-inset-top\)/, 'shared overlays respect device safe areas');
 
 console.log('PASS: space route menus preserve commands, expose original pilot identity, accessibility and responsive touch targets');
