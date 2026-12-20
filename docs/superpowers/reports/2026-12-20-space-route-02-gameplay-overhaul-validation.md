@@ -1,4 +1,6 @@
-# Validation Report — Brumaflor Space Route 02 Gameplay Overhaul
+> **STATUS: INCOMPLETA — NÃO ACEITAR COMO VALIDAÇÃO DE GAMEPLAY.** O usuário informou que o resultado não correspondeu ao pedido. A suíte automatizada passou, mas os testes não provaram as mecânicas/experiência exigidas. A revisão seguinte está descrita em docs/superpowers/plans/2026-12-20-space-route-02-completion.md. Este relatório é histórico e não deve ser usado como aceite de produto.
+
+# Historical Validation Report — Brumaflor Space Route 02 (INCOMPLETE)
 
 **Date:** 2026-12-20  
 **Branch:** `fix/space-route-02-iphone-density`  
