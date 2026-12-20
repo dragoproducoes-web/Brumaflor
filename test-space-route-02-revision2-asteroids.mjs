@@ -9,6 +9,7 @@ const safeLanes=new Set();
 for (const cameraY of [14500,14920,15340,15760,16180,16500,16920,17340,17760,18180,18500,18920,19340,19760,20180,20500,20920,21340,21760,22180,22500,22920,23340,23760,24180,24500,24920,25340,25760,26180,26500,26920,27340,27760]) {
   state.cameraY=cameraY;
   updateSpaceRoute02(state,{},.016);
+  assert.ok(state.asteroids.length<=36,'simultaneous asteroid count respects the collision/render budget');
   for (const rock of state.asteroids) {
     if (rock.entryMode) modes.add(rock.entryMode);
     if (rock.formationShape) shapes.add(rock.formationShape);

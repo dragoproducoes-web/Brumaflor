@@ -17,5 +17,5 @@ assert.match(touch, /FIRE_THRESHOLD = 31/);
 assert.match(touch, /FOCUS_THRESHOLD = 35/);
 assert.match(renderer, /return state \? 1 : 1/, 'camera zoom must remain fixed at 1x');
 assert.match(pages, /ref: \$\{\{ github\.ref_name \}\}/, 'preview must deploy the branch that triggered the workflow');
-assert.match(worker, /brumaflor-8-5-pwa-v5-vertical-route-backdrop/, 'service worker cache version must change to evict stale preview assets');
+assert.match(worker, /brumaflor-8-5-pwa-v6-route02-revision2/, 'service worker cache version must change to evict stale preview assets');
 console.log('PASS: iPhone viewport, pause HUD clearance, no-zoom gestures, right-thumb tuning, fixed camera scale and branch-correct preview');

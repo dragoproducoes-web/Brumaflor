@@ -1,4 +1,4 @@
-const CACHE = 'brumaflor-8-5-pwa-v5-vertical-route-backdrop';
+const CACHE = 'brumaflor-8-5-pwa-v6-route02-revision2';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './space-route-02.html', './space-route-02.webmanifest', './assets/space-route-02/route02-vertical-space-backdrop.svg',
