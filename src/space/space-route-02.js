@@ -1,5 +1,5 @@
 import { Input } from '../input.js';
-import { createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch, beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction, readSpaceTouchFrame } from './spacecraft-touch-controls.js';
+import { createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch, beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction, readSpaceTouchFrame, createSpaceKeyboardGestureState, registerSpaceFocusTap } from './spacecraft-touch-controls.js';
 import { createSpaceRoute02, updateSpaceRoute02, getSpaceMissionResult, setSpaceRouteTestInfiniteHealth } from './space-route-02-engine.js';
 import { renderSpaceRoute02, mapSpacePointerToPlayfield } from './space-route-02-renderer.js';
 import { applySpaceRoute02Result, getSpaceRoute02Profile } from './space-route-02-progression.js';
@@ -12,7 +12,7 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d', { alpha: false });
 const input = new Input();
 input.setContext('ship-topdown');
-let lastFocusTapAt = 0;
+const keyboardGestureState = createSpaceKeyboardGestureState();
 let pendingVectorShield = false;
 let pendingWeaponSlot = 0;
 const spaceTouchState = createSpaceTouchState();
@@ -389,11 +389,7 @@ window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !controlsPanel.hidden) { controlsPanel.hidden = true; setPause(false); }
   if (event.code === 'KeyI' && state?.testMode && !event.repeat) { event.preventDefault(); toggleTestInfiniteHealth(); }
   if (event.repeat || !started || paused || !controlsPanel.hidden || !intro.hidden) return;
-  if (event.code === 'KeyK') {
-    const now = performance.now();
-    if (lastFocusTapAt > 0 && now - lastFocusTapAt <= 330) { pendingVectorShield = true; lastFocusTapAt = 0; }
-    else lastFocusTapAt = now;
-  }
+  if (event.code === 'KeyK' && registerSpaceFocusTap(keyboardGestureState, performance.now(), event.repeat)) pendingVectorShield = true;
   const weaponSlot = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(event.code);
   if (weaponSlot >= 0) pendingWeaponSlot = weaponSlot + 1;
 });
