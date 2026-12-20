@@ -73,7 +73,7 @@ export function loadGame(player,world){
     for(const item of world.pickups)if(item.requiresDestroyableId){const wall=world.destroyables.find(d=>d.id===item.requiresDestroyableId);item.hidden=!wall?.destroyed;}
     const lastBossDefeated=world.enemies.some(e=>e.id==='boss-last-signal'&&!e.alive);
     world.campaignShip=d.campaignShip&&typeof d.campaignShip==='object'
-      ? {...d.campaignShip,room:world.room(d.campaignShip.room)?.id||'sanctum',x:Number.isFinite(d.campaignShip.x)?Math.max(0,Math.min(ROOM.w-150,d.campaignShip.x)):4100,y:Number.isFinite(d.campaignShip.y)?d.campaignShip.y:770,w:150,h:58,unlocked:!!d.campaignShip.unlocked||lastBossDefeated,boarded:!!d.campaignShip.boarded}
+      ? {...d.campaignShip,room:world.room(d.campaignShip.room)?.id||'sanctum',x:Number.isFinite(d.campaignShip.x)?Math.max(0,Math.min(4650,d.campaignShip.x)):4100,y:Number.isFinite(d.campaignShip.y)?d.campaignShip.y:770,w:150,h:58,unlocked:!!d.campaignShip.unlocked||lastBossDefeated,boarded:!!d.campaignShip.boarded}
       : {room:'sanctum',x:4100,y:770,w:150,h:58,unlocked:lastBossDefeated,boarded:false};
     world.completed=false;
     player.journeyTotals={score:Math.max(0,Number(d.journeyTotals?.score??d.score)||0),kills:Math.max(0,Number(d.journeyTotals?.kills)||0),distance:Math.max(0,Number(d.journeyTotals?.distance)||0),seconds:Math.max(0,Number(d.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(d.journeyTotals?.phasesCompleted)||0)};

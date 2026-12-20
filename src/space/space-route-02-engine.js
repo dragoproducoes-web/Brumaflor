@@ -85,8 +85,9 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
   const state = {
     id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, difficulty: selectedDifficulty, testMode: !!testMode,
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed, postBossRecovery: 0,
+    journeyTotals: {score:Math.max(0,Number(profile?.journeyTotals?.score)||0),kills:Math.max(0,Number(profile?.journeyTotals?.kills)||0),distance:Math.max(0,Number(profile?.journeyTotals?.distance)||0),seconds:Math.max(0,Number(profile?.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(profile?.journeyTotals?.phasesCompleted)||0)},
     segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [], specialEffects: [],
-    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
+    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: Math.max(0,Number(profile?.score)||0), kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
     routeShortcut: createSpaceRouteShortcutState(),
@@ -96,7 +97,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
       vx: 0, vy: 0, speed: SPACE_ROUTE_02.player.speed, acceleration: SPACE_ROUTE_02.player.acceleration,
       health: SPACE_ROUTE_02.player.health, maxHealth: SPACE_ROUTE_02.player.health, infiniteHealth: !!(testMode && infiniteHealth),
       armor: SPACE_ROUTE_02.player.armor, maxArmor: SPACE_ROUTE_02.player.armor,
-      lives: SPACE_ROUTE_02.player.lives, continues: 0, bombs: SPACE_ROUTE_02.player.bombs,
+      lives: Number.isSafeInteger(profile?.lives)?clamp(profile.lives,1,99):SPACE_ROUTE_02.player.lives, continues: Number.isSafeInteger(profile?.continues)?clamp(profile.continues,0,99):0, bombs: SPACE_ROUTE_02.player.bombs,
       weapon: unlockedWeapons.includes(profile?.weapon) ? profile.weapon : 'vector-cannon', unlockedWeapons, ammo: defaultAmmo, weaponLevels: defaultWeaponLevels,
       vectorEnergy: 18, vectorMax: 100, vectorActive: 0, vectorShieldTimer: 0, vectorTargets: [], vectorTargetCursor: 0, vectorTick: 0, vectorTickInterval: 0.085,
       vectorSequence: null, vectorLeg: null, vectorTrail: [], dashCooldown: 0, dashTimer: 0, dashVectorX: 0, dashVectorY: -1, fireCooldown: 0, invulnerable: 0, hitFlash: 0, grazeCooldown: 0,
@@ -1305,5 +1306,14 @@ export function getSpaceMissionResult(state) {
     weapons: state?.player?.unlockedWeapons || ['vector-cannon'],
     weaponAmmo: state?.player?.ammo || {},
     returnTarget: 'blood-cold-arrival',
+    lives:Math.max(0,Math.floor(state?.player?.lives??0)),
+    continues:Math.max(0,Math.floor(state?.player?.continues??0)),
+    journeyTotals:{
+      score:Math.max(0,Math.floor(state?.score||0)),
+      kills:Math.max(0,Math.floor((state?.journeyTotals?.kills||0)+(state?.kills||0))),
+      distance:Math.max(0,Number(state?.journeyTotals?.distance||0)+(state?.cameraY||0)),
+      seconds:Math.max(0,Number(state?.journeyTotals?.seconds||0)+(state?.elapsed||0)),
+      phasesCompleted:Math.max(0,Math.floor(state?.journeyTotals?.phasesCompleted||0)+(state?.status==='victory'?1:0)),
+    },
   };
 }
