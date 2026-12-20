@@ -493,7 +493,7 @@ export function selectSpaceRouteWeapon(state, acquiredSlot) {
   return true;
 }
 
-function activateVectorRupture(state) {
+export function activateVectorRupture(state) {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.vectorActive > 0 || player.vectorEnergy < 100) return false;
   const field = SPACE_ROUTE_02.playfield;
