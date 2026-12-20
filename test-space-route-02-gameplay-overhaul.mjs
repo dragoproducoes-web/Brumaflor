@@ -4,15 +4,14 @@ import { createSpaceEscortState } from './src/space/space-route-02-escorts.js';
 import { createRouteWaves, WEAPON_PROFILES } from './src/space/space-route-02-data.js';
 import { getSpaceRouteScrollSpeed } from './src/space/space-route-02-environment.js';
 
-assert.equal(getSpaceRouteScrollSpeed(0), 158, 'route begins at the existing measured cruise speed');
+assert.equal(getSpaceRouteScrollSpeed(0), 176, 'route begins at the existing measured cruise speed');
 assert.ok(getSpaceRouteScrollSpeed(.78) > getSpaceRouteScrollSpeed(.08), 'parallax speed increases toward the diamond corridor');
-assert.ok(getSpaceRouteScrollSpeed(.86) >= 260 && getSpaceRouteScrollSpeed(.86) <= 285, 'Lari corridor reaches a fast but bounded arcade speed');
+assert.ok(getSpaceRouteScrollSpeed(.86) >= 300 && getSpaceRouteScrollSpeed(.86) <= 320, 'Lari corridor reaches a fast but bounded arcade speed');
 assert.ok(getSpaceRouteScrollSpeed(.9, 1) < getSpaceRouteScrollSpeed(.9, 0), 'post-Lari speed starts recovering immediately');
-assert.ok(getSpaceRouteScrollSpeed(1, 1) >= 190 && getSpaceRouteScrollSpeed(1, 1) <= 215, 'Fäng approach stabilizes at a lower speed');
+assert.ok(getSpaceRouteScrollSpeed(1, 1) >= 215 && getSpaceRouteScrollSpeed(1, 1) <= 230, 'Fäng approach stabilizes at a lower speed');
 
 const state = createSpaceRoute02({ seed: 6202026 });
-assert.equal(state.escorts.units.filter(Boolean).length, 2, 'two guardians orbit the player at mission start');
-assert.ok(state.escorts.units.every(unit => unit.integrity === 2 && !unit.destroyed));
+assert.deepEqual(state.escorts.units, [null, null], 'escort ships are locked until elemental pickups');
 state.waves = [];
 state.patrols = [];
 state.asteroids = [];
@@ -60,4 +59,4 @@ assert.equal(spawnSpaceRouteEnemyPattern(shotState, hostile, 'chain-three'), 3, 
 
 const noGuardians = createSpaceEscortState();
 assert.deepEqual(noGuardians.units, [null, null], 'legacy escort factory stays opt-in for isolated tests/profiles');
-console.log('PASS: route speed arc, Vector Shield, acquisition-order weapons, projectile interception, chain formations and starting guardians');
+console.log('PASS: route speed arc, Vector Shield, acquisition-order weapons, projectile interception, chain formations and locked starting escorts');
