@@ -1,59 +1,48 @@
-# Brumaflor Space Campaign Bridge Implementation Plan
+# Brumaflor — plano de implementação da campanha integrada
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Estado:** código implementado; suite Node 22 passou no commit `234a46936851e75a377c395a1b6cbdc7953ab907`. O deploy Pages desse commit foi acionado e sua confirmação final é verificada após a atualização desta documentação.
 
-**Goal:** Conectar a fase 1 à rota espacial 02 como campanha contínua, tornar asteroides determinísticos e legíveis, corrigir a visibilidade da nave, aprimorar Lari e unificar a linguagem dos menus.
+**Objetivo:** unir fase 1 e rota espacial 02 como uma jornada persistente, tornar asteroides determinísticos, corrigir a nave invisível, ampliar o cenário, adicionar a quarta fase de Lari e uniformizar menus.
 
-**Architecture:** Preservar o save de campanha existente como fonte de verdade. A fase 1 libera uma nave embarcável; o perfil espacial lê e atualiza o mesmo save. A física de asteroides fica em helpers puros testáveis, enquanto o engine só agenda spawns, avança trajetórias e resolve colisões.
+**Arquitetura:** save atual é a fonte da campanha; nave desbloqueável faz a transição diegética; helpers puros concentram trajetória/colisão; renderer declara seus planos; a fase espacial lê e grava o mesmo perfil.
 
-**Tech Stack:** JavaScript ES modules, Canvas 2D, Node 22, GitHub Actions, GitHub Pages.
+**Restrições:** trabalhar somente em `fix/space-route-02-iphone-density`; PR #4 permanece aberta; `main` não foi alterada/mesclada. Preservar arsenal, movimentos, checkpoint, segredos, Data Center Esquecido e mecânicas aprovadas. Nenhum teste Node substitui playtest físico.
 
-**Spec:** docs/superpowers/specs/2026-12-20-space-campaign-bridge-physics-design.md
+## Task 1 — contratos e regressões
+- [x] Criar testes para arco, inércia, transferência de momento, embarque, persistência, Lari fase 4, camadas e visibilidade.
+- [x] Confirmar RED inicial e fazer a suite Node 22 passar no commit indicado.
 
-## Global Constraints
-- Continuar na branch `fix/space-route-02-iphone-density`; PR #4 continua aberto; `main` não é alterada nem mesclada.
-- Preservar mecânicas aprovadas; mudanças devem ser incrementais e cobertas por regressões.
-- Manter asteroide secreto 85, Data Center Esquecido, shortcuts, checkpoints, armas e controles atuais.
-- Não tratar testes Node como playtest físico de iPhone.
-- Não integrar assets Canva se a geração/transferência falhar; registrar o bloqueio.
+## Task 2 — física de asteroides
+- [x] Massa proporcional a raio² e velocidade baseada no tamanho.
+- [x] Curva parabólica determinística de entrada seguida por inércia.
+- [x] Colisões par-a-par com restituição e transferência de momento; sem steering/orbit contínua.
+- [x] Reduzir correntes de seis para cinco, cap simultâneo de 36 para 24; preservar segredo 85 e drops.
 
-## Review Focus
-- Save antigo com chefe morto, mas sem campo `campaignShip`: nave precisa aparecer e o jogo não pode encerrar.
-- Colisão em sobreposição profunda ou com corpos afastando-se: não aplicar impulso repetido.
-- Asteroides fora do viewport ou no limite da faixa: limpeza sem perder segredo/recompensa.
-- Perfil espacial incompleto/corrompido: defaults seguros sem zerar vidas/continues salvos.
-- Corredor de losangos e telas curtas/landscape: nave e menus continuam legíveis.
+## Task 3 — nave e cenário
+- [x] Forçar fallback vetorial no `nano-diamond-corridor`.
+- [x] Acrescentar veios de nebulosa e poeira próxima, preservando composição aprovada.
+- [x] Exportar e testar os 15 planos de cenário.
 
----
+## Task 4 — ponte e meta-progresso
+- [x] Chefe da fase 1 libera nave no Santuário sem encerrar a fase.
+- [x] Interação, aproximação, animação de embarque e abertura da rota 02.
+- [x] Persistir nave e totais; migrar saves antigos com chefe derrotado.
+- [x] Transportar vidas, continues, armas, munição e score; gravar resultado da fase espacial em vitória/derrota; evitar duplicação de score em replay.
 
-## Task 1 — Contratos e regressões (RED)
-- [ ] Adicionar `test-space-campaign-bridge-physics.mjs` com testes para arco de entrada, inércia, transferência de momento, cadência, Lari fase 4, embarque, persistência, camadas e visibilidade.
-- [ ] Executar a suite Node 22 e confirmar falhas pelas funcionalidades ausentes, sem erros de sintaxe do próprio teste.
+## Task 5 — Lari e menus
+- [x] Fases de braços, corpo/núcleo, núcleo instável e cabeça humanoide.
+- [x] Integrar hitbox da cabeça a tiros, EMP, dash e Ruptura; ataques próprios com telegraph.
+- [x] Desenhar a cabeça sem glow radial de tela inteira.
+- [x] Criar CSS compartilhado, safe areas, limites de viewport e painéis roláveis em ambas as fases.
 
-## Task 2 — Física determinística
-- [ ] Em `src/space/space-route-02-hazards.js`, adicionar massa proporcional a raio², velocidade baseada no tamanho, `advanceAsteroidTrajectory` e `resolveAsteroidCollision`.
-- [ ] Em `src/space/space-route-02-engine.js`, trocar órbita contínua por curva de entrada finita + inércia e colisão par a par; reduzir spawn cadence e cap simultâneo mantendo segredo 85.
-- [ ] Atualizar testes existentes de densidade sem enfraquecer testes de segredo, drop, impacto e limites.
+## Task 6 — entrega e validação
+- [x] Suite completa Node 22 aprovada no commit `234a469`; logs: https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599137360
+- [ ] Confirmar o deploy Pages para o SHA final desta documentação e validar o link de preview.
+- [x] Atualizar spec, prompt mestre, changelog e relatório.
+- [x] Manter PR #4 aberta, sem merge em `main`.
+- [ ] Fazer playtest físico em Safari/iPhone e medir FPS/legibilidade. Não foi executado pelo CI.
 
-## Task 3 — Nave e cenário
-- [ ] Em `src/space/space-route-02-renderer.js`, forçar desenho procedural da nave no corredor nano-diamond; acrescentar planos de parallax sem deslocar ordem de renderização de nave/HUD.
-- [ ] Exportar uma lista explícita de planos de fundo e sua contagem; alvo mínimo 14.
-- [ ] Cobrir a contagem e a presença da nave no corredor por teste estático e render smoke test.
-
-## Task 4 — Ponte diegética e meta-progresso
-- [ ] Em `src/combat.js`, trocar o encerramento imediato do chefe final por liberação da nave em `world.campaignShip`.
-- [ ] Em `src/main.js`, renderizar a nave no santuário; permitir embarque por INTERAGIR; animar embarque e só então navegar para `space-route-02.html`.
-- [ ] Em `src/save.js`, persistir/restaurar a nave liberada e os totais de jornada; saves antigos com chefe morto migram para nave liberada, não vitória.
-- [ ] Em `src/space/space-route-02-progression.js` e engine, herdar vidas, continues, score/totais, armas e munição; gravar resultados no mesmo save, inclusive em derrota.
-
-## Task 5 — Lari e identidade de campanha
-- [ ] Em `src/space/space-route-02-engine.js`, acrescentar cabeça final após braços, corpo e instabilidade; ataques próprios com telegraph e hitbox clara.
-- [ ] Em `src/space/space-route-02-renderer.js`, desenhar cabeça final sem glow excessivo; atualizar labels.
-- [ ] Atualizar testes de Lari/EMP/Ruptura para exigir os quatro estágios.
-- [ ] Criar `assets/css/campaign-interface.css` e carregar em `index.html` e `space-route-02.html`; uniformizar tokens e proteger safe areas/altura máxima.
-
-## Task 6 — Verificação e entrega
-- [ ] Rodar todos os arquivos `test-*.mjs` no Node 22 via GitHub Actions; corrigir qualquer regressão.
-- [ ] Verificar deploy Pages e abrir preview com SHA atualizado.
-- [ ] Atualizar prompt, changelog e relatório; registrar contagem exata de planos.
-- [ ] Manter PR #4 aberto e não mesclar `main`. Declarar limitações de teste real em hardware.
+## Riscos restantes para o playtest
+- Verificar a chegada física do jogador à nave no Santuário, incluindo o posicionamento no iPhone/desktop.
+- Ajustar massas, velocidade e quantidade de asteroides conforme sensação real de jogo; os parâmetros atuais são determinísticos, não uma simulação gravitacional N-corpos.
+- Validar contraste das 15 camadas em telas pequenas; novas texturas/imagens entram em etapa posterior.

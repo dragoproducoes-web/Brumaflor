@@ -1,36 +1,37 @@
 # Brumaflor — ponte de campanha e física espacial
 
-## Intenção de design
-Brumaflor deve ser percebido como uma campanha contínua, mesmo quando a linguagem mecânica muda entre exploração/plataforma e combate espacial. As duas fases compartilham inventário, vidas, continues, pontuação e totais de jornada; menus e leitura visual também devem compartilhar identidade.
+## Objetivo
+Unificar a campanha sem apagar as diferenças de jogabilidade entre plataforma/exploração e combate espacial. Vidas, continues, armas compatíveis, pontuação e totais de jornada atravessam as fases e permanecem no mesmo save.
 
-## Decisões fechadas
-- A fase 1 não encerra ao derrotar a Voz sem Rosto. A nave de travessia é liberada no Santuário; o jogador continua andando, encontra a nave, aciona INTERAGIR e embarca. A rota espacial só começa depois da animação curta de embarque. Sem diálogos, lore ou cutscene nesta entrega.
-- O save atual continua sendo a fonte da campanha. Ao cruzar de fase, preservar vidas, continues, pontuação/totais e mapear o inventário comum entre as duas convenções de armas. Resultado da fase espacial atualiza o mesmo save para a próxima fase.
-- Asteroides têm massa proporcional à área, classes visíveis e velocidades inversamente proporcionais ao tamanho. A entrada usa uma curva parabólica determinística e limitada; concluída a entrada, o corpo segue por inércia. Direção só muda após colisão, com impulso 2D e restituição controlada. Não há steering aleatório, órbitas eternas nem ruído por frame.
-- Cadência de spawn menor e padrões de entrada legíveis. Manter o asteroide secreto 85 e recompensas/hitboxes existentes.
-- O Fragmento de Lari tem quatro estados de combate claramente legíveis: braços; núcleo/corpo exposto; núcleo instável; cabeça humanoide final. Cada estágio anuncia ataques antes de executá-los.
-- No corredor de losangos, a nave do jogador deve ser desenhada por uma representação procedural garantida, sem depender de frames opcionais do atlas.
-- O pano de fundo deve declarar e contar seus planos. Meta da entrega: pelo menos 14 planos de fundo distintos, com contraste subordinado ao gameplay e sem mudar a ordem de colisão.
-- Os menus da fase 1 e da rota espacial mantêm a estrutura necessária de cada modo, mas compartilham tokens visuais, hierarquia, estados de foco, safe areas e limites de altura/largura para impedir sobreposição.
+## Decisões de design e implementação
+- Derrotar a Voz sem Rosto libera uma nave estacionada no Santuário, mas não encerra a fase. O jogador continua a pé, aproxima-se, interage e embarca; a rota espacial 02 só abre após a breve animação. Sem lore, diálogo ou cutscene nesta entrega.
+- Saves antigos com o chefe final derrotado migram para o estado de nave liberada. O save de campanha continua sendo a fonte de verdade.
+- Armas/munição da fase 1 são mapeadas para o arsenal espacial e o resultado da rota 02 volta ao mesmo save. Vidas, continues e totais de jornada são transportados inclusive no encerramento por derrota.
+- Asteroides têm massa proporcional à área e velocidade inversamente proporcional ao tamanho. A entrada segue uma curva parabólica determinística de 1,65–3,5 s; depois, o corpo segue por inércia. Uma colisão transfere momento em 2D (restituição 0,86) e altera os vetores. Não há steering aleatório contínuo.
+- Cinco correntes de entrada legíveis: esquerda, direita, topo, base e espiral. Limite de 24 asteroides ativos, mantendo o segredo 85 e seus drops.
+- O Fragmento de Lari tem quatro fases: braços; núcleo/corpo; núcleo instável; cabeça humanoide final. A cabeça tem hitbox e padrões/telegraphs próprios e só pode ser destruída após o colapso do núcleo.
+- No segmento `nano-diamond-corridor`, a nave usa desenho vetorial garantido, sem depender de um frame opcional do atlas.
+- O renderer declara **15 planos de cenário**, enumerados no relatório de implementação. São planos lógicos de composição/parallax, não 15 imagens pré-renderizadas.
+- As interfaces da fase 1 e da rota espacial compartilham tokens, dimensões responsivas, safe areas, foco e limites de altura; os comandos específicos de cada fase são preservados.
 
 ## Restrições de preservação
-Não reescrever física/movimento da fase 1, armas, controles, inimigos, chefes já aprovados, atalhos, segredos, checkpoint/Computaflor ou mecânicas da rota espacial fora do escopo. Não remover o Data Center Esquecido nem os padrões já bons de Lari. Não alterar `main`; continuar na branch de PR #4.
+Não reescrever a movimentação/plataforma da fase 1, arsenal, controles, inimigos, chefes já aprovados, shortcuts, segredos, checkpoints/Computaflor ou os setores válidos da rota espacial. Manter o Data Center Esquecido e os padrões bons já existentes de Lari. Trabalhar na branch `fix/space-route-02-iphone-density`; não alterar nem mesclar a branch `main`.
 
-## Princípios da pesquisa aplicados
-- Alternar trechos de alta pressão e respiro; cada trecho tem um objetivo observável.
-- Padrões previsíveis, avisos de ataque e contraste de ameaças; fundo não compete com tiros/nave/HUD.
-- Transição entre fases diegética: deslocamento, aproximação, interação e embarque, sem tela intermediária.
-- Profundidade por parallax em planos discretos, medidos e econômicos para mobile.
-- Física espacial legível: curva determinística de entrada, inércia, massa e transferência de momento somente em colisões.
+## Pesquisa aplicada
+- Alternar trechos de pressão e respiro, com objetivos observáveis; avaliar ritmo pela densidade real de ações e playtest.
+- Usar telegraphs, padrões consistentes e contraste entre perigos e fundo. O cenário pode ser rico, mas não pode competir com nave, tiros ou HUD.
+- A transição entre fases é diegética: caminhar, aproximar, interagir, embarcar e só então mudar de modo.
+- A física prioriza previsibilidade e legibilidade: curva de entrada fixada por seed, inércia depois dela e mudança de vetor apenas por colisão.
+- O parallax é estruturado em planos discretos para que texturas/imagens possam ser adicionadas sem alterar hitboxes ou ordem de gameplay.
 
 ## Critérios de aceite
-1. Ao derrotar o chefe final da fase 1, não aparece a tela de vitória; nave fica disponível em sanctum e pode ser alcançada a pé.
-2. Interagir perto da nave anima o embarque e inicia a rota 02; recarregar o save antes do embarque mantém a nave disponível.
-3. Vidas, continues, pontuação/totais de jornada e armas/munição compatíveis permanecem no save durante a transição e ao sair da fase 02.
-4. Asteroides repetem a mesma trajetória com a mesma seed; pequenos são mais rápidos que grandes; depois da curva de entrada mantêm velocidade constante; colisão transfere impulso e altera os dois vetores.
-5. Asteroides deixam de orbitar/steer aleatoriamente, têm cadência menor e preservam segredo 85 e sistema de recompensas.
-6. Nave permanece visível no corredor de losangos em qualquer quadro, direção de movimento e estado de dano.
-7. Renderer exporta contagem explícita de pelo menos 14 planos de fundo e testes confirmam a contagem.
-8. Fase 1 e fase 2 usam os mesmos tokens visuais de menus; painéis respeitam HUD, viewport e safe areas.
-9. Lari só é derrotada depois da cabeça final; cada estágio conserva telegraph, hitboxes e feedback.
-10. Node 22 suite e GitHub Pages concluem com sucesso. Teste físico real em iPhone deve ser declarado separadamente, não presumido.
+1. O chefe final da fase 1 libera a nave e não apresenta vitória imediata.
+2. A nave pode ser alcançada e embarcada; o estado sobrevive a save/load.
+3. Vidas, continues, score, recordes/totais, armas e munição compatível persistem de fase em fase.
+4. Asteroides repetem o arco com a mesma seed; pequenos são mais rápidos; corpos seguem por inércia depois da entrada; colisões transferem momento sem impulso repetido quando estão se afastando.
+5. Cinco correntes, cap 24, segredo 85 e recompensas preservados.
+6. Nave visível no corredor de losangos em todos os estados de spritesheet.
+7. Inventário de 15 planos declarado e protegido por teste.
+8. Menus usam tokens comuns, rolagem interna, safe areas e limites de viewport.
+9. Lari só é derrotada após a cabeça final; tiros comuns, EMP, dash e Ruptura reconhecem o ponto vulnerável.
+10. Suite Node 22 e deploy Pages verificados. Teste físico em iPhone deve ser informado separadamente, nunca presumido.
