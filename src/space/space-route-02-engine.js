@@ -381,14 +381,19 @@ function updateEnemy(enemy,state,dt){
   const routeProgress=clamp(state.cameraY/Math.max(1,state.routeLength),0,1);
   const enemySpeedScale=.98+routeProgress*.25;
   const waveSpeed=state.scrollSpeed;
+  const holdAtPreBossGate=state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId;
   const cohesive=['vee','column','diamond','chain','pinch','flank'].includes(enemy.formationShape)&&!enemy.formationReleased;
-  if(cohesive&&enemy.formationAge<2.1){
-    enemy.formationAge+=dt;
+  const formationHolding=cohesive&&(enemy.formationAge<2.1||holdAtPreBossGate);
+  if(formationHolding){
+    if(!holdAtPreBossGate)enemy.formationAge+=dt;
     const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
     const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
     enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
-    if(!(state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId))enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
-    if(enemy.formationAge>=1.55&&['dive','ram'].includes(enemy.behavior)){enemy.formationReleased=true;enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);}
+    if(!holdAtPreBossGate)enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
+    if(!holdAtPreBossGate&&enemy.formationAge>=2.1&&['dive','ram'].includes(enemy.behavior)){
+      enemy.formationReleased=true;
+      enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);
+    }
   }else{
     if(cohesive)enemy.formationReleased=true;
     const wobble=Math.sin(enemy.age*2.6+enemy.phase)*36;
@@ -400,7 +405,7 @@ function updateEnemy(enemy,state,dt){
     }
     if(enemy.behavior==='serpentine'||enemy.behavior==='swoop')enemy.x+=Math.sin(enemy.age*3.2+enemy.phase)*155*dt;
     if(enemy.behavior==='reassemble')enemy.x+=Math.sin(enemy.age*1.4)*82*dt;
-    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor'&&!(state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId))enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
+    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor'&&!holdAtPreBossGate)enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
   }
   const field=SPACE_ROUTE_02.playfield;
   enemy.x=clamp(enemy.x,field.x,field.x+field.width-enemy.w);
@@ -418,6 +423,7 @@ function updateEnemy(enemy,state,dt){
     }
   }
 }
+
 
 export function damageSpaceRoutePlayer(state, amount = 1, source = 'unknown') {
   const player = state?.player;
