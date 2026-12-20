@@ -1,6 +1,6 @@
 # Relatório de Validação — Rota 02 · Completion Pass / Revisão 2
 
-**Estado:** implementação da revisão 2 concluída na branch de prévia; validação automatizada e publicação em andamento para o SHA deste commit documental. A revisão anterior permanece formalmente **INCOMPLETA** e foi preservada como histórico.
+**Estado:** revisão 2 publicada em prévia e validada por Node 22 + GitHub Pages no SHA `cd2f747e9c38d330eed745004423914ed86af58b`. A revisão anterior permanece formalmente **INCOMPLETA** e foi preservada como histórico.
 
 ## Causa-raiz da entrega anterior
 O relatório anterior confundiu presença de estruturas no estado com experiência jogável. As escoltas eram criadas no início, o app não reconhecia K×2, a EMP não tinha animação persistente, os asteroides tinham entradas e desenho limitados e as formações tinham metadados sem coesão suficiente. Essa revisão corrige os fluxos ponta a ponta.
@@ -17,9 +17,9 @@ O relatório anterior confundiu presença de estruturas no estado com experiênc
 
 ## Evidências automatizadas
 - Testes novos foram adicionados antes da implementação e executados em RED para provar as falhas anteriores.
-- Suíte Node 22 passou no commit de código `33f159a7999839d1ccbd63d480c2d095b4393a28`: [execução push](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50590626903) e [execução adicional](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50590631523).
-- GitHub Pages publicou o mesmo commit de código: [deploy](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50590626897).
-- A revisão de cache v6 e os documentos deste relatório disparam nova validação; o SHA final deve ser confirmado nos Actions vinculados a este relatório antes de recomendar instalação.
+- Suíte completa Node 22 passou no SHA `cd2f747e9c38d330eed745004423914ed86af58b`: [execução push](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50590768424).
+- GitHub Pages publicou o mesmo SHA com cache PWA v6: [deploy](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50590768422).
+- Prévia correspondente ao código validado: https://dragoproducoes-web.github.io/Brumaflor/preview/space-route-02.html?build=cd2f747
 - A suíte contém guardrails para o listener real K×2, desenho dos asteroides/EMP/escoltas, 3× objetos materializados, 36 objetos simultâneos, coordenada do segredo 85 e preservação do gate de Lari.
 
 ## Limitações honestas
@@ -31,4 +31,4 @@ O relatório anterior confundiu presença de estruturas no estado com experiênc
 - Branch: `fix/space-route-02-iphone-density`.
 - PR #4 permanece aberto/draft.
 - `main` não foi alterada nem mesclada.
-- A URL de prévia recomendada deve usar o SHA do último Pages deploy que corresponda à suíte verde desta revisão.
+- SHA de código e deploy validado: `cd2f747e9c38d330eed745004423914ed86af58b`. Este relatório é documental; o runtime da prévia corresponde ao código validado.

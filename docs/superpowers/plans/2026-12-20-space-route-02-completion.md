@@ -56,9 +56,10 @@ Branch `fix/space-route-02-iphone-density` · PR #4 open/draft · `main` untouch
 ## Task 7 — QA / publicação
 - [x] Testes de aceitação específicos executados em RED antes da implementação; causas identificadas e corrigidas.
 - [x] Self-review do diff: gate pré-Lari, ID 85, cache, K/B/G, chegada das escoltas, FX e limites.
-- [x] Suíte completa Node 22 passou duas vezes no mesmo SHA (ver relatório).
-- [x] Pages publicou o mesmo SHA; cache atualizado para v6 nesta revisão.
-- [x] Relatório e changelog atualizados.
+- [~] Caps automatizados cobrem 36 asteroides e 4 FX; profiling de frame-time real e stress gráfico em iPhone ainda não realizado.
+- [x] Suíte completa Node 22 passou no SHA `cd2f747e9c38d330eed745004423914ed86af58b` (ver relatório).
+- [x] Pages publicou o SHA `cd2f747e9c38d330eed745004423914ed86af58b`; cache atualizado para v6 nesta revisão.
+- [x] Relatório e changelog atualizados com evidências dos Actions e limitações de teste em hardware.
 - [ ] Playtest em Safari/iPhone físico: FPS, leitura das rotas, gesto do polegar, escoltas e EMP — pendente.
 - [ ] Aprovação do jogador antes de retirar o estado draft. Não mesclar PR #4 nesta execução.
 
