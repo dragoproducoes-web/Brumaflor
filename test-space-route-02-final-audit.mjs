@@ -27,6 +27,8 @@ assert.equal(infiniteDamage.damaged, false);
 assert.deepEqual({ health: state.player.health, armor: state.player.armor, lives: state.player.lives }, initialVitals, 'infinite health protects life and armor without disabling combat collisions');
 assert.equal(setSpaceRouteTestInfiniteHealth(state, false), true);
 state.player.armor = 0;
+// Isolate hull damage after removing starting guardians; their interception is covered separately.
+state.escorts.units = [null, null];
 damageSpaceRoutePlayer(state, 1, 'test-hit');
 assert.equal(state.player.health, initialVitals.health - 1, 'turning infinite health off restores normal damage');
 assert.equal(setSpaceRouteTestInfiniteHealth(state, true), true);
