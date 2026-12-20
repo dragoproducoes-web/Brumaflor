@@ -552,7 +552,7 @@ function drawSpaceAsteroids(g,state,time){
     g.lineWidth=Math.max(1.2,radius*.055);
     g.beginPath();
     g.moveTo(asteroid.x,y);
-    g.lineTo(asteroid.x-vx/Math.max(1,Math.hypot(vx,vy))*trailLength,y+vy/Math.max(1,Math.hypot(vx,vy))*trailLength);
+    g.lineTo(asteroid.x-vx/Math.max(1,Math.hypot(vx,vy))*trailLength,y-vy/Math.max(1,Math.hypot(vx,vy))*trailLength);
     g.stroke();
     g.restore();
 
