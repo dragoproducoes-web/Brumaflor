@@ -73,6 +73,8 @@ guaranteedSecret.x = 480;
 guaranteedSecret.y = engineState.cameraY + 180;
 guaranteedSecret.vx = 0;
 guaranteedSecret.vy = 0;
+guaranteedSecret.flightMode = 'inertial';
+guaranteedSecret.entryStart = guaranteedSecret.entryControl = guaranteedSecret.entryEnd = null;
 engineState.playerProjectiles.push({
   x: 460, y: guaranteedSecret.y - 20, w: 40, h: 40, vx: 0, vy: 0,
   damage: 200, life: 1, pierce: false,
