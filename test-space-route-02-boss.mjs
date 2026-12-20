@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore,
+  createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead,
   resolveBossVictory, activateVectorRupture,
 } from './src/space/space-route-02-engine.js';
 
@@ -33,7 +33,9 @@ assert.equal(damageBossArm(state, 'right', 999), true);
 assert.equal(state.boss.phase, 2, 'both arm destructions must expose the core');
 assert.ok(state.boss.health < before);
 assert.equal(damageBossCore(state, 999), true);
-assert.equal(state.boss.defeated, true, 'core reaching zero in its final phase must defeat Lari');
+assert.equal(state.boss.phase, 4, 'core collapse reveals the humanoid head');
+assert.equal(damageBossHead(state, 999), true);
+assert.equal(state.boss.defeated, true, 'final head destruction defeats Lari');
 assert.equal(state.routeExitOpened, true);
 const rewardsBefore = state.relayFragments;
 assert.equal(resolveBossVictory(state), false, 'boss defeat and rewards must be idempotent');

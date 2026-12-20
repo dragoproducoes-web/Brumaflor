@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, activateVectorRupture } from './src/space/space-route-02-engine.js';
+import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead, activateVectorRupture } from './src/space/space-route-02-engine.js';
 
 function createBossState(seed = 1) {
   const state = createSpaceRoute02({ seed });
@@ -25,7 +25,10 @@ assert.equal(boss.phase, 2);
 assert.equal(damageBossCore(bossState, 200), true);
 assert.equal(boss.health, maxHealth - boss.arms.left.maxHealth - boss.arms.right.maxHealth - 200);
 assert.equal(damageBossCore(bossState, 999), true);
-assert.equal(boss.defeated, true, 'the core must be defeated after both arm weak points');
+assert.equal(boss.phase, 4, 'the unstable core reveals a fourth humanoid head stage');
+assert.equal(boss.defeated, false, 'the body collapse does not finish the encounter');
+assert.equal(damageBossHead(bossState, 999), true);
+assert.equal(boss.defeated, true, 'the head is the final weak point');
 assert.equal(bossState.routeExitOpened, true);
 
 // The simplified cycle must expose the core after a telegraphed attack without phase gates.

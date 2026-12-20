@@ -53,13 +53,14 @@ function createBoss(cameraY) {
     id: 'lari-harbinger', type: 'lari-harbinger', label: 'FRAGMENTO DE LARI',
     x: SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - 280) / 2,
     y: cameraY + 42, w: 280, h: 210,
-    // Three-step encounter: destroy both arms, break the exposed core, then finish its unstable final phase.
-    health: 900, maxHealth: 900, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
+    // Four-step encounter: arms, exposed body, unstable core and final humanoid head.
+    health: 1160, maxHealth: 1160, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
     arms: {
       left: { id: 'left-arm', label: 'BRAÇO ESQUERDO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
       right: { id: 'right-arm', label: 'BRAÇO DIREITO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
     },
     coreHealth: 520, coreMaxHealth: 520,
+    head: {id:'lari-humanoid-head',label:'CABEÇA DE LARI',health:260,maxHealth:260,hitbox:{x:0,y:0,w:92,h:92}},
     age: 0, attackCooldown: 1.15, vulnerability: 0,
     pendingAttack: null, telegraphTimer: 0, attackIndex: 0,
     state: 'MANIFESTATION',
@@ -551,10 +552,8 @@ export function activateVectorRupture(state) {
         const arm = boss.arms[side]; const box = arm?.hitbox;
         if (box && !arm.destroyed && box.x + box.w > field.x && box.x < field.x + field.width && box.y >= state.cameraY + field.y - 40 && box.y <= state.cameraY + field.y + field.height) targets.push(`boss-${side}-arm`);
       }
-    } else {
-      const core = boss.core;
-      if (core && core.x + core.w > field.x && core.x < field.x + field.width && core.y >= state.cameraY + field.y - 40 && core.y <= state.cameraY + field.y + field.height) targets.push('boss-core');
-    }
+    } else if(boss.phase===4){const head=boss.head?.hitbox;if(head&&head.x+head.w>field.x&&head.x<field.x+field.width&&head.y>=state.cameraY+field.y-40&&head.y<=state.cameraY+field.y+field.height)targets.push('boss-head');}
+    else {const core=boss.core;if(core&&core.x+core.w>field.x&&core.x<field.x+field.width&&core.y>=state.cameraY+field.y-40&&core.y<=state.cameraY+field.y+field.height)targets.push('boss-core');}
   }
   if (targets.length === 0) return false;
   player.vectorEnergy = 0;
@@ -573,6 +572,7 @@ export function activateVectorRupture(state) {
 }
 
 function getVectorTargetPosition(state, targetId) {
+  if(targetId==='boss-head'){const head=state.boss?.head?.hitbox;if(!head||state.boss?.phase!==4||state.boss?.vulnerability<=0||state.boss?.defeated)return null;return {x:head.x+head.w/2,y:head.y+head.h/2};}
   if (targetId === 'boss-core') {
     const core = state.boss?.core;
     if (!core || state.boss?.phase < 2 || state.boss?.vulnerability <= 0 || state.boss?.defeated) return null;
@@ -616,6 +616,7 @@ function beginVectorLeg(state, destination, targetId = null, returnLeg = false) 
 
 function applyVectorTarget(state, targetId) {
   const player = state.player;
+  if(targetId==='boss-head'){const head=state.boss?.head?.hitbox;if(head&&damageBossHead(state,92)){state.particles.push({type:'vector-slash',x:head.x+head.w/2,y:head.y+head.h/2,life:.35,maxLife:.35});state.cameraEvents.push({type:'vector-hit',targetId,at:state.elapsed});}return;}
   if (targetId === 'boss-core') {
     const core = state.boss?.core;
     if (core && damageBossCore(state, 92)) {
@@ -749,14 +750,13 @@ function spawnBossIfNeeded(state) {
 function refreshBossPhase(boss) {
   if (!boss || boss.defeated) return;
   if (boss.phase === 1 && boss.arms.left.destroyed && boss.arms.right.destroyed) {
-    boss.phase = 2;
-    boss.phaseLabel = 'NÚCLEO EXPOSTO';
-    boss.vulnerability = Math.max(boss.vulnerability, 1.1);
+    boss.phase=2;boss.phaseLabel='NÚCLEO EXPOSTO';boss.vulnerability=Math.max(boss.vulnerability,1.1);
   }
-  if (boss.phase >= 2 && boss.coreHealth <= boss.coreMaxHealth * 0.42 && boss.phase < 3) {
-    boss.phase = 3;
-    boss.phaseLabel = 'NÚCLEO INSTÁVEL';
-    boss.attackCooldown = Math.min(boss.attackCooldown, 0.55);
+  if (boss.phase === 2 && boss.coreHealth <= boss.coreMaxHealth * .42) {
+    boss.phase=3;boss.phaseLabel='NÚCLEO INSTÁVEL';boss.attackCooldown=Math.min(boss.attackCooldown,.55);
+  }
+  if (boss.phase === 3 && boss.coreHealth <= 0) {
+    boss.phase=4;boss.phaseLabel='CABEÇA HUMANOIDE';boss.vulnerability=Math.max(boss.vulnerability,1.25);boss.attackCooldown=Math.max(.7,boss.attackCooldown);
   }
 }
 
@@ -779,11 +779,24 @@ export function damageBossArm(state, side, amount = 1) {
 export function damageBossCore(state, amount = 1) {
   const boss = state?.boss;
   if (!boss || boss.defeated || boss.phase < 2 || boss.vulnerability <= 0 || !boss.core || !finite(amount) || amount <= 0) return false;
-  const applied = Math.min(boss.coreHealth, amount);
-  boss.coreHealth = Math.max(0, boss.coreHealth - applied);
-  boss.health = Math.max(0, boss.health - applied);
+  const previousPhase=boss.phase;
+  const applied=Math.min(boss.coreHealth,amount);
+  boss.coreHealth=Math.max(0,boss.coreHealth-applied);
+  boss.health=Math.max(0,boss.health-applied);
   refreshBossPhase(boss);
-  if (boss.coreHealth <= 0) resolveBossVictory(state);
+  if(previousPhase<4&&boss.phase===4){
+    state.cameraEvents.push({type:'boss-head-revealed',at:state.elapsed});
+    state.particles.push({type:'boss-arm-burst',x:boss.core.x+boss.core.w/2,y:boss.core.y+boss.core.h/2,life:.7,maxLife:.7,size:90,color:'#c7f7eb',seed:941});
+  }
+  return true;
+}
+
+export function damageBossHead(state,amount=1){
+  const boss=state?.boss,head=boss?.head;
+  if(!boss||boss.defeated||boss.phase!==4||boss.vulnerability<=0||!head||head.health<=0||!finite(amount)||amount<=0)return false;
+  const applied=Math.min(head.health,amount);
+  head.health=Math.max(0,head.health-applied);boss.health=Math.max(0,boss.health-applied);
+  if(head.health<=0)resolveBossVictory(state);
   return true;
 }
 
@@ -792,12 +805,13 @@ export function damageBossPart(state, partId, amount = 1) {
   if (partId === 'singularity-core') return damageBossCore(state, amount);
   if (partId === 'left-arm' || partId === 'boss-left-arm') return damageBossArm(state, 'left', amount);
   if (partId === 'right-arm' || partId === 'boss-right-arm') return damageBossArm(state, 'right', amount);
+  if(partId==='lari-humanoid-head'||partId==='boss-head')return damageBossHead(state,amount);
   return false;
 }
 
 export function resolveBossVictory(state) {
   const boss = state?.boss;
-  if (!boss || boss.defeated || boss.coreHealth > 0 || boss.rewardGranted) return false;
+  if (!boss || boss.defeated || boss.phase !== 4 || boss.head?.health > 0 || boss.rewardGranted) return false;
   boss.defeated = true; boss.health = 0; boss.coreHealth = 0; boss.rewardGranted = true;
   boss.vulnerability = 0; boss.pendingAttack = null; boss.state = 'DEFEATED';
   state.enemyProjectiles = [];
@@ -820,22 +834,23 @@ function updateBoss(state, dt) {
   boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2 + Math.sin(boss.age * 0.48) * 34;
   boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
   boss.core.y = boss.y + 62;
+  boss.head.hitbox.x=boss.x+(boss.w-boss.head.hitbox.w)/2;boss.head.hitbox.y=boss.y+12;
   boss.arms.left.hitbox.x = boss.x - 45;
   boss.arms.right.hitbox.x = boss.x + 239;
   boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
   boss.vulnerability = Math.max(0, boss.vulnerability - dt);
   refreshBossPhase(boss);
-  if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : 'CORE_EXPOSED';
+  if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : boss.phase === 4 ? 'HEAD_EXPOSED' : 'CORE_EXPOSED';
   else if (boss.pendingAttack) boss.state = 'ATTACK_TELEGRAPH';
   else boss.state = 'MANIFESTATION';
 
   if (!boss.pendingAttack && boss.vulnerability <= 0) {
     boss.attackCooldown -= dt;
     if (boss.attackCooldown <= 0) {
-      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'];
+      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : boss.phase === 3 ? ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'] : ['HUMANOID-CROWN', 'VOID-GAZE', 'NEURAL-ARC'];
       boss.pendingAttack = patterns[boss.attackIndex % patterns.length];
       boss.attackIndex += 1;
-      boss.telegraphTimer = boss.phase === 3 ? 0.48 : 0.68;
+      boss.telegraphTimer = boss.phase === 4 ? .78 : boss.phase === 3 ? .56 : .68;
       boss.attackCooldown = 999;
       boss.state = 'ATTACK_TELEGRAPH';
       state.cameraEvents.push({ type: 'boss-telegraph', pattern: boss.pendingAttack, at: state.elapsed });
@@ -858,28 +873,28 @@ function updateBoss(state, dt) {
         for (let i = -3; i <= 3; i++) state.enemyProjectiles.push({ x: c.x + i * 25, y: c.y, w: 11, h: 16, vx: i * 26, vy: 215, damage: 1, life: 3.4, color: '#84b7bd', pattern: 'hex' });
       } else if (boss.pendingAttack === 'SERPENT-LANCE') {
         for (let i = -1; i <= 1; i++) state.enemyProjectiles.push({ x: c.x + i * 38, y: c.y, w: 13, h: 24, vx: i * 45, vy: 275, damage: 1, life: 3.2, color: '#8e9fb1', pattern: 'lance' });
+      } else if (boss.pendingAttack === 'HUMANOID-CROWN') {
+        for(let i=-4;i<=4;i++)state.enemyProjectiles.push({x:boss.head.hitbox.x+boss.head.hitbox.w/2+i*8,y:boss.head.hitbox.y+boss.head.hitbox.h,w:11,h:18,vx:i*52,vy:250,damage:1,life:3.4,color:'#c7a8e8',pattern:'lari-crown'});
+      } else if (boss.pendingAttack === 'VOID-GAZE') {
+        for(let i=-1;i<=1;i++)state.enemyProjectiles.push({x:c.x+i*24,y:boss.head.hitbox.y+boss.head.hitbox.h*.6,w:14,h:24,vx:i*38,vy:335,damage:1,life:3.1,color:'#dba5e7',pattern:'void-gaze'});
+      } else if (boss.pendingAttack === 'NEURAL-ARC') {
+        for(let i=-3;i<=3;i++)state.enemyProjectiles.push({x:c.x,y:c.y,w:12,h:18,vx:i*61,vy:210+Math.abs(i)*17,damage:1,life:3.6,color:'#a8dfed',pattern:'neural-arc'});
       } else {
         for (let i = -2; i <= 2; i++) state.enemyProjectiles.push({ x: c.x, y: c.y, w: 10, h: 16, vx: i * 48, vy: 230 + Math.abs(i) * 10, damage: 1, life: 3.2, color: '#9b8fc4', pattern: 'wing' });
       }
       boss.pendingAttack = null;
-      boss.vulnerability = boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
+      boss.vulnerability = boss.phase === 4 ? 1.45 : boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
       boss.attackCooldown = 1.25;
       boss.state = 'CORE_EXPOSED';
     }
   }
 }
 
-function hitBoss(state, sweptShotRect, projectileDamage = 1) {
-  const boss = state.boss;
-  if (!boss || boss.defeated || boss.vulnerability <= 0) return false;
-  if (boss.phase === 1) {
-    for (const side of ['left', 'right']) {
-      const arm = boss.arms[side];
-      if (arm && !arm.destroyed && overlap(sweptShotRect, arm.hitbox)) return damageBossArm(state, side, Math.min(projectileDamage, 42));
-    }
-    return false;
-  }
-  if (boss.core && overlap(sweptShotRect, boss.core)) return damageBossCore(state, Math.min(projectileDamage, 42));
+function hitBoss(state,sweptShotRect,projectileDamage=1){
+  const boss=state.boss;if(!boss||boss.defeated||boss.vulnerability<=0)return false;
+  if(boss.phase===1){for(const side of ['left','right']){const arm=boss.arms[side];if(arm&&!arm.destroyed&&overlap(sweptShotRect,arm.hitbox))return damageBossArm(state,side,Math.min(projectileDamage,42));}return false;}
+  if(boss.phase===4&&boss.head?.hitbox&&overlap(sweptShotRect,boss.head.hitbox))return damageBossHead(state,Math.min(projectileDamage,42));
+  if(boss.phase<4&&boss.core&&overlap(sweptShotRect,boss.core))return damageBossCore(state,Math.min(projectileDamage,42));
   return false;
 }
 
@@ -951,7 +966,7 @@ function updateProjectiles(state, dt, enemyDt = dt) {
       const shotRect = { x: Math.min(old.x, projectile.x), y: Math.min(old.y, projectile.y), w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
       const bossTargets = state.boss.phase === 1
         ? ['left', 'right'].map(side => state.boss.arms[side]).filter(arm => arm && !arm.destroyed).map(arm => arm.hitbox)
-        : [state.boss.core];
+        : state.boss.phase === 4 ? [state.boss.head?.hitbox] : [state.boss.core];
       if (bossTargets.some(target => target && overlap(shotRect, target))) {
         hitBoss(state, shotRect, projectile.damage);
         if (!projectile.pierce) projectile.life = 0;
@@ -1125,7 +1140,8 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
       if (state.boss.phase === 1) {
         for (const side of ['left', 'right']) { const arm = state.boss.arms[side]; if (arm && !arm.destroyed && overlap(sweep, arm.hitbox) && damageBossArm(state, side, 88)) hits++; }
-      } else if (overlap(sweep, state.boss.core) && damageBossCore(state, 88)) hits++;
+      } else if(state.boss.phase===4){if(overlap(sweep,state.boss.head.hitbox)&&damageBossHead(state,88))hits++;}
+      else if (overlap(sweep, state.boss.core) && damageBossCore(state, 88)) hits++;
     }
     state.cameraEvents.push({ type: 'dash', hits, at: state.elapsed });
     if (hits) state.cameraEvents.push({ type: 'dash-hit', hits, at: state.elapsed });
@@ -1161,7 +1177,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
       if (state.boss.phase === 1) {
         const nearest = ['left', 'right'].filter(side => !state.boss.arms[side].destroyed).sort((a, b) => Math.abs(state.boss.arms[a].hitbox.x - player.x) - Math.abs(state.boss.arms[b].hitbox.x - player.x))[0];
         if (nearest) damageBossArm(state, nearest, 75);
-      } else damageBossCore(state, 75);
+      } else if(state.boss.phase===4)damageBossHead(state,75);else damageBossCore(state,75);
     }
     state.cameraEvents.push({ type: 'emp-bomb', at: state.elapsed });
   }
