@@ -1,6 +1,6 @@
 # Brumaflor — plano de implementação da campanha integrada
 
-**Estado:** código implementado; suite Node 22 passou no commit `234a46936851e75a377c395a1b6cbdc7953ab907`. O deploy Pages desse commit foi acionado e sua confirmação final é verificada após a atualização desta documentação.
+**Estado:** implementação de código validada. Node 22 passou no commit de código `796a6ac231bc317c6643aab5106ef26e155f162a` e novamente na integração da PR #4 (run `50599618036`, merge commit `d27bcd4b55098a3318634476498dd1b0c88466c6`; 196 saídas `PASS`, sem falhas). GitHub Pages publicou o commit de código `796a6ac231bc317c6643aab5106ef26e155f162a` no run `50599274814`. O playtest físico em iPhone/Safari e a medição de FPS em hardware real continuam pendentes.
 
 **Objetivo:** unir fase 1 e rota espacial 02 como uma jornada persistente, tornar asteroides determinísticos, corrigir a nave invisível, ampliar o cenário, adicionar a quarta fase de Lari e uniformizar menus.
 
@@ -21,7 +21,7 @@
 ## Task 3 — nave e cenário
 - [x] Forçar fallback vetorial no `nano-diamond-corridor`.
 - [x] Acrescentar veios de nebulosa e poeira próxima, preservando composição aprovada.
-- [x] Exportar e testar os 15 planos de cenário.
+- [x] Declarar e testar os 15 planos lógicos de cenário/parallax.
 
 ## Task 4 — ponte e meta-progresso
 - [x] Chefe da fase 1 libera nave no Santuário sem encerrar a fase.
@@ -36,13 +36,15 @@
 - [x] Criar CSS compartilhado, safe areas, limites de viewport e painéis roláveis em ambas as fases.
 
 ## Task 6 — entrega e validação
-- [x] Suite completa Node 22 aprovada no commit `234a469`; logs: https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599137360
-- [ ] Confirmar o deploy Pages para o SHA final desta documentação e validar o link de preview.
+- [x] Suite completa Node 22 aprovada no commit de código `796a6ac`; execução push: https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599274826.
+- [x] Suite Node 22 da integração da PR #4 aprovada no merge commit `d27bcd4`; 196 saídas `PASS`, zero falhas: https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599618036.
+- [x] GitHub Pages publicou o commit de código `796a6ac`; deploy confirmado: https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599274814. O site monta a versão oficial em `/` e a branch experimental em `/preview/`.
 - [x] Atualizar spec, prompt mestre, changelog e relatório.
 - [x] Manter PR #4 aberta, sem merge em `main`.
-- [ ] Fazer playtest físico em Safari/iPhone e medir FPS/legibilidade. Não foi executado pelo CI.
+- [ ] Fazer playtest físico em Safari/iPhone e medir FPS/legibilidade. Não foi executado pelo CI e não pode ser substituído por simulação Node.
 
 ## Riscos restantes para o playtest
 - Verificar a chegada física do jogador à nave no Santuário, incluindo o posicionamento no iPhone/desktop.
 - Ajustar massas, velocidade e quantidade de asteroides conforme sensação real de jogo; os parâmetros atuais são determinísticos, não uma simulação gravitacional N-corpos.
-- Validar contraste das 15 camadas em telas pequenas; novas texturas/imagens entram em etapa posterior.
+- Validar contraste das 15 camadas em telas pequenas e medir frame-time/FPS em hardware iOS.
+- A geração de novas sprites/texturas de asteroides via Canva foi bloqueada pela cota de IA; nenhum asset novo foi criado. Os asteroides atuais usam silhuetas/facetas/crateras procedurais seed-based.
