@@ -136,22 +136,17 @@ export function applySpaceRoute02Result(storage, result) {
     campaign.spaceRouteProgress = normalizeSpaceRouteProgress(previousRoute);
     if(Number.isSafeInteger(result.lives))campaign.lives=Math.max(0,Math.min(99,result.lives));
     if(Number.isSafeInteger(result.continues))campaign.continues=Math.max(0,Math.min(99,result.continues));
-    if(finite(result.score)&&result.score>=0){
-      const cumulativeScore=Number(result.journeyTotals?.score);
-      campaign.score=Number.isFinite(cumulativeScore)?Math.max(0,Math.floor(cumulativeScore)):Math.max(0,Number(campaign.score)||0)+Math.floor(result.score);
-    }
-    if(result.journeyTotals&&typeof result.journeyTotals==='object'){
-      campaign.journeyTotals={
-        score:Math.max(0,Number(result.journeyTotals.score)||campaign.score||0),
-        kills:Math.max(0,Number(result.journeyTotals.kills)||0),
-        distance:Math.max(0,Number(result.journeyTotals.distance)||0),
-        seconds:Math.max(0,Number(result.journeyTotals.seconds)||0),
-        phasesCompleted:Math.max(0,Number(result.journeyTotals.phasesCompleted)||0),
-      };
-    }else{
-      const prior=campaign.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{};
-      campaign.journeyTotals={score:Math.max(Number(prior.score)||0,Number(campaign.score)||0),kills:Math.max(0,Number(prior.kills)||0),distance:Math.max(0,Number(prior.distance)||0),seconds:Math.max(0,Number(prior.seconds)||0),phasesCompleted:Math.max(0,Number(prior.phasesCompleted)||0)};
-    }
+    // applyStageResult is the single owner of score increments and replay idempotency.
+    // Mirror its resulting score into the journey counters; never add the same result twice.
+    const previousTotals=campaign.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{};
+    const resultTotals=result.journeyTotals&&typeof result.journeyTotals==='object'?result.journeyTotals:{};
+    campaign.journeyTotals={
+      score:Math.max(0,Number(campaign.score)||0,Number(resultTotals.score)||0,Number(previousTotals.score)||0),
+      kills:Math.max(0,Number(resultTotals.kills)||0,Number(previousTotals.kills)||0),
+      distance:Math.max(0,Number(resultTotals.distance)||0,Number(previousTotals.distance)||0),
+      seconds:Math.max(0,Number(resultTotals.seconds)||0,Number(previousTotals.seconds)||0),
+      phasesCompleted:Math.max(0,Number(resultTotals.phasesCompleted)||0,Number(previousTotals.phasesCompleted)||0),
+    };
     if(result.weaponAmmo&&typeof result.weaponAmmo==='object'){
       const reverse={ 'wide-array':'spread','phase-lance':'thorn','guided-missile':'rocket','relay-chain':'arc' };
       campaign.ammo=campaign.ammo&&typeof campaign.ammo==='object'?campaign.ammo:{};
