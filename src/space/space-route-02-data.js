@@ -118,7 +118,7 @@ export function createRouteWaves(seed = 1, difficulty = 'normal') {
         : index === WAVE_BLUEPRINTS.length - 3
           ? 80000 + Math.floor(random() * 240)
           : 2700 + index * 4380 + Math.floor(random() * 780);
-    const formationShape = ['vee', 'column', 'diamond', 'chain'][index % 4];
+    const formationShape = ['vee', 'column', 'diamond', 'chain', 'pinch', 'flank'][index % 6];
     const formationId = `route02-wave-${index + 1}`;
     const centerX = SPACE_ROUTE_02.playfield.x + 150 + random() * (SPACE_ROUTE_02.playfield.width - 300);
     const middle = (blueprint.length - 1) / 2;
@@ -127,10 +127,14 @@ export function createRouteWaves(seed = 1, difficulty = 'normal') {
       const offsetX = formationShape === 'vee' ? spread * 46
         : formationShape === 'column' ? (slot % 2 ? 26 : -26)
           : formationShape === 'diamond' ? (slot === 0 ? 0 : (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * 34)
-            : Math.sin(slot * .92) * 66;
+            : formationShape === 'pinch' ? Math.sign(spread) * (78 - Math.min(50, Math.abs(spread) * 8))
+              : formationShape === 'flank' ? (slot === 0 ? 0 : Math.sign(spread) * 126)
+                : Math.sin(slot * .92) * 66;
       const offsetY = formationShape === 'vee' ? Math.abs(spread) * 24
         : formationShape === 'column' ? slot * 38
-          : formationShape === 'diamond' ? Math.abs(spread) * 28 : slot * 34;
+          : formationShape === 'diamond' ? Math.abs(spread) * 28
+            : formationShape === 'pinch' ? Math.abs(spread) * 18
+              : formationShape === 'flank' ? Math.abs(spread) * 12 : slot * 34;
       const fixedTurretX = index === 6 && type === 'relay-turret'
         ? [SPACE_ROUTE_02.playfield.x + 58, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width / 2 - 20, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width - 98][slot]
         : null;

@@ -39,6 +39,7 @@ function createEnemy(spec, wave, index, cameraY) {
     firePattern:formationShape==='chain'&&index%2===0?'chain-three':archetype.fire,
     fireCooldown:(formationShape==='chain'?.72:.55)+formationSlot*.22,
     formationId:spec.formationId||wave.id,formationShape,formationSlot,formationCount:spec.formationCount??wave.enemies.length,
+    formationLeader:formationSlot===0,formationRole:formationSlot===0?'leader':formationShape==='flank'?'flanker':formationShape==='pinch'?'pincer':'wing',
     formationBaseX:spec.x,formationOffsetX:spec.offsetX||0,
     formationStartScreenY:spawnY+(spec.offsetY||0),formationAge:0,formationReleased:false,
     formationPhase:(wave.worldY||0)*.0018,
@@ -158,6 +159,7 @@ function spawnRouteAsteroids(state) {
       { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
       { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },
       { id:index+4000, worldY:baseY+340, entryMode:'spiral', slot:4 },
+      { id:index+5000, worldY:baseY+460, entryMode:'spiral', slot:5 },
     ];
     for (const candidate of candidates) {
       if (state.spawnedAsteroids.includes(candidate.id)) continue;
@@ -379,13 +381,13 @@ function updateEnemy(enemy,state,dt){
   const routeProgress=clamp(state.cameraY/Math.max(1,state.routeLength),0,1);
   const enemySpeedScale=.98+routeProgress*.25;
   const waveSpeed=state.scrollSpeed;
-  const cohesive=['vee','column','diamond','chain'].includes(enemy.formationShape)&&!enemy.formationReleased;
-  if(cohesive&&enemy.formationAge<1.55){
+  const cohesive=['vee','column','diamond','chain','pinch','flank'].includes(enemy.formationShape)&&!enemy.formationReleased;
+  if(cohesive&&enemy.formationAge<2.1){
     enemy.formationAge+=dt;
     const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
     const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
     enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
-    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor')enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
+    enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
     if(enemy.formationAge>=1.55&&['dive','ram'].includes(enemy.behavior)){enemy.formationReleased=true;enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);}
   }else{
     if(cohesive)enemy.formationReleased=true;
