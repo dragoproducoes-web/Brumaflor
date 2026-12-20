@@ -1,10 +1,10 @@
 # Relatório — Campanha integrada, física espacial e rota 02
 
 **Branch:** `fix/space-route-02-iphone-density`  
-**Commit de código validado:** `234a46936851e75a377c395a1b6cbdc7953ab907`  
+**Commit final validado:** `796a6ac231bc317c6643aab5106ef26e155f162a`  
 **PR:** https://github.com/dragoproducoes-web/Brumaflor/pull/4 (aberta; sem merge em `main`)  
-**Node 22:** aprovado em https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599137360  
-**Pages:** deploy iniciado para o mesmo SHA; confirmar a execução mais recente antes de distribuir como versão final.
+**Node 22:** aprovado em https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599278025 (repetido com sucesso em https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599274826).  
+**Pages:** deploy concluído com sucesso para o mesmo SHA em https://github.com/dragoproducoes-web/Brumaflor/actions/runs/50599274814.
 
 ## O que foi implementado
 
@@ -55,4 +55,4 @@ A pesquisa aplicada usa os princípios de pacing (alternância de tensão e resp
 - A suíte de arquivos `test-*.mjs` passou no Node 22; execução vinculada ao SHA listado acima.
 - O deploy Pages para esse SHA foi iniciado; o link final é confirmado após a execução correspondente.
 - **Não houve playtest físico em iPhone/Safari nem medição de FPS em hardware real.** Os testes do CI não substituem essa etapa.
-- Canva foi acionado para gerar uma prancha original de asteroides e drones, mas a chamada foi bloqueada pela cota de créditos da conta. Nenhum asset novo foi inventado ou enviado. A próxima etapa visual deve gerar/exportar sprites texturizados distintos e integrá-los sem alterar hitboxes.
+- Canva foi acionado para gerar uma prancha original de asteroides; a geração foi bloqueada pela cota de IA da conta. Nenhum asset novo foi inventado ou enviado. A próxima etapa visual deve gerar/exportar sprites texturizados distintos e integrá-los sem alterar hitboxes.
