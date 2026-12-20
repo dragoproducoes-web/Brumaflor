@@ -931,7 +931,7 @@ function updateProjectiles(state, dt, enemyDt = dt) {
     const swept = { x: Math.min(fromX, projectile.x), y: Math.min(fromY, projectile.y), w: Math.abs(projectile.x - fromX) + projectile.w, h: Math.abs(projectile.y - fromY) + projectile.h };
     interceptEnemyProjectilesWithPlayerShot(state, swept);
   }
-  state.enemyProjectiles = state.enemyProjectiles.filter(p => p.life > 0 && p.x + p.w > field.x && p.x < field.x + field.width && p.y > state.cameraY + field.y - 100 && p.y < state.cameraY + field.height + state.cameraY + 160);
+  state.enemyProjectiles = state.enemyProjectiles.filter(p => p.life > 0 && p.x + p.w > field.x && p.x < field.x + field.width && p.y > state.cameraY + field.y - 100 && p.y < state.cameraY + field.y + field.height + 160);
 }
 
 function updatePickups(state, dt) {

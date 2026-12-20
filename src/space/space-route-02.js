@@ -394,8 +394,8 @@ window.addEventListener('keydown', event => {
     if (lastFocusTapAt > 0 && now - lastFocusTapAt <= 330) { pendingVectorShield = true; lastFocusTapAt = 0; }
     else lastFocusTapAt = now;
   }
-  const weaponKey = /^Digit([1-5])$/.exec(event.code);
-  if (weaponKey) pendingWeaponSlot = Number(weaponKey[1]);
+  const weaponSlot = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(event.code);
+  if (weaponSlot >= 0) pendingWeaponSlot = weaponSlot + 1;
 });
 window.addEventListener('pointerdown', event => {
   if (event.target !== canvas || event.pointerType !== 'mouse') return;
