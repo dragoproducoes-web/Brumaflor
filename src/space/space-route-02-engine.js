@@ -387,7 +387,7 @@ function updateEnemy(enemy,state,dt){
     const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
     const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
     enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
-    enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
+    if(!(state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId))enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
     if(enemy.formationAge>=1.55&&['dive','ram'].includes(enemy.behavior)){enemy.formationReleased=true;enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);}
   }else{
     if(cohesive)enemy.formationReleased=true;
