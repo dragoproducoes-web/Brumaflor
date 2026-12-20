@@ -814,12 +814,13 @@ function drawBoss(g, boss, cameraY, time) {
   if(boss.phase>=4&&boss.head){
     const hx=boss.head.hitbox.x+boss.head.hitbox.w/2-(boss.x+boss.w/2);
     const hy=boss.head.hitbox.y+boss.head.hitbox.h/2-(boss.y+boss.h/2);
-    g.save();g.translate(hx,hy);glow(g,0,0,70,exposed?'#d9b6ef':'#6e718e',exposed?.34:.18);
+    g.save();g.translate(hx,hy);
     polygon(g,[[-40,-22],[-32,-48],[-12,-58],[14,-56],[34,-38],[42,-8],[32,28],[16,47],[-16,46],[-34,24]],'#111923',exposed?'#e9d3ff':'#6d7a91',2.5);
     polygon(g,[[-26,-15],[-20,-35],[0,-43],[22,-28],[29,-6],[18,19],[-18,20],[-30,0]],'#263247','#9bb0c9',1.2);
-    glow(g,-13,-5,16,'#c28be4',exposed?.8:.28);glow(g,13,-5,16,'#c28be4',exposed?.8:.28);
     g.fillStyle=exposed?'#f3e3ff':'#9a86af';g.beginPath();g.ellipse(-13,-5,5,3,0,0,TAU);g.ellipse(13,-5,5,3,0,0,TAU);g.fill();
-    g.strokeStyle='#d5c5e9';g.lineWidth=1.4;g.beginPath();g.moveTo(-8,20);g.quadraticCurveTo(0,27,8,20);g.stroke();g.restore();
+    g.strokeStyle=exposed?'#d5c5e9':'#8293a8';g.lineWidth=1.4;g.beginPath();g.moveTo(-8,20);g.quadraticCurveTo(0,27,8,20);g.stroke();
+    g.fillStyle=exposed?'#f3e3ff':'#75879a';g.fillRect(-5,-36,10,3);
+    g.restore();
   }
   g.restore();
   g.save();
