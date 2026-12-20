@@ -72,7 +72,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   const safeLane = clamp(finite(options.safeLane) ? options.safeLane : 480, 130, 830);
   const slot = Number.isInteger(options.slot) ? options.slot : 0;
   const cameraY = finite(options.cameraY) ? options.cameraY : positionY - 150;
-  const speed = 130 + random() * 145;
+  const speed = clamp(292 - radius * 3.65, 112, 242);
   const routeSpeed = finite(options.scrollSpeed) ? options.scrollSpeed : 176;
   const loot = random() < (massClass === 'colossal' ? .64 : .38);
   const reward = random();
@@ -102,8 +102,17 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
     x=orbitCenterX+Math.cos(phase)*orbitRadius; y=cameraY+150+(slot%3)*66;
     vx=0; vy=80+random()*45;
   }
+
+  const ingressDuration = clamp(2.25 * (190 / speed), 1.65, 3.5);
+  const endX = clamp(safeLane + (slot % 2 ? 92 : -92), radius + 16, PLAYFIELD_WIDTH - radius - 16);
+  const endY = entryMode === 'top' || entryMode === 'bottom' ? cameraY + 300 + (slot % 3) * 24 : y + 110 + (slot % 3) * 18;
+  const entryStart = { x, y };
+  const entryControl = { x: (x + endX) * .5 + (slot % 2 ? -118 : 118), y: (y + endY) * .5 - (entryMode === 'bottom' ? -118 : 118) };
+  const entryEnd = { x: endX, y: endY };
   return {
-    id:`route02-asteroid-${numericIndex}`,x,y,radius,w:radius*2,h:radius*2,massClass,vx,vy,
+    id:'route02-asteroid-' + numericIndex,x,y,radius,w:radius*2,h:radius*2,massClass,
+    mass: Math.max(1, Math.PI * radius * radius), speed, flightMode:'parabolic-ingress',
+    ingressElapsed:0, ingressDuration, entryStart, entryControl, entryEnd, vx,vy,
     rotation:phase,rotationSpeed:(random()-.5)*1.8,health:profile.health,maxHealth:profile.health,
     loot,hazard:true,lootKind:loot?lootKind:null,
     lootAmount:lootKind==='vector-cell'?24:lootKind==='weapon'?56:1,
@@ -115,5 +124,53 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   };
 }
 
+/** Deterministic quadratic ingress followed by constant inertial velocity. */
+export function advanceAsteroidTrajectory(asteroid, dt, scrollSpeed = 176) {
+  if (!asteroid || !finite(dt) || dt < 0 || !finite(scrollSpeed)) return false;
+  if (asteroid.flightMode === 'parabolic-ingress' && asteroid.entryStart && asteroid.entryControl && asteroid.entryEnd) {
+    asteroid.ingressElapsed = Math.min(asteroid.ingressDuration, (asteroid.ingressElapsed || 0) + dt);
+    const u = clamp(asteroid.ingressElapsed / Math.max(.01, asteroid.ingressDuration), 0, 1);
+    const v = 1 - u, p0 = asteroid.entryStart, p1 = asteroid.entryControl, p2 = asteroid.entryEnd;
+    asteroid.x = v*v*p0.x + 2*v*u*p1.x + u*u*p2.x;
+    asteroid.y = v*v*p0.y + 2*v*u*p1.y + u*u*p2.y;
+    if (u >= 1) {
+      const invDuration = 1 / Math.max(.01, asteroid.ingressDuration);
+      asteroid.vx = 2 * (p2.x - p1.x) * invDuration;
+      asteroid.vy = 2 * (p2.y - p1.y) * invDuration - scrollSpeed;
+      asteroid.flightMode = 'inertial';
+      asteroid.entryStart = asteroid.entryControl = asteroid.entryEnd = null;
+    }
+  } else {
+    asteroid.flightMode = 'inertial';
+    asteroid.x += asteroid.vx * dt;
+    asteroid.y += (scrollSpeed + asteroid.vy) * dt;
+  }
+  asteroid.age = (asteroid.age || 0) + dt;
+  asteroid.rotation = (asteroid.rotation || 0) + (asteroid.rotationSpeed || 0) * dt;
+  return true;
+}
+
+/** Disc collision with mass-weighted separation and a restitution impulse. */
+export function resolveAsteroidCollision(a, b, restitution = .86) {
+  if (!a || !b || a === b || ![a.x,a.y,b.x,b.y,a.radius,b.radius].every(finite)) return false;
+  const dx = b.x-a.x, dy = b.y-a.y, distance = Math.hypot(dx,dy) || .0001;
+  const penetration = a.radius+b.radius-distance;
+  if (penetration <= 0) return false;
+  const nx=dx/distance, ny=dy/distance;
+  const invA=1/Math.max(1,finite(a.mass)?a.mass:Math.PI*a.radius*a.radius);
+  const invB=1/Math.max(1,finite(b.mass)?b.mass:Math.PI*b.radius*b.radius);
+  const invTotal=invA+invB;
+  a.x-=nx*penetration*(invA/invTotal); a.y-=ny*penetration*(invA/invTotal);
+  b.x+=nx*penetration*(invB/invTotal); b.y+=ny*penetration*(invB/invTotal);
+  const relativeNormal=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+  if(relativeNormal>=0)return false;
+  const impulse=-(1+clamp(finite(restitution)?restitution:.86,0,1))*relativeNormal/invTotal;
+  a.vx-=impulse*invA*nx; a.vy-=impulse*invA*ny;
+  b.vx+=impulse*invB*nx; b.vy+=impulse*invB*ny;
+  a.flightMode=b.flightMode='inertial';
+  a.entryStart=a.entryControl=a.entryEnd=null;
+  b.entryStart=b.entryControl=b.entryEnd=null;
+  return true;
+}
 
 export const SPACE_ASTEROID_MASS_PROFILE = MASS_PROFILE;
