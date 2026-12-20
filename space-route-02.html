@@ -111,13 +111,13 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
  <div id="top-actions"><button id="pause-button">PAUSAR · ESC</button><button id="controls-button">CONTROLES</button><button id="exit-button">SAIR</button></div>
  <div id="test-tools" hidden><button id="test-infinite-toggle" type="button" aria-pressed="false">VIDA INF: OFF [I]</button></div>
  <output id="test-diagnostics" hidden aria-live="off"></output>
- <div id="mission-help"><strong>WASD</strong> mover · <strong>K</strong> foco preciso · <strong>J</strong> disparar · <strong>G</strong> bomba/EMP · <strong>B</strong> RUPTURA VETORIAL · <strong>SHIFT</strong> dash · <strong>L</strong> trocar arma · <strong>ESC</strong> pausa</div>
+ <div id="mission-help"><strong>WASD</strong> mover · <strong>K</strong> foco · <strong>K×2</strong> escudo · <strong>1–5</strong> arsenal · <strong>J</strong> disparar · <strong>G</strong> bomba/EMP · <strong>B</strong> escudo · <strong>SHIFT</strong> dash · <strong>L</strong> próxima arma · <strong>ESC</strong> pausa</div>
  <div id="touch-controls" aria-label="Controles da nave por dois polegares">
   <div id="space-touch-left-zone" class="space-touch-zone" aria-label="Polegar esquerdo: pilotar e executar dash direcional por dois flicks"></div>
-  <div id="space-touch-right-zone" class="space-touch-zone" aria-label="Polegar direito: arrastar para disparar, focar e tocar duas vezes para trocar arma"></div>
+  <div id="space-touch-right-zone" class="space-touch-zone" aria-label="Polegar direito: arrastar para disparar, deslizar à esquerda para escudo, para cima para focar e tocar duas vezes para trocar arma"></div>
   <div id="space-touch-aux">
    <button type="button" data-space-action="bomb" aria-label="Ativar bomba ou pulso eletromagnético">BOMBA<br>EMP</button>
-   <button type="button" data-space-action="special" aria-label="Ativar Ruptura Vetorial">RUPTURA<br>VETORIAL</button>
+   <button type="button" data-space-action="special" aria-label="Ativar Escudo Vetorial">RUPTURA<br>VETORIAL</button>
   </div>
  </div>
  <section class="overlay" id="intro">
@@ -167,11 +167,11 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
     </div>
    </div>
    <h1 class="title">TRAVESSIA VETORIAL</h1>
-   <p class="copy">A Terra fica para trás. O destino é Sangue Frio. Entre os dois, um cinturão de asteroides, um data center morto, um cemitério de naves e um jardim que cresce no vácuo. Algo está aprendendo a assumir formas.</p>
+   <p class="copy">A Terra fica para trás. O destino é Fäng. Entre os dois, um cinturão de asteroides, um data center morto, um cemitério de naves e um jardim que cresce no vácuo. Algo está aprendendo a assumir formas.</p>
    <p class="copy"><strong>Objetivo:</strong> sobreviver à rota, recuperar fragmentos de relé, descobrir compartimentos ocultos e atravessar a primeira manifestação de Lari.</p>
    <div class="actions"><button class="primary" id="start-button">INICIAR MISSÃO</button><button id="checkpoint-resume-button" hidden>RETOMAR DO CHECKPOINT</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div>
    <div class="test-mode-options"><button id="test-start-button" type="button">MODO DE TESTE · ÚLTIMA FORMAÇÃO</button><label><input id="test-infinite-start" type="checkbox" checked> VIDA INFINITA NO TESTE</label><p>Começa na formação imediatamente anterior a Lari. Não grava progresso nem recompensas.</p></div>
-   <p class="copy" style="font-size:10px;margin-top:14px">Movimento: WASD · Foco: K · Disparo: J / clique · Bomba: G · Ruptura Vetorial: B · Dash: Shift · Trocar arma: L · Pausa: Esc</p>
+   <p class="copy" style="font-size:10px;margin-top:14px">Movimento: WASD · Foco: K · Disparo: J / clique · Bomba: G · Escudo Vetorial: B · Dash: Shift · Trocar arma: L · Pausa: Esc</p>
   </div>
  </section>
  <section class="overlay" id="pause-overlay" hidden>
@@ -179,7 +179,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
    <div class="kicker">BRUMAFLOR · MENU DA TRAVESSIA</div><h2 class="title">ROTA SUSPENSA</h2>
    <p class="copy">A rota está suspensa. Escolha uma seção para consultar o estado da travessia.</p>
    <div class="pause-status-strip" aria-label="Resumo rápido da missão">
-    <span><strong>DESTINO</strong>SANGUE FRIO · TITÃ</span>
+    <span><strong>DESTINO</strong>FÄNG · TITÃ</span>
     <span><strong>PROTEÇÃO</strong>ESCOLTAS ELEMENTAIS</span>
     <span><strong>MISSÃO</strong>TRAVESSIA 02</span>
    </div>
@@ -195,7 +195,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
   </div>
  </section>
  <section class="overlay" id="end-overlay" hidden>
-  <div class="panel"><div class="kicker" id="end-kicker">MISSÃO ENCERRADA</div><h2 class="title" id="end-title">SANGUE FRIO À VISTA</h2><p class="copy" id="end-copy"></p><div class="actions"><button class="primary" id="end-restart">JOGAR NOVAMENTE</button><button id="end-resume" hidden>RETOMAR CHECKPOINT</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div></div>
+  <div class="panel"><div class="kicker" id="end-kicker">MISSÃO ENCERRADA</div><h2 class="title" id="end-title">FÄNG À VISTA</h2><p class="copy" id="end-copy"></p><div class="actions"><button class="primary" id="end-restart">JOGAR NOVAMENTE</button><button id="end-resume" hidden>RETOMAR CHECKPOINT</button><a class="button" href="./index.html?hub=1">HUB CENTRAL DE FASES</a></div></div>
  </section>
  <section id="controls-panel" hidden>
   <div class="panel"><div class="kicker">PERFIL CONTEXTUAL · NAVE VERTICAL</div><h2 class="title">CONFIGURAR CONTROLES</h2><p class="copy">As teclas da nave são independentes dos controles da campanha plataforma. Alterações ficam salvas neste navegador.</p><div id="controls-list"></div><div class="mission-settings"><label>VOLUME SFX <input id="sfx-volume" type="range" min="0" max="1" step="0.05"></label><label><input id="reduced-flashes" type="checkbox"> REDUZIR FLASHES</label></div><div class="actions"><button id="controls-close" class="primary">CONCLUIR</button></div></div>
