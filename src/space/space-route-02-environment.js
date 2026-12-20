@@ -8,8 +8,8 @@ export function getSpaceRoutePlanetTransition(progress, width = 960, height = 54
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
   const earthTravel = smooth01(p);
   const titanTravel = smooth01((p - .2) / .8);
-  const earthFade = 1 - smooth01((p - .34) / .42);
-  const titanFade = smooth01((p - .2) / .66);
+  const earthFade = 1;
+  const titanFade = 1;
   return {
     progress: p,
     earth: {
@@ -45,3 +45,12 @@ export const SPACE_ROUTE_02_PARALLAX_LAYERS = Object.freeze([
   Object.freeze({ id: 'orbital-debris', speed: .48 }),
   Object.freeze({ id: 'foreground-rocks', speed: 1.05 }),
 ]);
+
+
+export function getSpaceRouteScrollSpeed(progress, postBossBlend = 0) {
+  const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+  const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
+  const ramp = smooth01(p / .86);
+  const highSpeed = 158 + ramp * 122;
+  return highSpeed + (202 - highSpeed) * recovery;
+}

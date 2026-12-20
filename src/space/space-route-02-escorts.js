@@ -15,10 +15,16 @@ export const SPACE_ESCORT_CONFIG = Object.freeze({
   targetRange: TARGET_RANGE,
 });
 
-export function createSpaceEscortState() {
+export function createSpaceEscortState({ startWithGuardians = false, playerX = 468, playerY = 420 } = {}) {
+  const startingUnit = slot => ({
+    id: `escort-${slot + 1}`, sourceId: 'route-start-guardian',
+    integrity: MAX_INTEGRITY, maxIntegrity: MAX_INTEGRITY, destroyed: false,
+    x: playerX + (slot === 0 ? -28 : 48), y: playerY + 8,
+    fireCooldown: slot * 0.12, phase: slot * Math.PI,
+  });
   return {
     version: 1,
-    units: [null, null],
+    units: startWithGuardians ? [startingUnit(0), startingUnit(1)] : [null, null],
     collectedSourceIds: [],
     overflowCount: 0,
     elapsed: 0,

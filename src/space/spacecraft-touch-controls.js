@@ -89,6 +89,11 @@ export function moveRightTouch(state, pointerId, x, y) {
     state.rightMoved = true;
     state.previousTap = null;
   }
+  if (dx <= -55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    state.specialPressed = true;
+    state.rightMoved = true;
+    state.previousTap = null;
+  }
   const anchorDelta = y - state.rightAnchorY;
   if (!state.rightStartedFire && dy >= FIRE_THRESHOLD && dy > Math.abs(dx) * 1.15) {
     state.fire = true;

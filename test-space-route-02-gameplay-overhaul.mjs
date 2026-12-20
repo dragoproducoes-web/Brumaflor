@@ -30,7 +30,7 @@ state.player.invulnerable = 0;
 assert.equal(damageSpaceRoutePlayer(state, 1, 'shield-test').shieldAbsorbed, true);
 assert.equal(state.player.armor, armorBefore);
 assert.equal(state.player.health, healthBefore);
-updateSpaceRoute02(state, {}, 2.05);
+for (let tick = 0; tick < 9; tick++) updateSpaceRoute02(state, {}, .25);
 assert.equal(state.player.vectorShieldTimer, 0, 'shield expires after two seconds');
 
 const weaponState = createSpaceRoute02({ seed: 6202027 });
@@ -55,7 +55,7 @@ for (const wave of waves.filter(item => item.formationShape === 'chain')) {
   assert.ok(wave.enemies.every((enemy, index) => enemy.formationId === wave.id && enemy.formationSlot === index && enemy.formationCount === wave.enemies.length));
 }
 const hostile = { id:'chain-hostile', x:480, y:200, w:34, h:34 };
-const shotState = { enemyProjectiles: [] };
+const shotState = { enemyProjectiles: [], player: { x: 480, y: 420, w: 30, h: 38 }, cameraEvents: [] };
 assert.equal(spawnSpaceRouteEnemyPattern(shotState, hostile, 'chain-three'), 3, 'chain attack launches a telegraphed three-shot sequence');
 
 const noGuardians = createSpaceEscortState();

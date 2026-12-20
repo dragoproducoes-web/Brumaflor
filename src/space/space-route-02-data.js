@@ -8,7 +8,7 @@ const freeze = value => {
 
 export const SPACE_ROUTE_02 = freeze({
   id: 'space-route-02-earth-to-blood-cold',
-  name: 'TRAVESSIA VETORIAL · TERRA → SANGUE FRIO',
+  name: 'TRAVESSIA VETORIAL · TERRA → FÄNG',
   mode: 'ship-topdown',
   scrollAxis: 'vertical',
   length: 96000,
@@ -28,7 +28,7 @@ export const SPACE_ROUTE_02 = freeze({
     { id: 'whale-migration', label: 'ROTA DE MIGRAÇÃO DAS BALEIAS', start: 63000, end: 70000, palette: 'garden', threat: 4, lore: 'Baleias ciborgues migram entre jardins suspensos.' },
     { id: 'lari-first-manifestation', label: 'A PRIMEIRA FORMA', start: 70000, end: 77000, palette: 'singularity', threat: 5, lore: 'Losangos negros se agrupam e ensaiam uma forma.' },
     { id: 'nano-diamond-corridor', label: 'CORREDOR DE NANO-LOSANGOS', start: 77000, end: 85000, palette: 'singularity', threat: 5, lore: 'A formação escura fecha o corredor antes de Lari.' },
-    { id: 'blood-cold-approach', label: 'APROXIMAÇÃO DE SANGUE FRIO', start: 85000, end: 96000, palette: 'blood-cold', threat: 5, lore: 'Depois do Fragmento, Sangue Frio cresce no horizonte.' },
+    { id: 'blood-cold-approach', label: 'APROXIMAÇÃO DE FÄNG', start: 85000, end: 96000, palette: 'blood-cold', threat: 5, lore: 'Depois do Fragmento, Fäng cresce no horizonte.' },
   ],
   secrets: [
     { id: 'relay-cache-asteroids', segment: 'asteroid-belt', trigger: 'destroy-mineral-carrier', target: 'mineral-carrier', reward: { kind: 'relay-fragment', amount: 1 }, hint: 'O asteroide de núcleo azul não é rocha: seus veios respondem ao disparo.' },
@@ -118,17 +118,36 @@ export function createRouteWaves(seed = 1, difficulty = 'normal') {
         : index === WAVE_BLUEPRINTS.length - 3
           ? 80000 + Math.floor(random() * 240)
           : 2700 + index * 4380 + Math.floor(random() * 780);
-    const enemies = blueprint.map((type, slot) => ({
-      id: `route02-wave-${index + 1}-enemy-${slot + 1}`,
-      type,
-      x: index === 6 && type === 'relay-turret'
+    const formationShape = ['vee', 'column', 'diamond', 'chain'][index % 4];
+    const formationId = `route02-wave-${index + 1}`;
+    const centerX = SPACE_ROUTE_02.playfield.x + 150 + random() * (SPACE_ROUTE_02.playfield.width - 300);
+    const middle = (blueprint.length - 1) / 2;
+    const enemies = blueprint.map((type, slot) => {
+      const spread = slot - middle;
+      const offsetX = formationShape === 'vee' ? spread * 46
+        : formationShape === 'column' ? (slot % 2 ? 26 : -26)
+          : formationShape === 'diamond' ? (slot === 0 ? 0 : (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * 34)
+            : Math.sin(slot * .92) * 66;
+      const offsetY = formationShape === 'vee' ? Math.abs(spread) * 24
+        : formationShape === 'column' ? slot * 38
+          : formationShape === 'diamond' ? Math.abs(spread) * 28 : slot * 34;
+      const fixedTurretX = index === 6 && type === 'relay-turret'
         ? [SPACE_ROUTE_02.playfield.x + 58, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width / 2 - 20, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width - 98][slot]
-        : SPACE_ROUTE_02.playfield.x + 34 + random() * (SPACE_ROUTE_02.playfield.width - 68),
-      offsetX: index === 6 && type === 'relay-turret' ? 0 : (slot - (blueprint.length - 1) / 2) * 52,
-      offsetY: slot * 28,
-      formation: index % 4,
-    }));
-    return { id: `route02-wave-${index + 1}`, worldY, enemies };
+        : null;
+      return {
+        id: `route02-wave-${index + 1}-enemy-${slot + 1}`,
+        type,
+        x: fixedTurretX ?? centerX,
+        offsetX: fixedTurretX === null ? offsetX : 0,
+        offsetY,
+        formation: index % 4,
+        formationId,
+        formationShape,
+        formationSlot: slot,
+        formationCount: blueprint.length,
+      };
+    });
+    return { id: formationId, worldY, formationShape, enemies };
   });
 }
 
