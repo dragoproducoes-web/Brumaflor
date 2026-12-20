@@ -17,7 +17,7 @@ export class Player {
   constructor() {
     this.x=160; this.y=740; this.w=36; this.h=56; this.vx=0; this.vy=0;
     this.face=1; this.lastMoveDir=1; this.dashDir=1; this.aimY=0; this.grounded=false; this.jumps=0; this.inv=0;
-    this.dash=0; this.dashCd=0; this.energy=100; this.hp=6; this.maxHp=6; this.armor=false; this.armorHp=0; this.maxArmorHp=6; this.lives=5; this.continues=0; this.killStreak=0; this.gameOver=false;
+    this.dash=0; this.dashCd=0; this.energy=100; this.journeyTotals={score:0,kills:0,distance:0,seconds:0,phasesCompleted:0}; this.hp=6; this.maxHp=6; this.armor=false; this.armorHp=0; this.maxArmorHp=6; this.lives=5; this.continues=0; this.killStreak=0; this.gameOver=false;
     this.anim=0; this.state='idle'; this.weapon=0;
     this.ammo={rifle:Infinity,spread:60,rocket:10,thorn:24,arc:18,seeker:8}; this.cool=0;
     this.abilities={dash:false,pulse:false,tripleJump:false};this.unlockedWeapons={rifle:true,spread:true,rocket:true,thorn:false,arc:false,seeker:false};this.aimX=1;this.aimAngle=0; this.cores=0; this.relays=0; this.score=0; this.stageProgress={};
