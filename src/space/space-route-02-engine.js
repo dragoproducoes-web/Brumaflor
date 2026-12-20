@@ -29,16 +29,21 @@ function createEnemy(spec, wave, index, cameraY) {
   const field = SPACE_ROUTE_02.playfield;
   const x = clamp(spec.x + spec.offsetX, field.x, field.x + field.width - archetype.size);
   const anchored = archetype.behavior === 'sentry' || archetype.behavior === 'anchor';
-  const spawnY = anchored ? field.y + field.height * 0.58 : field.y + 22;
+  const spawnY = anchored ? field.y + field.height * .58 : field.y + 22;
+  const formationShape = spec.formationShape || wave.formationShape || 'free';
+  const formationSlot = spec.formationSlot ?? index;
   return {
-    id: spec.id, type: archetype.id, label: archetype.label,
-    x, y: cameraY + spawnY + spec.offsetY, w: archetype.size, h: archetype.size,
-    health: archetype.hp, maxHealth: archetype.hp, speed: archetype.speed,
-    behavior: archetype.behavior, firePattern: spec.formationShape === 'chain' && index % 2 === 0 ? 'chain-three' : archetype.fire, fireCooldown: 0.55 + index * 0.17,
-    formationId: spec.formationId || wave.id, formationShape: spec.formationShape || 'free', formationSlot: spec.formationSlot ?? index, formationCount: spec.formationCount ?? wave.enemies.length,
-    age: 0, phase: index * 1.7, score: archetype.score, lootChance: archetype.loot, fireTelegraph: 0,
-    neutralUntilProvoked: !!archetype.neutralUntilProvoked, provoked: false,
-    destroyed: false, waveId: wave.id, hitFlash: 0,
+    id:spec.id,type:archetype.id,label:archetype.label,x,
+    y:cameraY+spawnY+spec.offsetY,w:archetype.size,h:archetype.size,
+    health:archetype.hp,maxHealth:archetype.hp,speed:archetype.speed,behavior:archetype.behavior,
+    firePattern:formationShape==='chain'&&index%2===0?'chain-three':archetype.fire,
+    fireCooldown:(formationShape==='chain'?.72:.55)+formationSlot*.22,
+    formationId:spec.formationId||wave.id,formationShape,formationSlot,formationCount:spec.formationCount??wave.enemies.length,
+    formationBaseX:spec.x,formationOffsetX:spec.offsetX||0,
+    formationStartScreenY:spawnY+(spec.offsetY||0),formationAge:0,formationReleased:false,
+    formationPhase:(wave.worldY||0)*.0018,
+    age:0,phase:index*1.7,score:archetype.score,lootChance:archetype.loot,fireTelegraph:0,
+    neutralUntilProvoked:!!archetype.neutralUntilProvoked,provoked:false,destroyed:false,waveId:wave.id,hitFlash:0,
   };
 }
 
@@ -78,9 +83,9 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
   const state = {
     id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, difficulty: selectedDifficulty, testMode: !!testMode,
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed, postBossRecovery: 0,
-    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
+    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [], specialEffects: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
-    escorts: createSpaceEscortState({ startWithGuardians: true, playerX: SPACE_ROUTE_02.player.x, playerY: SPACE_ROUTE_02.player.screenY }), elementalsSpawned: [],
+    escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
     routeShortcut: createSpaceRouteShortcutState(),
     player: {
@@ -140,35 +145,45 @@ function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
+  const maxActive = 36;
+  const lanes = [260, 480, 700], shapes = ['gate','arc','diagonal','spiral','pinch'];
   for (let index = first; index <= last; index++) {
+    const safeLane = lanes[index % lanes.length];
+    const formationId = `asteroid-passage-${index}`;
+    const formationShape = shapes[index % shapes.length];
+    const baseY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     const candidates = [
-      { id: index, worldY: ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP },
-      { id: index + 1000, worldY: ASTEROID_BELT_START + 430 + index * ASTEROID_WORLD_STEP },
-      { id: index + 2000, worldY: ASTEROID_BELT_START + 120 + index * ASTEROID_WORLD_STEP },
-      { id: index + 3000, worldY: ASTEROID_BELT_START + 330 + index * ASTEROID_WORLD_STEP },
+      { id:index, worldY:baseY, entryMode:index%2?'right':'left', slot:0, spawnY:baseY-55 },
+      { id:index+1000, worldY:baseY+210, entryMode:index%2?'left':'right', slot:1, spawnY:baseY+262 },
+      { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
+      { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },
+      { id:index+4000, worldY:baseY+340, entryMode:'spiral', slot:4 },
     ];
     for (const candidate of candidates) {
       if (state.spawnedAsteroids.includes(candidate.id)) continue;
       const { worldY } = candidate;
       if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
-      if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) {
-        state.spawnedAsteroids.push(candidate.id);
-        continue;
-      }
-      const asteroid = createRouteAsteroid(state.seed, candidate.id, worldY);
+      if (!ASTEROID_BELT_WINDOWS.some(([start,end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(candidate.id); continue; }
+      if (state.asteroids.length >= maxActive) break;
+      const asteroid = createRouteAsteroid(state.seed, candidate.id, worldY, {
+        entryMode:candidate.entryMode,cameraY:state.cameraY,scrollSpeed:state.scrollSpeed,
+        safeLane,formationId,formationShape,slot:candidate.slot,spawnY:candidate.spawnY,
+      });
       if (candidate.id === 85) {
-        // Keep the original guaranteed secret at its tested deep-belt world coordinate.
-        Object.assign(asteroid, {
-          radius: 46, w: 92, h: 92, massClass: 'colossal',
-          health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
-          lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
-        });
+        const scale = 46 / asteroid.radius;
+        Object.assign(asteroid,{radius:46,w:92,h:92,massClass:'colossal',health:96,maxHealth:96,loot:true,lootKind:'space-elemental',lootAmount:1,weapon:'phase-lance',secret:true,depthScale:1.55});
+        asteroid.vertices=asteroid.vertices.map(([x,y])=>[x*scale,y*scale]);
+        asteroid.facets=asteroid.facets.map(facet=>facet.map(([x,y])=>[x*scale,y*scale]));
+        asteroid.craters=asteroid.craters.map(crater=>({...crater,x:crater.x*scale,y:crater.y*scale,r:crater.r*scale}));
       }
       state.asteroids.push(asteroid);
       state.spawnedAsteroids.push(candidate.id);
+      state.asteroidSpawnedCount=(state.asteroidSpawnedCount||0)+1;
+      state.cameraEvents.push({type:'asteroid-passage-spawned',formationId,shape:formationShape,entryMode:asteroid.entryMode,asteroidId:asteroid.id,safeLane,at:state.elapsed});
     }
   }
 }
+
 const DEBRIS_BLOCK_START = 31000;
 const DEBRIS_BLOCK_END = 79000;
 const DEBRIS_BLOCK_STEP = 1900;
@@ -225,8 +240,16 @@ function updateAsteroids(state, dt) {
   for (const asteroid of state.asteroids) {
     if (asteroid.destroyed) continue;
     asteroid.age += dt;
-    asteroid.x += asteroid.vx * dt;
-    asteroid.y += (state.scrollSpeed + asteroid.vy) * dt;
+    if (asteroid.entryMode === 'spiral' && Number.isFinite(asteroid.orbitCenterX)) {
+      asteroid.orbitPhase += asteroid.orbitSpeed * dt;
+      const inward = Math.max(.62, 1 - asteroid.age * .11);
+      asteroid.x = asteroid.orbitCenterX + Math.cos(asteroid.orbitPhase) * asteroid.orbitRadius * inward;
+      asteroid.vx = -Math.sin(asteroid.orbitPhase) * asteroid.orbitRadius * asteroid.orbitSpeed * inward;
+      asteroid.y += (state.scrollSpeed + asteroid.vy + Math.sin(asteroid.orbitPhase * .5) * 28) * dt;
+    } else {
+      asteroid.x += asteroid.vx * dt;
+      asteroid.y += (state.scrollSpeed + asteroid.vy) * dt;
+    }
     asteroid.rotation += asteroid.rotationSpeed * dt;
     const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
     if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
@@ -284,6 +307,9 @@ function updateSpaceRouteCheckpointState(state) {
 function addEnemyShot(state, enemy, pattern) {
   const from = center(enemy);
   const target = center(state.player);
+  const leadTime = pattern === 'black-lance' ? .22 : .34;
+  target.x += clamp(state.player.vx || 0, -390, 390) * leadTime;
+  target.y += clamp(state.player.vy || 0, -320, 320) * leadTime * .22;
   const baseAngle = Math.atan2(target.y - from.y, target.x - from.x);
   const defaultSpeed = pattern === 'black-lance' ? 380 : pattern === 'mine-trail' ? 145 : 235;
   const color = pattern === 'black-lance' ? '#ff79d7' : pattern === 'hex-weave' ? '#b58cff' : '#ff9a79';
@@ -348,31 +374,45 @@ export function spawnSpaceRouteEnemyPattern(state, enemy, pattern = enemy?.fireP
   return state.enemyProjectiles.length - before;
 }
 
-function updateEnemy(enemy, state, dt) {
-  enemy.age += dt; enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
-  const routeProgress = clamp(state.cameraY / Math.max(1, state.routeLength), 0, 1);
-  const enemySpeedScale = .88 + routeProgress * .28;
-  const waveSpeed = state.scrollSpeed;
-  const wobble = Math.sin(enemy.age * 2.6 + enemy.phase) * 36;
-  if (enemy.behavior === 'formation') enemy.x += wobble * dt;
-  if (enemy.behavior === 'strafe' || enemy.behavior === 'sway') enemy.x += Math.sin(enemy.age * 1.8 + enemy.phase) * 95 * dt;
-  if (enemy.behavior === 'dive' || enemy.behavior === 'ram') enemy.x += (center(state.player).x - center(enemy).x) * 0.22 * dt;
-  if (enemy.behavior === 'serpentine' || enemy.behavior === 'swoop') enemy.x += Math.sin(enemy.age * 3.2 + enemy.phase) * 145 * dt;
-  if (enemy.behavior === 'reassemble') enemy.x += Math.sin(enemy.age * 1.4) * 70 * dt;
-  if (enemy.behavior !== 'sentry' && enemy.behavior !== 'anchor' && !(state.preBossGateActive && enemy.waveId === state.preBossGateWaveId)) enemy.y += (waveSpeed + enemy.speed * enemySpeedScale) * dt;
-  const field = SPACE_ROUTE_02.playfield;
-  enemy.x = clamp(enemy.x, field.x, field.x + field.width - enemy.w);
-  enemy.fireCooldown -= dt;
-  const canFire = enemy.y > state.cameraY + field.y + 8 && enemy.y < state.cameraY + field.y + field.height - 8;
-  if (!canFire) enemy.fireTelegraph = 0;
-  else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireCooldown <= 0 && enemy.fireTelegraph <= 0) {
-    enemy.fireTelegraph = 0.31;
-    state.cameraEvents.push({ type: 'enemy-telegraph', enemyId: enemy.id, pattern: enemy.firePattern, at: state.elapsed });
-  } else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireTelegraph > 0) {
-    enemy.fireTelegraph = Math.max(0, enemy.fireTelegraph - dt);
-    if (enemy.fireTelegraph === 0) {
-      addEnemyShot(state, enemy, enemy.firePattern);
-      enemy.fireCooldown = enemy.firePattern === 'radial-six' || enemy.firePattern === 'pulse-ring' ? 1.58 : enemy.firePattern === 'single-aimed' ? 0.96 : 1.22;
+function updateEnemy(enemy,state,dt){
+  enemy.age+=dt;enemy.hitFlash=Math.max(0,enemy.hitFlash-dt);
+  const routeProgress=clamp(state.cameraY/Math.max(1,state.routeLength),0,1);
+  const enemySpeedScale=.98+routeProgress*.25;
+  const waveSpeed=state.scrollSpeed;
+  const cohesive=['vee','column','diamond','chain'].includes(enemy.formationShape)&&!enemy.formationReleased;
+  if(cohesive&&enemy.formationAge<1.55){
+    enemy.formationAge+=dt;
+    const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
+    const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
+    enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
+    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor')enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
+    if(enemy.formationAge>=1.55&&['dive','ram'].includes(enemy.behavior)){enemy.formationReleased=true;enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);}
+  }else{
+    if(cohesive)enemy.formationReleased=true;
+    const wobble=Math.sin(enemy.age*2.6+enemy.phase)*36;
+    if(enemy.behavior==='formation')enemy.x+=wobble*dt;
+    if(enemy.behavior==='strafe'||enemy.behavior==='sway')enemy.x+=Math.sin(enemy.age*1.8+enemy.phase)*112*dt;
+    if(enemy.behavior==='dive'||enemy.behavior==='ram'){
+      const leadX=center(state.player).x+clamp(state.player.vx||0,-370,370)*.3;
+      enemy.x+=(leadX-center(enemy).x)*(enemy.behavior==='ram'?.31:.22)*dt;
+    }
+    if(enemy.behavior==='serpentine'||enemy.behavior==='swoop')enemy.x+=Math.sin(enemy.age*3.2+enemy.phase)*155*dt;
+    if(enemy.behavior==='reassemble')enemy.x+=Math.sin(enemy.age*1.4)*82*dt;
+    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor'&&!(state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId))enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
+  }
+  const field=SPACE_ROUTE_02.playfield;
+  enemy.x=clamp(enemy.x,field.x,field.x+field.width-enemy.w);
+  enemy.fireCooldown-=dt;
+  const canFire=enemy.y>state.cameraY+field.y+8&&enemy.y<state.cameraY+field.y+field.height-8;
+  if(!canFire)enemy.fireTelegraph=0;
+  else if((!enemy.neutralUntilProvoked||enemy.provoked)&&enemy.fireCooldown<=0&&enemy.fireTelegraph<=0){
+    enemy.fireTelegraph=enemy.formationShape==='chain'?.52:.44;
+    state.cameraEvents.push({type:'enemy-telegraph',enemyId:enemy.id,formationId:enemy.formationId,pattern:enemy.firePattern,at:state.elapsed});
+  }else if((!enemy.neutralUntilProvoked||enemy.provoked)&&enemy.fireTelegraph>0){
+    enemy.fireTelegraph=Math.max(0,enemy.fireTelegraph-dt);
+    if(enemy.fireTelegraph===0){
+      addEnemyShot(state,enemy,enemy.firePattern);
+      enemy.fireCooldown=enemy.firePattern==='radial-six'||enemy.firePattern==='pulse-ring'?1.58:enemy.firePattern==='chain-three'?1.18+enemy.formationSlot*.12:enemy.firePattern==='single-aimed'?.96:1.22;
     }
   }
 }
@@ -457,13 +497,13 @@ function collectSpaceDrop(state, drop) {
     }
     case 'vector-cell': player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 18)); break;
     case 'space-elemental': {
-      const elemental = collectSpaceElemental(state.escorts, drop.id);
+      const elemental = collectSpaceElemental(state.escorts, drop.id, player);
       if (!elemental.collected) return false;
       if (elemental.overflow) {
         player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 24));
         state.cameraEvents.push({ type: 'elemental-overflow', at: state.elapsed });
       } else {
-        state.cameraEvents.push({ type: 'escort-unlocked', escortId: elemental.escortId, at: state.elapsed });
+        state.cameraEvents.push({ type: 'escort-unlocked', escortId: elemental.escortId, entrySide: state.escorts.units.find(unit => unit?.id === elemental.escortId)?.entrySide || null, at: state.elapsed });
       }
       break;
     }
@@ -997,6 +1037,12 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   const elapsed = Math.min(dt, 0.25);
   const player = state.player;
   state.elapsed += elapsed;
+  state.specialEffects = (state.specialEffects || []).filter(effect => {
+    effect.age = (effect.age || 0) + elapsed;
+    const t = clamp(effect.age / Math.max(.01, effect.duration || 1.1), 0, 1);
+    effect.radius = effect.maxRadius * (t * t * (3 - 2 * t));
+    return effect.age < effect.duration;
+  });
   state.postBossRecovery = state.boss?.defeated ? Math.min(1, (state.postBossRecovery || 0) + elapsed / 2.8) : 0;
   state.scrollSpeed = getSpaceRouteScrollSpeed(state.cameraY / Math.max(1, state.routeLength), state.postBossRecovery);
   player.vectorShieldTimer = Math.max(0, (player.vectorShieldTimer || 0) - elapsed);
@@ -1101,7 +1147,12 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     if (next && next.id !== player.weapon) { player.weapon = next.id; state.cameraEvents.push({ type: 'weapon-switched', weapon: next.id, weaponLabel: next.label, at: state.elapsed }); }
   }
   if (!player.vectorSequence && input.bombPressed && player.bombs > 0) {
-    player.bombs -= 1; state.enemyProjectiles = []; state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
+    player.bombs -= 1;
+    state.enemyProjectiles = [];
+    state.specialEffects ||= [];
+    if (state.specialEffects.length >= 4) state.specialEffects.shift();
+    state.specialEffects.push({ id: `emp-wave-${state.elapsed.toFixed(3)}`, type: 'emp-wave', x: player.x + player.w / 2, y: player.y + player.h / 2, age: 0, duration: 1.14, radius: 0, maxRadius: 610, seed: (state.seed ^ Math.floor(state.elapsed * 1000)) >>> 0 });
+    state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
     if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
       if (state.boss.phase === 1) {
         const nearest = ['left', 'right'].filter(side => !state.boss.arms[side].destroyed).sort((a, b) => Math.abs(state.boss.arms[a].hitbox.x - player.x) - Math.abs(state.boss.arms[b].hitbox.x - player.x))[0];
