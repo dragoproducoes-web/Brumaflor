@@ -37,7 +37,7 @@ const player = { x: 468, y: 420, screenY: 420, w: 30, h: 38 };
 const hostile = { id: 'hostile-near', x: 450, y: 260, w: 28, h: 28, health: 10 };
 const neutral = { id: 'whale-neutral', x: 470, y: 260, w: 80, h: 80, health: 100, neutralUntilProvoked: true, provoked: false };
 const destroyed = { id: 'hostile-dead', x: 460, y: 280, w: 28, h: 28, health: 0 };
-firing.units[0].arrivalTimer=0; firing.units[0].arrived=true;
+firing.units[0].arrivalTimer=0; firing.units[0].arrived=true; firing.units[0].fireCooldown=0;
 const shots = [];
 updateSpaceEscorts(firing, player, [neutral, destroyed, hostile], 1 / 60, (unit, target) => shots.push({ unit, target }));
 assert.equal(shots.length, 1, 'one active escort fires one automatic shot when ready');
