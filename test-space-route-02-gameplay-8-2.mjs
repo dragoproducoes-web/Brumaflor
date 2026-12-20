@@ -32,6 +32,7 @@ state.cameraY = 15000;
 state.player.x = 440; state.player.y = state.cameraY + 420; state.player.screenY = 420;
 state.asteroids = [{ id:'solid-asteroid', x:455, y:state.player.y+10, radius:22, w:44, h:44, vx:0, vy:0, rotation:0, rotationSpeed:0, health:40, maxHealth:40, loot:false, hazard:true, contactResolved:false, depthScale:1, age:0, destroyed:false }];
 state.player.invulnerable = 0;
+state.escorts.units = [null, null]; // isolate hull collision; escort interception has dedicated coverage
 updateSpaceRoute02(state, {}, 1/60);
 assert.equal(state.player.armor, 1, 'every solid asteroid must collide with the ship, not only loot asteroids');
 
@@ -57,6 +58,7 @@ const { resolveBossVictory, damageSpaceRoutePlayer } = await import('./src/space
 assert.equal(resolveBossVictory(continueState), true);
 assert.ok(continueState.pickups.some(drop => drop.kind === 'continue'), 'Lari victory must release a continue pickup on the post-boss route');
 continueState.player.lives = 0; continueState.player.health = 1; continueState.player.armor = 0; continueState.player.continues = 1; continueState.player.invulnerable = 0;
+continueState.escorts.units = [null, null]; // isolate continue/revive behavior after escort loss
 const continueResult = damageSpaceRoutePlayer(continueState, 1, 'test');
 assert.equal(continueResult.lives, 1, 'a collected continue must revive the ship with one life');
 assert.equal(continueState.player.continues, 0, 'using a continue must consume it exactly once');
