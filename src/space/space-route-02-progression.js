@@ -148,6 +148,9 @@ export function applySpaceRoute02Result(storage, result) {
         seconds:Math.max(0,Number(result.journeyTotals.seconds)||0),
         phasesCompleted:Math.max(0,Number(result.journeyTotals.phasesCompleted)||0),
       };
+    }else{
+      const prior=campaign.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{};
+      campaign.journeyTotals={score:Math.max(Number(prior.score)||0,Number(campaign.score)||0),kills:Math.max(0,Number(prior.kills)||0),distance:Math.max(0,Number(prior.distance)||0),seconds:Math.max(0,Number(prior.seconds)||0),phasesCompleted:Math.max(0,Number(prior.phasesCompleted)||0)};
     }
     if(result.weaponAmmo&&typeof result.weaponAmmo==='object'){
       const reverse={ 'wide-array':'spread','phase-lance':'thorn','guided-missile':'rocket','relay-chain':'arc' };

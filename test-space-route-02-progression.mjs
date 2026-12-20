@@ -64,7 +64,7 @@ assert.deepEqual(shipProfile.unlockedWeapons, ['vector-cannon','wide-array','gui
 assert.deepEqual(shipProfile.weaponAmmo, { 'wide-array': 32, 'guided-missile': 7 });
 assert.equal(shipProfile.lives, 3, 'phase-two profile must inherit remaining campaign lives');
 assert.equal(shipProfile.continues, 0, 'phase-two profile must inherit campaign continues without creating extras');
-assert.equal(shipProfile.journeyTotals.score, saved.journeyTotals?.score ?? saved.score, 'journey score starts from the saved campaign total');
+assert.equal(shipProfile.journeyTotals.score, saved.score, 'journey score must follow the cumulative campaign score');
 const replayShip = createSpaceRoute02({ seed: 19, profile: shipProfile });
 assert.deepEqual(replayShip.player.unlockedWeapons, ['vector-cannon','wide-array','guided-missile']);
 assert.equal(replayShip.player.ammo['wide-array'], 32); assert.equal(replayShip.player.ammo['guided-missile'], 7);
