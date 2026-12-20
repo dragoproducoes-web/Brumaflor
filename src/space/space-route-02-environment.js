@@ -29,14 +29,12 @@ export function getSpaceRoutePlanetTransition(progress, width = 960, height = 54
   };
 }
 
-export function getSpaceRouteParallaxOffsets(progress, width = 960, height = 540) {
+export function getSpaceRouteParallaxOffsets(progress, width = 960, height = 540, postBossBlend = 0) {
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
-  return Object.freeze({
-    distant: p * height * .035,
-    mid: p * height * .16,
-    near: p * height * .48,
-    foreground: p * height * 1.05,
-  });
+  const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
+  const speed = getSpaceRouteScrollSpeed(p, recovery);
+  const factor = speed / 158;
+  return Object.freeze({ distant: p * height * .035 * factor, mid: p * height * .16 * factor, near: p * height * .48 * factor, foreground: p * height * 1.05 * factor });
 }
 
 export const SPACE_ROUTE_02_PARALLAX_LAYERS = Object.freeze([

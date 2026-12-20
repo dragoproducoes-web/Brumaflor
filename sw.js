@@ -1,7 +1,7 @@
-const CACHE = 'brumaflor-8-5-pwa-v4-space-route-02';
+const CACHE = 'brumaflor-8-5-pwa-v5-vertical-route-backdrop';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
-  './space-route-02.html', './space-route-02.webmanifest',
+  './space-route-02.html', './space-route-02.webmanifest', './assets/space-route-02/route02-vertical-space-backdrop.svg',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

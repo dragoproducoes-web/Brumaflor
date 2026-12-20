@@ -1,4 +1,4 @@
-import { SPACE_ROUTE_02, getRouteSegmentAt } from './space-route-02-data.js';
+import { SPACE_ROUTE_02, WEAPON_PROFILES, getRouteSegmentAt } from './space-route-02-data.js';
 import { getSpaceEscortStatus } from './space-route-02-escorts.js';
 import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './space-route-02-environment.js';
 
@@ -12,6 +12,9 @@ export function getSpaceRouteParallaxY(baseY, progress, speed, period, offset = 
 }
 export const spaceWorldToScreenY = (worldY, cameraY = 0) => worldY - cameraY;
 export const spaceScreenToWorldY = (screenY, cameraY = 0) => screenY + cameraY;
+const routeBackdrop = typeof Image !== 'undefined' ? new Image() : null;
+let routeBackdropReady = false;
+if (routeBackdrop) { routeBackdrop.onload = () => { routeBackdropReady = true; }; routeBackdrop.onerror = () => { routeBackdropReady = false; }; routeBackdrop.src = './assets/space-route-02/route02-vertical-space-backdrop.svg'; }
 const spacePanorama = typeof Image !== 'undefined' ? new Image() : null;
 let panoramaReady = false;
 if (spacePanorama) { spacePanorama.src = './assets/space-route-02/earth-orbit-panorama.png'; spacePanorama.onload = () => { panoramaReady = true; }; }
@@ -318,7 +321,7 @@ function drawBloodCold(g, progress, time) {
   for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#e7a0a055' : '#7e8fa066'; g.lineWidth = 9 + i % 3 * 3; g.beginPath(); g.ellipse(x + (i - 4) * 18, y + (i - 3) * 24, radius * .9, 15 + i * 5, -.4, 0, TAU); g.stroke(); }
   g.restore();
   g.strokeStyle = '#e2a2b077'; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y, radius * 1.42, radius * .34, -.22, 0, TAU); g.stroke();
-  if (progress >= 94000) { g.fillStyle = '#c5d8e4'; g.font = '600 10px system-ui'; g.fillText('SANGUE FRIO', x - 100, y + radius + 24); }
+  if (progress >= 94000) { g.fillStyle = '#c5d8e4'; g.font = '600 10px system-ui'; g.fillText('FÄNG', x - 100, y + radius + 24); }
 }
 function smooth01(value) { const t = clamp(value, 0, 1); return t * t * (3 - 2 * t); }
 export function drawEarthFallback(g, transition) {
@@ -382,7 +385,7 @@ function drawTitanTransit(g, state, time) {
 function drawTransitDepthLayers(g, state, time) {
   const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
   const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
-  const offsets = getSpaceRouteParallaxOffsets(progress);
+  const offsets = getSpaceRouteParallaxOffsets(progress, 960, 540, state.postBossRecovery || 0);
   g.save();
   // Distant nebula barely drifts; orbital dust and nearby debris move faster.
   for (let i = 0; i < 5; i++) {
@@ -414,14 +417,12 @@ export function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
   return clamp(fadeIn * fadeOut, 0, 1);
 }
 function drawSegmentEnvironment(g, segment, progress, time, bossActive) {
-  const alpha = getSpaceRouteSegmentBlend(segment, progress);
-  if (alpha <= .002) return;
-  g.save(); g.globalAlpha *= alpha;
-  drawEnvironmentArtwork(g, segment.id, segment, progress, time);
+  g.save();
+  // The vertical panorama owns this layer; legacy atlas crops are only an opaque fallback.
+  if (!routeBackdropReady) drawEnvironmentArtwork(g, segment.id, segment, progress, time);
   switch (segment.id) {
     case 'earth-orbit': {
-      const orbitalReveal = clamp((progress - 620) / 1120, 0, 1);
-      g.save(); g.globalAlpha *= orbitalReveal; drawKardashevIII(g, time, progress); drawSun(g, time); g.restore();
+      drawKardashevIII(g, time, progress); drawSun(g, time);
       break;
     }
     case 'asteroid-belt':
@@ -456,42 +457,37 @@ export function getSpaceRoutePanoramaZoom(state) {
 }
 
 function drawBackdrop(g, state, time) {
-  const progress = state.cameraY; const segment = getRouteSegmentAt(progress);
-  const base = g.createLinearGradient(0, 0, 0, 540); base.addColorStop(0, '#02040a'); base.addColorStop(.55, '#07101c'); base.addColorStop(1, '#010207');
-  g.fillStyle = base; g.fillRect(0, 0, 960, 540);
-  // The Earth panorama belongs to the opening orbit only; the art-board plates take over the route.
-  const earthBackdropAlpha = 1 - smooth01((progress - 6200) / 7800);
-  if (panoramaReady && spacePanorama && earthBackdropAlpha > 0.002) {
-    g.save();
-    const zoom = getSpaceRoutePanoramaZoom({ ...state, routeLength: 14000 });
-    const focusX = spacePanorama.naturalWidth * 0.365;
-    const focusY = spacePanorama.naturalHeight * 0.445;
-    const drawX = 480 - focusX * zoom;
-    const drawY = 270 - focusY * zoom;
-    const routeProgress = clamp((state.cameraY || 0) / 14000, 0, 1);
-    const planetTransition = getSpaceRoutePlanetTransition(routeProgress);
-    g.globalAlpha = earthBackdropAlpha * planetTransition.earth.opacity;
-    const imagePanY = planetTransition.earth.y - 540 * .43;
-    g.drawImage(spacePanorama, drawX, drawY + imagePanY, spacePanorama.naturalWidth * zoom, spacePanorama.naturalHeight * zoom);
-    g.restore();
+  const progress = state.cameraY;
+  const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
+  const routeProgress = clamp(progress / routeLength, 0, 1);
+  const segment = getRouteSegmentAt(progress);
+  g.save();
+  if (routeBackdropReady && routeBackdrop?.naturalWidth > 0 && routeBackdrop?.naturalHeight > 0) {
+    const sourceHeight = routeBackdrop.naturalWidth * (540 / 960);
+    const maxSourceY = Math.max(0, routeBackdrop.naturalHeight - sourceHeight);
+    const sourceY = maxSourceY * routeProgress;
+    g.globalAlpha = 1;
+    g.drawImage(routeBackdrop, 0, sourceY, routeBackdrop.naturalWidth, sourceHeight, 0, 0, 960, 540);
+  } else {
+    const base = g.createLinearGradient(0, 0, 0, 540);
+    base.addColorStop(0, '#06172b'); base.addColorStop(.55, '#080d20'); base.addColorStop(1, '#030711');
+    g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, 960, 540);
+    drawEarthFallback(g, getSpaceRoutePlanetTransition(routeProgress));
   }
-  if (!panoramaReady && earthBackdropAlpha > 0.002) {
-    drawEarthFallback(g, getSpaceRoutePlanetTransition(clamp((state.cameraY || 0) / 14000, 0, 1)));
-  }
+  g.restore();
   drawStars(g, state, time);
   drawTransitDepthLayers(g, state, time);
   const bossActive = !!state.boss && !state.boss.defeated;
-  // Neighboring biomes overlap in world distance: no hard segment cut or pop-in.
-  for (const layer of SPACE_ROUTE_02.segments) drawSegmentEnvironment(g, layer, progress, time, bossActive);
+  // Only current-sector gameplay structures render; no alpha crossfade between scene plates.
+  drawSegmentEnvironment(g, segment, progress, time, bossActive);
   drawTitanTransit(g, state, time);
   if (progress >= 69000 && progress < 85000) {
-    const first = SPACE_ROUTE_02.segments.find(layer => layer.id === 'lari-first-manifestation');
-    const second = SPACE_ROUTE_02.segments.find(layer => layer.id === 'nano-diamond-corridor');
-    const blend = Math.max(getSpaceRouteSegmentBlend(first, progress), getSpaceRouteSegmentBlend(second, progress));
-    if (blend > .002) { g.save(); g.globalAlpha *= blend * (bossActive ? .16 : .82); drawSingularity(g, progress, time); g.restore(); }
+    g.save(); g.globalAlpha = bossActive ? .16 : .82; drawSingularity(g, progress, time); g.restore();
   }
   g.save(); g.globalAlpha = .06; g.fillStyle = '#b6d8e9'; for (let y = 0; y < 540; y += 4) g.fillRect(0, y, 960, 1); g.restore();
-  const vignette = g.createRadialGradient(480, 260, 130, 480, 260, 610); vignette.addColorStop(.28, '#02061000'); vignette.addColorStop(.66, '#01040c55'); vignette.addColorStop(1, '#000000ee'); g.fillStyle = vignette; g.fillRect(0, 0, 960, 540);
+  const vignette = g.createRadialGradient(480, 260, 130, 480, 260, 610);
+  vignette.addColorStop(.28, '#02061000'); vignette.addColorStop(.66, '#01040c55'); vignette.addColorStop(1, '#000000ee');
+  g.fillStyle = vignette; g.fillRect(0, 0, 960, 540);
   return segment;
 }
 
@@ -672,6 +668,12 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
   g.save(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.translate(cx,cy);
   const damaged = player.invulnerable > 0;
   const bank = clamp((player.vx || 0) / Math.max(1, player.speed || 370), -1, 1);
+  if (player.vectorShieldTimer > 0) {
+    g.save(); g.globalAlpha = .86; g.strokeStyle = '#8ffcff'; g.lineWidth = 3;
+    g.shadowBlur = reducedFlashes ? 0 : 18; g.shadowColor = '#72f7ff';
+    g.beginPath(); g.ellipse(0, 0, 55, 62, 0, 0, TAU); g.stroke();
+    g.globalAlpha = .16; g.fillStyle = '#6de8ff'; g.fill(); g.restore();
+  }
   if (player.vectorSequence) {
     glow(g,0,0,82,'#8ffcff',reducedFlashes?.22:.52);
     g.strokeStyle='#b9ffff';g.lineWidth=2.4;g.beginPath();g.ellipse(0,0,42,52,0,0,TAU);g.stroke();
@@ -886,7 +888,7 @@ function drawHud(g, state, segment) {
     g.strokeStyle = '#aee7df'; g.strokeRect(barX, barY, barW, 8);
   } else {
     g.fillStyle = '#92aebe'; g.font = '8px system-ui';
-    g.fillText(`TERRA → SANGUE FRIO · ${progress}%`, center.x + center.width / 2, 49);
+    g.fillText(`TERRA → FÄNG · ${progress}%`, center.x + center.width / 2, 49);
   }
 
   // RIGHT — equipped weapon, level, ammunition and switch hint.
@@ -914,7 +916,7 @@ function drawHud(g, state, segment) {
     ? ` · SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`
     : '';
   g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
-  g.fillText(`ESCOLTAS ${escortLabel}${secretLabel}`, 12, 530);
+  g.fillText(`ESCOLTAS ${escortLabel} · VETOR ${Math.round(state.player.vectorEnergy)}/100${secretLabel}`, 12, 530);
   g.restore();
 }
 
@@ -923,18 +925,23 @@ function drawNotice(g,state) {
   const eventAge=event?state.elapsed-event.at:Infinity;
   const segmentAge=state.elapsed-(state.segmentEnteredAt||0);
   let text='',kind='segment',age=segmentAge;
-  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
+  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','vector-shield','vector-shield-block','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
     age=eventAge;kind=event.type;
     if(event.type==='secret-revealed')text='SEGREDO DESBLOQUEADO · FRAGMENTO DE RELÉ';
     if(event.type==='boss-intro')text='ALERTA · ASSINATURA DE LARI DETECTADA';
-    if(event.type==='boss-defeated')text='FORMA DESMONTADA · ROTA PARA SANGUE FRIO ABERTA';
+    if(event.type==='boss-defeated')text='FORMA DESMONTADA · ROTA PARA FÄNG ABERTA';
     if(event.type==='vector-rupture')text='RUPTURA VETORIAL';
+    if(event.type==='vector-shield')text='ESCUDO VETORIAL · 2 SEGUNDOS';
+    if(event.type==='vector-shield-block')text='ESCUDO VETORIAL · ATAQUE BLOQUEADO';
     if(event.type==='dash')text='DASH VETORIAL';
     if(event.type==='impact')text='BLINDAGEM COMPROMETIDA';
     if(event.type==='weapon-unlocked')text='NOVA ARMA DESBLOQUEADA';
     if(event.type==='weapon-upgraded')text=`ARMA APRIMORADA · NÍVEL ${event.level}`;
     if(event.type==='weapon-refilled')text='MUNIÇÃO REABASTECIDA';
-    if(event.type==='weapon-switched')text='ARSENAL · ARMA ALTERADA';
+    if(event.type==='weapon-switched') {
+      const selectedWeapon = event.weaponLabel || WEAPON_PROFILES.find(weapon => weapon.id === event.weapon)?.label || 'ARMA';
+      text = `ARMAMENTO · ${selectedWeapon}`;
+    }
     if(event.type==='escort-unlocked')text='ELEMENTAL CAPTURADO · ESCOLTA ATIVADA';
     if(event.type==='escort-impact')text='ESCOLTA ABSORVEU O IMPACTO';
     if(event.type==='escort-destroyed')text='ESCOLTA DESTRUÍDA · PROTEÇÃO PERDIDA';
