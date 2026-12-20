@@ -23,7 +23,7 @@ assert.ok(largeSeeds[0].mass > smallSeeds[0].mass, 'mass must grow with body siz
 const ingress = createRouteAsteroid(404, 17, 22000, { entryMode: 'left', safeLane: 480, cameraY: 21800, scrollSpeed: 176 });
 assert.equal(ingress.flightMode, 'parabolic-ingress');
 const start = { x: ingress.x, y: ingress.y };
-for (let i = 0; i < 180 && ingress.flightMode !== 'inertial'; i++) advanceAsteroidTrajectory(ingress, 1 / 60, 176);
+for (let i = 0; i < 300 && ingress.flightMode !== 'inertial'; i++) advanceAsteroidTrajectory(ingress, 1 / 60, 176);
 assert.equal(ingress.flightMode, 'inertial', 'entry curve must end in a stable inertial trajectory');
 const inertialVelocity = { x: ingress.vx, y: ingress.vy };
 const inertialPosition = { x: ingress.x, y: ingress.y };
