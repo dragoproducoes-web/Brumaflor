@@ -53,7 +53,7 @@ assert.ok(obstacleState.secrets.find(secret => secret.id === 'survival-cache-rui
 assert.ok(obstacleState.pickups.some(drop => drop.id.startsWith('block-loot-')), 'destroyed blocks must release collectible loot');
 
 const continueState = createSpaceRoute02({ seed: 43 });
-continueState.boss = { defeated: false, health: 0, rewardGranted: false, x: 300, y: 100, w: 300, h: 220 };
+continueState.boss = { defeated: false, health: 0, phase: 4, head: { health: 0 }, rewardGranted: false, x: 300, y: 100, w: 300, h: 220 };
 const { resolveBossVictory, damageSpaceRoutePlayer } = await import('./src/space/space-route-02-engine.js');
 assert.equal(resolveBossVictory(continueState), true);
 assert.ok(continueState.pickups.some(drop => drop.kind === 'continue'), 'Lari victory must release a continue pickup on the post-boss route');
