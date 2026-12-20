@@ -382,6 +382,51 @@ function drawTitanTransit(g, state, time) {
   g.restore();
 }
 
+function drawRouteNavigationGlyphs(g,state,time){
+  const routeLength=Math.max(1,state.routeLength||SPACE_ROUTE_02.length);
+  const progress=clamp((state.cameraY||0)/routeLength,0,1);
+  const offsets=getSpaceRouteParallaxOffsets(progress,960,540,state.postBossRecovery||0);
+  g.save();
+  // Distant constellation traces use a slow plane; they are scenery, never target markers.
+  g.globalAlpha=.16;g.strokeStyle='#79b9d0';g.lineWidth=1;
+  for(let group=0;group<5;group++){
+    const seed=group*131+23;
+    const x=80+hash(seed)*800;
+    const y=((group*151+offsets.distant*1.7)%690)-80;
+    g.beginPath();
+    g.moveTo(x-16,y-12);g.lineTo(x+8,y-26);g.lineTo(x+27,y+4);g.lineTo(x+48,y-8);g.stroke();
+    for(const point of [[x-16,y-12],[x+8,y-26],[x+27,y+4],[x+48,y-8]]){
+      g.beginPath();g.arc(point[0],point[1],2.2,0,TAU);g.fillStyle='#b5e7e8';g.fill();
+    }
+  }
+  // Navigation glyphs slide along their own middle layer. They are deliberately peripheral.
+  for(let i=0;i<9;i++){
+    const side=i%2?1:-1;
+    const x=side<0?70+hash(i*19+9)*120:770+hash(i*19+9)*120;
+    const y=((i*83+offsets.mid*2.15)%680)-70;
+    const size=13+hash(i*31+4)*15;
+    g.save();g.translate(x,y);g.rotate(Math.sin(time*.12+i)*.12);
+    g.globalAlpha=.11;
+    g.strokeStyle=i%3===0?'#be9fdb':'#77c5d0';
+    g.beginPath();g.arc(0,0,size,0,TAU);g.stroke();
+    g.beginPath();g.moveTo(-size*.72,0);g.lineTo(size*.72,0);g.moveTo(0,-size*.72);g.lineTo(0,size*.72);g.stroke();
+    g.beginPath();g.moveTo(0,-size);g.lineTo(size*.75,size*.55);g.lineTo(-size*.75,size*.55);g.closePath();g.stroke();
+    g.fillStyle='#c5eff0';g.font='8px monospace';g.textAlign='center';g.fillText(['⌖','◇','⋈','⌬'][i%4],0,3);
+    g.restore();
+  }
+  // Orbital rings and distant silhouettes increase depth without competing with the ship.
+  for(let i=0;i<4;i++){
+    const x=i%2?880:80;
+    const y=((i*173+offsets.near*1.45)%760)-100;
+    const radius=25+(i%3)*9;
+    g.save();g.globalAlpha=.1;g.strokeStyle='#83c3d4';g.lineWidth=1.2;
+    g.beginPath();g.ellipse(x,y,radius*1.5,radius*.55,time*.015+i,0,TAU);g.stroke();
+    g.beginPath();g.arc(x,y,radius*.28,0,TAU);g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+
 function drawTransitDepthLayers(g, state, time) {
   const routeLength = Math.max(1, state.routeLength || SPACE_ROUTE_02.length);
   const progress = clamp((state.cameraY || 0) / routeLength, 0, 1);
@@ -477,6 +522,7 @@ function drawBackdrop(g, state, time) {
   g.restore();
   drawStars(g, state, time);
   drawTransitDepthLayers(g, state, time);
+  drawRouteNavigationGlyphs(g, state, time);
   const bossActive = !!state.boss && !state.boss.defeated;
   // Only current-sector gameplay structures render; no alpha crossfade between scene plates.
   drawSegmentEnvironment(g, segment, progress, time, bossActive);
@@ -491,26 +537,115 @@ function drawBackdrop(g, state, time) {
   return segment;
 }
 
-function drawSpaceAsteroids(g, state, time) {
-  for (const asteroid of state.asteroids || []) {
-    const x = asteroid.x, y = spaceWorldToScreenY(asteroid.y, state.cameraY), size = asteroid.radius * (asteroid.depthScale || 1);
-    if (y < -size - 30 || y > 570 + size) continue;
-    g.save(); g.translate(x, y); g.rotate(asteroid.rotation || 0); g.scale(asteroid.depthScale || 1, asteroid.depthScale || 1);
-    const nearLoot = !!asteroid.loot || asteroid.massClass === 'heavy' || asteroid.massClass === 'colossal';
-    const accent = asteroid.secret ? '#d5b5ff' : asteroid.massClass === 'colossal' ? '#e6bb87' : '#8be6e2';
-    const rock = g.createLinearGradient(-size, -size, size, size);
-    rock.addColorStop(0, nearLoot ? '#666b72' : '#a0a4a7');
-    rock.addColorStop(.34, nearLoot ? '#303842' : '#626a73');
-    rock.addColorStop(1, nearLoot ? '#10151e' : '#252d38');
-    if (asteroid.massClass === 'colossal' || asteroid.secret) glow(g, 0, 0, size * 1.6, accent, asteroid.secret ? .22 : .12);
-    polygon(g, [[-size*.92,-size*.22],[-size*.58,-size*.78],[size*.08,-size],[size*.72,-size*.66],[size,.05],[size*.54,size*.75],[-size*.16,size*.92],[-size*.85,size*.5]], rock, nearLoot ? accent : '#b5b3aa', nearLoot ? 1.7 : 1);
-    g.strokeStyle = nearLoot ? accent : '#d0c6b2'; g.globalAlpha = nearLoot ? .8 : .24; g.lineWidth = nearLoot ? 1.7 : .8;
-    g.beginPath(); g.moveTo(-size*.35,-size*.28); g.lineTo(size*.05,size*.08); g.lineTo(size*.28,-size*.04); g.stroke();
-    if (nearLoot) { g.globalAlpha = .95; g.fillStyle = accent; g.beginPath(); g.arc(size*.12, -size*.05, asteroid.massClass === 'colossal' ? 4.5 : 2.5, 0, TAU); g.fill(); }
-    if (asteroid.secret) {
-      g.globalAlpha = .85; g.strokeStyle = '#e2c5ff'; g.lineWidth = 1.4;
-      g.beginPath(); g.arc(0, 0, size * .52, -.6, 1.1); g.stroke();
-      g.beginPath(); g.moveTo(-size*.2, size*.35); g.lineTo(size*.22, -size*.34); g.stroke();
+function drawSpaceAsteroids(g,state,time){
+  for(const asteroid of state.asteroids||[]){
+    const depth=asteroid.depthScale||1;
+    const radius=asteroid.radius||18;
+    const size=radius*depth;
+    const y=spaceWorldToScreenY(asteroid.y,state.cameraY);
+    if(y < -size-38 || y > 578+size || asteroid.x < -size-40 || asteroid.x > 1000+size)continue;
+    const vx=asteroid.vx||0,vy=(state.scrollSpeed||176)+(asteroid.vy||0);
+    const trailLength=clamp(Math.hypot(vx,vy)*.14,18,76)*depth;
+    g.save();
+    g.globalAlpha=.42;
+    g.strokeStyle=asteroid.loot?'#8cece3':'#8da2b7';
+    g.lineWidth=Math.max(1.2,radius*.055);
+    g.beginPath();
+    g.moveTo(asteroid.x,y);
+    g.lineTo(asteroid.x-vx/Math.max(1,Math.hypot(vx,vy))*trailLength,y+vy/Math.max(1,Math.hypot(vx,vy))*trailLength);
+    g.stroke();
+    g.restore();
+
+    g.save();
+    g.translate(asteroid.x,y);
+    g.rotate(asteroid.rotation||0);
+    g.scale(depth,depth);
+    const nearLoot=!!asteroid.loot||asteroid.massClass==='heavy'||asteroid.massClass==='colossal';
+    const accent=asteroid.secret?'#d5b5ff':asteroid.massClass==='colossal'?'#f0bd79':asteroid.loot?'#83f0d8':'#8aa9bb';
+    const rock=g.createLinearGradient(-radius,-radius,radius,radius);
+    rock.addColorStop(0,nearLoot?'#a7a49b':'#7c858b');
+    rock.addColorStop(.24,nearLoot?'#596b70':'#505d68');
+    rock.addColorStop(.68,nearLoot?'#263643':'#2b3540');
+    rock.addColorStop(1,'#101722');
+    if(nearLoot||asteroid.secret)glow(g,0,0,radius*1.68,accent,asteroid.secret?.28:.17);
+    const vertices=Array.isArray(asteroid.vertices)&&asteroid.vertices.length>=8?asteroid.vertices:
+      [[-.92*radius,-.22*radius],[-.58*radius,-.78*radius],[.08*radius,-radius],[.72*radius,-.66*radius],[radius,.05*radius],[.54*radius,.75*radius],[-.16*radius,.92*radius],[-.85*radius,.5*radius]];
+    polygon(g,vertices,rock,nearLoot?accent:'#a9b1b4',nearLoot?1.8:1.1);
+    for(const facet of (asteroid.facets||[]).slice(0,10)){
+      if(!Array.isArray(facet)||facet.length<3)continue;
+      g.save();g.globalAlpha=.12;
+      polygon(g,facet,'#dce7e0','#b6c8d0',.6);
+      g.restore();
+    }
+    for(const crater of (asteroid.craters||[]).slice(0,5)){
+      g.save();
+      const craterFill=g.createRadialGradient(crater.x-crater.r*.2,crater.y-crater.r*.3,1,crater.x,crater.y,crater.r*1.25);
+      craterFill.addColorStop(0,'#111a26');craterFill.addColorStop(.66,'#283c48');craterFill.addColorStop(1,'#82939a');
+      g.fillStyle=craterFill;g.beginPath();g.ellipse(crater.x,crater.y,crater.r*1.22,crater.r*.88,.24,0,TAU);g.fill();
+      g.strokeStyle='#c0d2d0';g.globalAlpha=.35;g.lineWidth=1;g.beginPath();g.ellipse(crater.x,crater.y,crater.r*1.22,crater.r*.88,.24,Math.PI*1.05,Math.PI*1.92);g.stroke();
+      g.restore();
+    }
+    g.save();
+    g.strokeStyle=nearLoot?accent:'#c0c5bd';
+    g.globalAlpha=nearLoot?.86:.35;
+    g.lineWidth=nearLoot?2:1;
+    g.beginPath();
+    g.moveTo(-radius*.42,-radius*.18);
+    g.lineTo(-radius*.12,radius*.02);
+    g.lineTo(radius*.06,-radius*.08);
+    g.lineTo(radius*.34,radius*.18);
+    g.stroke();
+    if(nearLoot){
+      g.globalAlpha=.96;g.fillStyle=accent;
+      g.beginPath();g.arc(radius*.12,-radius*.05,asteroid.massClass==='colossal'?5.5:3.4,0,TAU);g.fill();
+      g.strokeStyle=accent;g.globalAlpha=.5;g.beginPath();g.arc(radius*.12,-radius*.05,9+Math.sin(time*5+asteroid.id.length)*1.4,0,TAU);g.stroke();
+    }
+    if(asteroid.secret){
+      g.globalAlpha=.9;g.strokeStyle='#e2c5ff';g.lineWidth=1.5;
+      g.beginPath();g.arc(0,0,radius*.58,-.6,1.1);g.stroke();
+      g.beginPath();g.moveTo(-radius*.25,radius*.36);g.lineTo(radius*.24,-radius*.38);g.stroke();
+    }
+    g.restore();
+    const ratio=clamp(asteroid.health/Math.max(1,asteroid.maxHealth),0,1);
+    if(ratio<.999){
+      g.strokeStyle='#121c26';g.lineWidth=3;g.beginPath();g.arc(0,0,radius*1.12,-Math.PI/2,Math.PI*1.5);g.stroke();
+      g.strokeStyle='#8cebdc';g.lineWidth=2;g.beginPath();g.arc(0,0,radius*1.12,-Math.PI/2,-Math.PI/2+TAU*ratio);g.stroke();
+    }
+    g.restore();
+  }
+}
+
+function drawSpaceSpecialEffects(g,state,time,reducedFlashes=false){
+  for(const effect of state.specialEffects||[]){
+    if(effect.type!=='emp-wave')continue;
+    const x=effect.x,y=spaceWorldToScreenY(effect.y,state.cameraY);
+    const radius=effect.radius||0;
+    const progress=clamp(effect.age/Math.max(.01,effect.duration),0,1);
+    const alpha=(reducedFlashes?.28:.62)*(1-progress);
+    g.save();
+    g.globalAlpha=alpha;
+    g.strokeStyle='#8ffcff';
+    g.lineWidth=reducedFlashes?1.5:2.5;
+    g.shadowBlur=reducedFlashes?0:16;
+    g.shadowColor='#64f7ff';
+    for(let ring=0;ring<3;ring++){
+      const r=Math.max(1,radius*(.58+ring*.2));
+      g.globalAlpha=alpha*(1-ring*.16);
+      g.beginPath();g.ellipse(x,y,r,r*(.78+ring*.06),0,0,TAU);g.stroke();
+    }
+    g.globalAlpha=alpha*.7;
+    for(let ray=0;ray<18;ray++){
+      const seed=(effect.seed+ray*97)>>>0;
+      const angle=ray/18*TAU+Math.sin(time*7+ray)*.045;
+      const inner=radius*(.72+((seed%23)/100));
+      const outer=radius*(.91+((seed%17)/120));
+      g.beginPath();g.moveTo(x+Math.cos(angle)*inner,y+Math.sin(angle)*inner);
+      g.lineTo(x+Math.cos(angle)*outer,y+Math.sin(angle)*outer);g.stroke();
+    }
+    if(!reducedFlashes){
+      g.globalAlpha=alpha*.34;
+      g.fillStyle='#75f6ff';
+      g.beginPath();g.arc(x,y,Math.max(2,radius*.12),0,TAU);g.fill();
     }
     g.restore();
   }
@@ -711,20 +846,30 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
   g.restore();
 }
 
-function drawSpaceEscorts(g, state, time, reducedFlashes = false) {
-  const units = state.escorts?.units || [];
-  for (const unit of units) {
-    if (!unit || unit.destroyed || unit.integrity <= 0) continue;
-    const x = unit.x + 10;
-    const y = spaceWorldToScreenY(unit.y + 10, state.cameraY);
-    const pulse = .8 + Math.sin(time * 5 + unit.phase) * .12;
-    g.save(); g.translate(x, y); g.rotate(time * (unit.id === 'escort-1' ? .7 : -.7));
-    g.globalAlpha = reducedFlashes ? .84 : 1;
-    glow(g, 0, 0, 22, '#7cecf4', reducedFlashes ? .18 : .34);
-    g.strokeStyle = '#bdfaff'; g.lineWidth = 1.4;
-    g.beginPath(); g.ellipse(0, 0, 13 * pulse, 8 * pulse, 0, 0, TAU); g.stroke();
-    hex(g, 0, 0, 7.5, '#54b9d1', '#e5ffff', time * .55);
-    g.fillStyle = '#f1ffff'; g.beginPath(); g.arc(0, 0, 2, 0, TAU); g.fill();
+function drawSpaceEscorts(g,state,time,reducedFlashes=false){
+  const units=state.escorts?.units||[];
+  for(const unit of units){
+    if(!unit||unit.destroyed||unit.integrity<=0)continue;
+    const x=unit.x+10,y=spaceWorldToScreenY(unit.y+10,state.cameraY);
+    const arriving=(unit.arrivalTimer||0)>0;
+    const pulse=.8+Math.sin(time*5+unit.phase)*.12;
+    g.save();
+    if(arriving){
+      const side=unit.entrySide==='left'?-1:1;
+      g.strokeStyle='#a9faff';g.lineWidth=2;
+      for(let streak=0;streak<4;streak++){
+        const length=18+streak*9;
+        g.globalAlpha=(reducedFlashes?.22:.36)*(1-streak*.14);
+        g.beginPath();g.moveTo(x-side*length,y+streak*3);g.lineTo(x-side*(length+16),y+streak*3);g.stroke();
+      }
+      glow(g,x,y,26,'#7cecf4',reducedFlashes?.14:.34);
+    }
+    g.translate(x,y);g.rotate(time*(unit.id==='escort-1'?.7:-.7));
+    g.globalAlpha=reducedFlashes?.84:1;
+    glow(g,0,0,22,'#7cecf4',reducedFlashes?.18:.34);
+    g.strokeStyle='#bdfaff';g.lineWidth=1.4;g.beginPath();g.ellipse(0,0,13*pulse,8*pulse,0,0,TAU);g.stroke();
+    hex(g,0,0,7.5,'#54b9d1','#e5ffff',time*.55);
+    g.fillStyle='#f1ffff';g.beginPath();g.arc(0,0,2,0,TAU);g.fill();
     g.restore();
   }
 }
@@ -925,7 +1070,7 @@ function drawNotice(g,state) {
   const eventAge=event?state.elapsed-event.at:Infinity;
   const segmentAge=state.elapsed-(state.segmentEnteredAt||0);
   let text='',kind='segment',age=segmentAge;
-  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','vector-shield','vector-shield-block','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
+  if(event&&eventAge>=0&&eventAge<2.3&&['secret-revealed','boss-intro','boss-defeated','vector-rupture','vector-shield','vector-shield-block','emp-bomb','dash','impact','weapon-unlocked','weapon-upgraded','weapon-refilled','weapon-switched','escort-unlocked','escort-impact','escort-destroyed','elemental-overflow','shortcut-unlocked','shortcut-activated'].includes(event.type)){
     age=eventAge;kind=event.type;
     if(event.type==='secret-revealed')text='SEGREDO DESBLOQUEADO · FRAGMENTO DE RELÉ';
     if(event.type==='boss-intro')text='ALERTA · ASSINATURA DE LARI DETECTADA';
@@ -933,6 +1078,7 @@ function drawNotice(g,state) {
     if(event.type==='vector-rupture')text='RUPTURA VETORIAL';
     if(event.type==='vector-shield')text='ESCUDO VETORIAL · 2 SEGUNDOS';
     if(event.type==='vector-shield-block')text='ESCUDO VETORIAL · ATAQUE BLOQUEADO';
+    if(event.type==='emp-bomb')text='PULSO EMP · DESCARGA NEURAL';
     if(event.type==='dash')text='DASH VETORIAL';
     if(event.type==='impact')text='BLINDAGEM COMPROMETIDA';
     if(event.type==='weapon-unlocked')text='NOVA ARMA DESBLOQUEADA';
@@ -997,6 +1143,7 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
       drawPickups(ctx, state, time);
       drawVectorAfterimages(ctx, state.player, reducedFlashes);
       drawProjectiles(ctx, state);
+      drawSpaceSpecialEffects(ctx, state, time, reducedFlashes);
       if (state.player.hitFlash > 0 && !reducedFlashes) {
         ctx.save(); ctx.globalAlpha = state.player.hitFlash * .7; ctx.fillStyle = '#fff';
         ctx.fillRect(field.x, field.y, field.width, field.height); ctx.restore();
