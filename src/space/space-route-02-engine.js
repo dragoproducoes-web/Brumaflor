@@ -154,7 +154,7 @@ function spawnRouteAsteroids(state) {
     const formationShape = shapes[index % shapes.length];
     const baseY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     const candidates = [
-      { id:index, worldY:baseY, entryMode:index%2?'right':'left', slot:0, spawnY:baseY },
+      { id:index, worldY:baseY, entryMode:index===85?'lateral':(index%2?'right':'left'), slot:0, spawnY:baseY },
       { id:index+1000, worldY:baseY+210, entryMode:index%2?'left':'right', slot:1, spawnY:baseY+210 },
       { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
       { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },

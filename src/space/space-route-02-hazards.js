@@ -66,7 +66,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   };
   const radius = 14 + random() * 34;
   const massClass = classifyMass(radius), profile = MASS_PROFILE[massClass];
-  const lateralSide = numericIndex % 2 ? 'right' : 'left';
+  const lateralSide = random() > .5 ? 'left' : 'right';
   const requestedMode = options.entryMode === 'lateral' ? lateralSide : options.entryMode;
   const entryMode = ['left','right','top','bottom','spiral'].includes(requestedMode) ? requestedMode : lateralSide;
   const safeLane = clamp(finite(options.safeLane) ? options.safeLane : 480, 130, 830);
