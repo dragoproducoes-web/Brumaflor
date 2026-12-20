@@ -132,7 +132,7 @@ telegraphState.enemies = [{ id: 'telegraph-probe', type: 'server-drone', x: 310,
 updateSpaceRoute02(telegraphState, {}, 0.1);
 assert.equal(telegraphState.enemyProjectiles.length, 0, 'enemy should signal before its first shot');
 assert.ok(telegraphState.enemies[0].fireTelegraph > 0);
-for (let i = 0; i < 4; i++) updateSpaceRoute02(telegraphState, {}, 0.1);
+for (let i = 0; i < 5; i++) updateSpaceRoute02(telegraphState, {}, 0.1);
 assert.equal(telegraphState.enemyProjectiles.length, 2, 'double-aimed pattern fires only after its telegraph');
 
 // A neutral cyborg whale must not telegraph or fire until the player attacks it.
