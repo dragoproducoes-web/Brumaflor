@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { createSpaceRoute02, updateSpaceRoute02 } from './src/space/space-route-02-engine.js';
+
+const state=createSpaceRoute02({seed:271203});
+state.waves=[]; state.patrols=[];
+const modes=new Set();
+const shapes=new Set();
+const safeLanes=new Set();
+for (const cameraY of [14500,14920,15340,15760,16180,16500,16920,17340,17760,18180,18500,18920,19340,19760,20180,20500,20920,21340,21760,22180,22500,22920,23340,23760,24180,24500,24920,25340,25760,26180,26500,26920,27340,27760]) {
+  state.cameraY=cameraY;
+  updateSpaceRoute02(state,{},.016);
+  for (const rock of state.asteroids) {
+    if (rock.entryMode) modes.add(rock.entryMode);
+    if (rock.formationShape) shapes.add(rock.formationShape);
+    if (Number.isFinite(rock.safeLane)) safeLanes.add(rock.safeLane);
+    assert.ok(Array.isArray(rock.vertices) && rock.vertices.length>=10,'each asteroid has a detailed authored rock silhouette');
+    assert.ok(Array.isArray(rock.craters) && rock.craters.length>=2,'each asteroid has visible crater geometry');
+  }
+}
+for (const mode of ['left','right','top','bottom','spiral']) assert.ok(modes.has(mode), 'asteroid streams include '+mode+' entry');
+assert.ok(shapes.size>=3,'asteroids form several intentional obstacle formations');
+assert.ok(safeLanes.size>=2,'formation generators leave navigable gaps rather than random full-screen walls');
+assert.ok(state.spawnedAsteroids.length>0,'asteroid formations are materialized into the gameplay state');
+console.log('PASS: five-direction asteroid streams, spiral motion, detailed rock profiles and navigable formations');
