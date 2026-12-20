@@ -3,6 +3,12 @@ import { getSpaceEscortStatus } from './space-route-02-escorts.js';
 import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './space-route-02-environment.js';
 
 const TAU = Math.PI * 2;
+export const SPACE_ROUTE_BACKGROUND_LAYERS = Object.freeze([
+  'base-panorama','deep-nebula','far-stars','mid-stars','near-stars',
+  'orbital-haze','interstellar-dust','foreground-debris','constellation-lines',
+  'navigation-glyphs','sector-environment','planetary-landmark',
+  'singularity-landmark','near-field-dust','scanline-vignette',
+]);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123; return x - Math.floor(x); };
 export function getSpaceRouteParallaxY(baseY, progress, speed, period, offset = 0) {
@@ -128,6 +134,28 @@ function hex(g, x, y, r, fill, stroke = null, rotation = Math.PI / 6) {
   g.closePath();
   if (fill) { g.fillStyle = fill; g.fill(); }
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.2; g.stroke(); }
+}
+function drawNebulaVeils(g,state,time){
+  const progress=clamp((state.cameraY||0)/Math.max(1,state.routeLength||SPACE_ROUTE_02.length),0,1);
+  g.save();g.globalAlpha=.15;
+  for(let i=0;i<4;i++){
+    const x=80+i*260+Math.sin(time*.00013+i*1.4)*26;
+    const y=((i*157+state.cameraY*.045)%760)-110;
+    const radius=170+(i%2)*70;
+    glow(g,x,y,radius,i%2?'#4a6c9b':'#396d79',.14+progress*.02);
+  }
+  g.restore();
+}
+function drawNearFieldDust(g,state,time){
+  const progress=clamp((state.cameraY||0)/Math.max(1,state.routeLength||SPACE_ROUTE_02.length),0,1);
+  g.save();g.globalAlpha=.10+progress*.035;g.strokeStyle='#a8d9e8';g.lineWidth=.7;
+  for(let i=0;i<42;i++){
+    const x=hash(i*83+23)*960;
+    const y=((hash(i*47+7)*640+state.cameraY*(.8+(i%4)*.11)+time*(4+i%6))%640)-40;
+    const length=2+hash(i*19)*8;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+length*.22,y+length);g.stroke();
+  }
+  g.restore();
 }
 function drawStars(g, state, time) {
   const layers = [
@@ -520,6 +548,7 @@ function drawBackdrop(g, state, time) {
     drawEarthFallback(g, getSpaceRoutePlanetTransition(routeProgress));
   }
   g.restore();
+  drawNebulaVeils(g,state,time);
   drawStars(g, state, time);
   drawTransitDepthLayers(g, state, time);
   drawRouteNavigationGlyphs(g, state, time);
@@ -530,6 +559,7 @@ function drawBackdrop(g, state, time) {
   if (progress >= 69000 && progress < 85000) {
     g.save(); g.globalAlpha = bossActive ? .16 : .82; drawSingularity(g, progress, time); g.restore();
   }
+  drawNearFieldDust(g,state,time);
   g.save(); g.globalAlpha = .06; g.fillStyle = '#b6d8e9'; for (let y = 0; y < 540; y += 4) g.fillRect(0, y, 960, 1); g.restore();
   const vignette = g.createRadialGradient(480, 260, 130, 480, 260, 610);
   vignette.addColorStop(.28, '#02061000'); vignette.addColorStop(.66, '#01040c55'); vignette.addColorStop(1, '#000000ee');
@@ -820,8 +850,9 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     for (let i = 0; i < 3; i++) { const offset = (i - 1) * 11; g.beginPath(); g.moveTo(tx + offset, ty + offset); g.lineTo(tx * 1.8 + offset, ty * 1.8 + offset); g.stroke(); } g.restore();
   }
   if (player.dashCooldown > .5) { g.strokeStyle='#74e7f5aa';g.lineWidth=4;g.beginPath();g.moveTo(-7,20);g.lineTo(-18,56);g.moveTo(7,20);g.lineTo(18,56);g.stroke(); }
+  const forceProceduralShip = state?.segment?.id === 'nano-diamond-corridor';
   const shipFrame = getSpaceRouteShipSpriteFrame(player);
-  const useShipSprite = shipSpritesReady && shipSpriteSheet?.complete &&
+  const useShipSprite = !forceProceduralShip && shipSpritesReady && shipSpriteSheet?.complete &&
     shipSpriteSheet.naturalWidth >= 512 && shipSpriteSheet.naturalHeight >= 384 &&
     hasVisibleShipFrame(shipFrame);
   if (useShipSprite) {
@@ -842,6 +873,11 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     g.fillStyle='#f4d7a0';g.beginPath();g.ellipse(0,-5,4,10,0,0,TAU);g.fill();
     g.fillStyle='#eaffff';g.beginPath();g.arc(0,10,2.2,0,TAU);g.fill();g.strokeStyle='#83eee5';g.lineWidth=1;g.beginPath();g.arc(0,10,4.2,0,TAU);g.stroke();
     g.fillStyle='#70f5e3';g.fillRect(-7,22,5,9+Math.sin(time*26)*3);g.fillRect(2,22,5,9+Math.sin(time*26+1)*3);
+    if(forceProceduralShip){
+      g.strokeStyle='#e1ffff';g.lineWidth=2.2;g.beginPath();g.moveTo(0,-32);g.lineTo(19,11);g.lineTo(0,23);g.lineTo(-19,11);g.closePath();g.stroke();
+      g.strokeStyle='#78f8ef';g.lineWidth=1.6;g.beginPath();g.moveTo(-34,23);g.lineTo(-12,17);g.moveTo(34,23);g.lineTo(12,17);g.stroke();
+      glow(g,0,16,42,'#57eaff',reducedFlashes ? .18 : .28);
+    }
   }
   g.restore();
 }

@@ -1,6 +1,6 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
-import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse, advanceAsteroidTrajectory, resolveAsteroidCollision } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
 import { getSpaceRouteScrollSpeed } from './space-route-02-environment.js';
 import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
@@ -146,7 +146,7 @@ function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
-  const maxActive = 36;
+  const maxActive = 24;
   const lanes = [260, 480, 700], shapes = ['gate','arc','diagonal','spiral','pinch'];
   for (let index = first; index <= last; index++) {
     const safeLane = lanes[index % lanes.length];
@@ -238,31 +238,27 @@ function updateDebrisBlocks(state, dt) {
 
 function updateAsteroids(state, dt) {
   spawnRouteAsteroids(state);
+  const active = state.asteroids.filter(asteroid => !asteroid.destroyed);
+  for (const asteroid of active) advanceAsteroidTrajectory(asteroid, dt, state.scrollSpeed);
+  for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
+    const a = active[i], b = active[j];
+    if (resolveAsteroidCollision(a, b, .86)) state.cameraEvents.push({type:'asteroid-billiard-impact',asteroidA:a.id,asteroidB:b.id,at:state.elapsed});
+  }
   const playerRect = getSpaceRoutePlayerHitbox(state.player);
-  for (const asteroid of state.asteroids) {
-    if (asteroid.destroyed) continue;
-    asteroid.age += dt;
-    if (asteroid.entryMode === 'spiral' && Number.isFinite(asteroid.orbitCenterX)) {
-      asteroid.orbitPhase += asteroid.orbitSpeed * dt;
-      const inward = Math.max(.62, 1 - asteroid.age * .11);
-      asteroid.x = asteroid.orbitCenterX + Math.cos(asteroid.orbitPhase) * asteroid.orbitRadius * inward;
-      asteroid.vx = -Math.sin(asteroid.orbitPhase) * asteroid.orbitRadius * asteroid.orbitSpeed * inward;
-      asteroid.y += (state.scrollSpeed + asteroid.vy + Math.sin(asteroid.orbitPhase * .5) * 28) * dt;
-    } else {
-      asteroid.x += asteroid.vx * dt;
-      asteroid.y += (state.scrollSpeed + asteroid.vy) * dt;
-    }
-    asteroid.rotation += asteroid.rotationSpeed * dt;
-    const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
-    if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
+  for (const asteroid of active) {
+    const rect = {x:asteroid.x-asteroid.radius,y:asteroid.y-asteroid.radius,w:asteroid.radius*2,h:asteroid.radius*2};
+    if (!asteroid.contactResolved && asteroid.hazard && overlap(rect,playerRect)) {
       asteroid.contactResolved = true;
-      const impulse = getAsteroidImpactImpulse(asteroid, playerRect, { x: state.player.vx || 0, y: state.player.vy || 0 });
-      applyAsteroidImpactImpulse(state.player, impulse, SPACE_ROUTE_02.playfield);
-      damageSpaceRoutePlayer(state, 1, 'asteroid-impact');
-      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
+      const impulse = getAsteroidImpactImpulse(asteroid,playerRect,{x:state.player.vx||0,y:state.player.vy||0});
+      applyAsteroidImpactImpulse(state.player,impulse,SPACE_ROUTE_02.playfield);
+      const mass=Math.max(1,asteroid.mass||Math.PI*asteroid.radius*asteroid.radius);
+      asteroid.vx-=impulse.x*.42/Math.sqrt(mass); asteroid.vy-=impulse.y*.42/Math.sqrt(mass);
+      asteroid.flightMode='inertial'; asteroid.entryStart=asteroid.entryControl=asteroid.entryEnd=null;
+      damageSpaceRoutePlayer(state,1,'asteroid-impact');
+      state.cameraEvents.push({type:'asteroid-impact',asteroidId:asteroid.id,massClass:asteroid.massClass,impulseX:impulse.x,impulseY:impulse.y,at:state.elapsed});
     }
   }
-  state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
+  state.asteroids=state.asteroids.filter(a=>!a.destroyed&&a.x>-180&&a.x<1140&&a.y>state.cameraY-220&&a.y<state.cameraY+760);
 }
 
 function destroyAsteroid(state, asteroid) {
