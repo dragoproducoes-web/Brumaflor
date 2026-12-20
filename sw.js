@@ -1,5 +1,9 @@
-const CACHE = 'brumaflor-8-5-pwa-v2';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const CACHE = 'brumaflor-8-5-pwa-v6-route02-revision2';
+const CORE = [
+  './', './index.html', './manifest.webmanifest',
+  './space-route-02.html', './space-route-02.webmanifest', './assets/space-route-02/route02-vertical-space-backdrop.svg',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
+];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('brumaflor-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', event => {

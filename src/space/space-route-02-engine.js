@@ -1,7 +1,8 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
-import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse, advanceAsteroidTrajectory, resolveAsteroidCollision } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
+import { getSpaceRouteScrollSpeed } from './space-route-02-environment.js';
 import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -28,15 +29,22 @@ function createEnemy(spec, wave, index, cameraY) {
   const field = SPACE_ROUTE_02.playfield;
   const x = clamp(spec.x + spec.offsetX, field.x, field.x + field.width - archetype.size);
   const anchored = archetype.behavior === 'sentry' || archetype.behavior === 'anchor';
-  const spawnY = anchored ? field.y + field.height * 0.58 : field.y + 22;
+  const spawnY = anchored ? field.y + field.height * .58 : field.y + 22;
+  const formationShape = spec.formationShape || wave.formationShape || 'free';
+  const formationSlot = spec.formationSlot ?? index;
   return {
-    id: spec.id, type: archetype.id, label: archetype.label,
-    x, y: cameraY + spawnY + spec.offsetY, w: archetype.size, h: archetype.size,
-    health: archetype.hp, maxHealth: archetype.hp, speed: archetype.speed,
-    behavior: archetype.behavior, firePattern: archetype.fire, fireCooldown: 0.55 + index * 0.17,
-    age: 0, phase: index * 1.7, score: archetype.score, lootChance: archetype.loot, fireTelegraph: 0,
-    neutralUntilProvoked: !!archetype.neutralUntilProvoked, provoked: false,
-    destroyed: false, waveId: wave.id, hitFlash: 0,
+    id:spec.id,type:archetype.id,label:archetype.label,x,
+    y:cameraY+spawnY+spec.offsetY,w:archetype.size,h:archetype.size,
+    health:archetype.hp,maxHealth:archetype.hp,speed:archetype.speed,behavior:archetype.behavior,
+    firePattern:formationShape==='chain'&&index%2===0?'chain-three':archetype.fire,
+    fireCooldown:(formationShape==='chain'?.72:.55)+formationSlot*.22,
+    formationId:spec.formationId||wave.id,formationShape,formationSlot,formationCount:spec.formationCount??wave.enemies.length,
+    formationLeader:formationSlot===0,formationRole:formationSlot===0?'leader':formationShape==='flank'?'flanker':formationShape==='pinch'?'pincer':'wing',
+    formationBaseX:spec.x,formationOffsetX:spec.offsetX||0,
+    formationStartScreenY:spawnY+(spec.offsetY||0),formationAge:0,formationReleased:false,
+    formationPhase:(wave.worldY||0)*.0018,
+    age:0,phase:index*1.7,score:archetype.score,lootChance:archetype.loot,fireTelegraph:0,
+    neutralUntilProvoked:!!archetype.neutralUntilProvoked,provoked:false,destroyed:false,waveId:wave.id,hitFlash:0,
   };
 }
 
@@ -45,13 +53,14 @@ function createBoss(cameraY) {
     id: 'lari-harbinger', type: 'lari-harbinger', label: 'FRAGMENTO DE LARI',
     x: SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - 280) / 2,
     y: cameraY + 42, w: 280, h: 210,
-    // Three-step encounter: destroy both arms, break the exposed core, then finish its unstable final phase.
-    health: 900, maxHealth: 900, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
+    // Four-step encounter: arms, exposed body, unstable core and final humanoid head.
+    health: 1160, maxHealth: 1160, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
     arms: {
       left: { id: 'left-arm', label: 'BRAÇO ESQUERDO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
       right: { id: 'right-arm', label: 'BRAÇO DIREITO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
     },
     coreHealth: 520, coreMaxHealth: 520,
+    head: {id:'lari-humanoid-head',label:'CABEÇA DE LARI',health:260,maxHealth:260,hitbox:{x:0,y:0,w:92,h:92}},
     age: 0, attackCooldown: 1.15, vulnerability: 0,
     pendingAttack: null, telegraphTimer: 0, attackIndex: 0,
     state: 'MANIFESTATION',
@@ -60,10 +69,11 @@ function createBoss(cameraY) {
   };
 }
 
-export function createSpaceRoute02({ seed = 1, profile = null, testMode = false, infiniteHealth = false } = {}) {
+export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'normal', testMode = false, infiniteHealth = false } = {}) {
+  const selectedDifficulty = ['easy','normal','hard'].includes(difficulty) ? difficulty : 'normal';
   const random = rng(seed);
-  const waves = createRouteWaves(seed);
-  const patrols = createRoutePatrols(seed);
+  const waves = createRouteWaves(seed, selectedDifficulty);
+  const patrols = createRoutePatrols(seed, selectedDifficulty);
   const validWeapons = new Set(WEAPON_PROFILES.map(weapon => weapon.id));
   const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
   const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
@@ -73,9 +83,10 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
     defaultAmmo[id] = Number.isSafeInteger(value) ? clamp(value, 0, 999) : 0;
   }
   const state = {
-    id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, testMode: !!testMode,
-    elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed,
-    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [],
+    id: SPACE_ROUTE_02.id, status: 'running', seed: Number(seed) >>> 0, difficulty: selectedDifficulty, testMode: !!testMode,
+    elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed, postBossRecovery: 0,
+    journeyTotals: {score:Math.max(0,Number(profile?.journeyTotals?.score)||0),kills:Math.max(0,Number(profile?.journeyTotals?.kills)||0),distance:Math.max(0,Number(profile?.journeyTotals?.distance)||0),seconds:Math.max(0,Number(profile?.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(profile?.journeyTotals?.phasesCompleted)||0)},
+    segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [], specialEffects: [],
     boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
@@ -86,9 +97,9 @@ export function createSpaceRoute02({ seed = 1, profile = null, testMode = false,
       vx: 0, vy: 0, speed: SPACE_ROUTE_02.player.speed, acceleration: SPACE_ROUTE_02.player.acceleration,
       health: SPACE_ROUTE_02.player.health, maxHealth: SPACE_ROUTE_02.player.health, infiniteHealth: !!(testMode && infiniteHealth),
       armor: SPACE_ROUTE_02.player.armor, maxArmor: SPACE_ROUTE_02.player.armor,
-      lives: SPACE_ROUTE_02.player.lives, continues: 0, bombs: SPACE_ROUTE_02.player.bombs,
+      lives: Number.isSafeInteger(profile?.lives)?clamp(profile.lives,1,99):SPACE_ROUTE_02.player.lives, continues: Number.isSafeInteger(profile?.continues)?clamp(profile.continues,0,99):0, bombs: SPACE_ROUTE_02.player.bombs,
       weapon: unlockedWeapons.includes(profile?.weapon) ? profile.weapon : 'vector-cannon', unlockedWeapons, ammo: defaultAmmo, weaponLevels: defaultWeaponLevels,
-      vectorEnergy: 18, vectorMax: 100, vectorActive: 0, vectorTargets: [], vectorTargetCursor: 0, vectorTick: 0, vectorTickInterval: 0.085,
+      vectorEnergy: 18, vectorMax: 100, vectorActive: 0, vectorShieldTimer: 0, vectorTargets: [], vectorTargetCursor: 0, vectorTick: 0, vectorTickInterval: 0.085,
       vectorSequence: null, vectorLeg: null, vectorTrail: [], dashCooldown: 0, dashTimer: 0, dashVectorX: 0, dashVectorY: -1, fireCooldown: 0, invulnerable: 0, hitFlash: 0, grazeCooldown: 0,
     },
     secrets: SPACE_ROUTE_02.secrets.map(secret => { const alreadyCleared = Array.isArray(profile?.secrets) && profile.secrets.includes(secret.id); return { ...secret, discovered: alreadyCleared, completed: alreadyCleared }; }),
@@ -137,22 +148,42 @@ function spawnRouteAsteroids(state) {
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
+  const maxActive = 24;
+  const lanes = [260, 480, 700], shapes = ['gate','arc','diagonal','spiral','pinch'];
   for (let index = first; index <= last; index++) {
-    if (state.spawnedAsteroids.includes(index)) continue;
-    const worldY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
-    if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
-    if (!ASTEROID_BELT_WINDOWS.some(([start, end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(index); continue; }
-    const asteroid = createRouteAsteroid(state.seed, index, worldY);
-    if (index === 85) {
-      // Guaranteed secret core: one high-risk relic opens the optional mid-route conduit.
-      Object.assign(asteroid, {
-        radius: 46, w: 92, h: 92, massClass: 'colossal',
-        health: 96, maxHealth: 96, loot: true, lootKind: 'space-elemental',
-        lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
+    const safeLane = lanes[index % lanes.length];
+    const formationId = `asteroid-passage-${index}`;
+    const formationShape = shapes[index % shapes.length];
+    const baseY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
+    const candidates = [
+      { id:index, worldY:baseY, entryMode:index===85?'lateral':(index%2?'right':'left'), slot:0, spawnY:baseY },
+      { id:index+1000, worldY:baseY+210, entryMode:index%2?'left':'right', slot:1, spawnY:baseY+210 },
+      { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
+      { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },
+      { id:index+4000, worldY:baseY+340, entryMode:'spiral', slot:4 },
+    ];
+    for (const candidate of candidates) {
+      if (state.spawnedAsteroids.includes(candidate.id)) continue;
+      const { worldY } = candidate;
+      if (worldY - state.cameraY < -140 || worldY - state.cameraY > 680) continue;
+      if (!ASTEROID_BELT_WINDOWS.some(([start,end]) => worldY >= start && worldY <= end)) { state.spawnedAsteroids.push(candidate.id); continue; }
+      if (state.asteroids.length >= maxActive) break;
+      const asteroid = createRouteAsteroid(state.seed, candidate.id, worldY, {
+        entryMode:candidate.entryMode,cameraY:state.cameraY,scrollSpeed:state.scrollSpeed,
+        safeLane,formationId,formationShape,slot:candidate.slot,spawnY:candidate.spawnY,
       });
+      if (candidate.id === 85) {
+        const scale = 46 / asteroid.radius;
+        Object.assign(asteroid,{radius:46,w:92,h:92,massClass:'colossal',health:96,maxHealth:96,loot:true,lootKind:'space-elemental',lootAmount:1,weapon:'phase-lance',secret:true,depthScale:1.55});
+        asteroid.vertices=asteroid.vertices.map(([x,y])=>[x*scale,y*scale]);
+        asteroid.facets=asteroid.facets.map(facet=>facet.map(([x,y])=>[x*scale,y*scale]));
+        asteroid.craters=asteroid.craters.map(crater=>({...crater,x:crater.x*scale,y:crater.y*scale,r:crater.r*scale}));
+      }
+      state.asteroids.push(asteroid);
+      state.spawnedAsteroids.push(candidate.id);
+      state.asteroidSpawnedCount=(state.asteroidSpawnedCount||0)+1;
+      state.cameraEvents.push({type:'asteroid-passage-spawned',formationId,shape:formationShape,entryMode:asteroid.entryMode,asteroidId:asteroid.id,safeLane,at:state.elapsed});
     }
-    state.asteroids.push(asteroid);
-    state.spawnedAsteroids.push(index);
   }
 }
 
@@ -208,23 +239,27 @@ function updateDebrisBlocks(state, dt) {
 
 function updateAsteroids(state, dt) {
   spawnRouteAsteroids(state);
+  const active = state.asteroids.filter(asteroid => !asteroid.destroyed);
+  for (const asteroid of active) advanceAsteroidTrajectory(asteroid, dt, state.scrollSpeed);
+  for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
+    const a = active[i], b = active[j];
+    if (resolveAsteroidCollision(a, b, .86)) state.cameraEvents.push({type:'asteroid-billiard-impact',asteroidA:a.id,asteroidB:b.id,at:state.elapsed});
+  }
   const playerRect = getSpaceRoutePlayerHitbox(state.player);
-  for (const asteroid of state.asteroids) {
-    if (asteroid.destroyed) continue;
-    asteroid.age += dt;
-    asteroid.x += asteroid.vx * dt;
-    asteroid.y += (state.scrollSpeed + asteroid.vy) * dt;
-    asteroid.rotation += asteroid.rotationSpeed * dt;
-    const rect = { x: asteroid.x - asteroid.radius, y: asteroid.y - asteroid.radius, w: asteroid.radius * 2, h: asteroid.radius * 2 };
-    if (!asteroid.contactResolved && asteroid.hazard && overlap(rect, playerRect)) {
+  for (const asteroid of active) {
+    const rect = {x:asteroid.x-asteroid.radius,y:asteroid.y-asteroid.radius,w:asteroid.radius*2,h:asteroid.radius*2};
+    if (!asteroid.contactResolved && asteroid.hazard && overlap(rect,playerRect)) {
       asteroid.contactResolved = true;
-      const impulse = getAsteroidImpactImpulse(asteroid, playerRect, { x: state.player.vx || 0, y: state.player.vy || 0 });
-      applyAsteroidImpactImpulse(state.player, impulse, SPACE_ROUTE_02.playfield);
-      damageSpaceRoutePlayer(state, 1, 'asteroid-impact');
-      state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
+      const impulse = getAsteroidImpactImpulse(asteroid,playerRect,{x:state.player.vx||0,y:state.player.vy||0});
+      applyAsteroidImpactImpulse(state.player,impulse,SPACE_ROUTE_02.playfield);
+      const mass=Math.max(1,asteroid.mass||Math.PI*asteroid.radius*asteroid.radius);
+      asteroid.vx-=impulse.x*.42/Math.sqrt(mass); asteroid.vy-=impulse.y*.42/Math.sqrt(mass);
+      asteroid.flightMode='inertial'; asteroid.entryStart=asteroid.entryControl=asteroid.entryEnd=null;
+      damageSpaceRoutePlayer(state,1,'asteroid-impact');
+      state.cameraEvents.push({type:'asteroid-impact',asteroidId:asteroid.id,massClass:asteroid.massClass,impulseX:impulse.x,impulseY:impulse.y,at:state.elapsed});
     }
   }
-  state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
+  state.asteroids=state.asteroids.filter(a=>!a.destroyed&&a.x>-180&&a.x<1140&&a.y>state.cameraY-220&&a.y<state.cameraY+760);
 }
 
 function destroyAsteroid(state, asteroid) {
@@ -271,6 +306,9 @@ function updateSpaceRouteCheckpointState(state) {
 function addEnemyShot(state, enemy, pattern) {
   const from = center(enemy);
   const target = center(state.player);
+  const leadTime = pattern === 'black-lance' ? .22 : .34;
+  target.x += clamp(state.player.vx || 0, -390, 390) * leadTime;
+  target.y += clamp(state.player.vy || 0, -320, 320) * leadTime * .22;
   const baseAngle = Math.atan2(target.y - from.y, target.x - from.x);
   const defaultSpeed = pattern === 'black-lance' ? 380 : pattern === 'mine-trail' ? 145 : 235;
   const color = pattern === 'black-lance' ? '#ff79d7' : pattern === 'hex-weave' ? '#b58cff' : '#ff9a79';
@@ -298,6 +336,11 @@ function addEnemyShot(state, enemy, pattern) {
 
   switch (pattern) {
     case 'single-aimed': emit(baseAngle); break;
+    case 'chain-three':
+      emit(baseAngle - 0.22, { speed: defaultSpeed * .94, size: 8, curveAmplitude: 18, curveFrequency: 2.4, curvePhase: -.8 });
+      emit(baseAngle, { speed: defaultSpeed * 1.04, size: 10, curveAmplitude: 12, curveFrequency: 2.4, curvePhase: 0 });
+      emit(baseAngle + 0.22, { speed: defaultSpeed * .94, size: 8, curveAmplitude: 18, curveFrequency: 2.4, curvePhase: .8 });
+      break;
     case 'double-aimed':
       emit(baseAngle, { offsetX: -9, size: 8 }); emit(baseAngle, { offsetX: 9, size: 8 }); break;
     case 'fan-three': fan(3, 0.28); break;
@@ -330,36 +373,62 @@ export function spawnSpaceRouteEnemyPattern(state, enemy, pattern = enemy?.fireP
   return state.enemyProjectiles.length - before;
 }
 
-function updateEnemy(enemy, state, dt) {
-  enemy.age += dt; enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
-  const waveSpeed = state.scrollSpeed;
-  const wobble = Math.sin(enemy.age * 2.6 + enemy.phase) * 36;
-  if (enemy.behavior === 'formation') enemy.x += wobble * dt;
-  if (enemy.behavior === 'strafe' || enemy.behavior === 'sway') enemy.x += Math.sin(enemy.age * 1.8 + enemy.phase) * 95 * dt;
-  if (enemy.behavior === 'dive' || enemy.behavior === 'ram') enemy.x += (center(state.player).x - center(enemy).x) * 0.22 * dt;
-  if (enemy.behavior === 'serpentine' || enemy.behavior === 'swoop') enemy.x += Math.sin(enemy.age * 3.2 + enemy.phase) * 145 * dt;
-  if (enemy.behavior === 'reassemble') enemy.x += Math.sin(enemy.age * 1.4) * 70 * dt;
-  if (enemy.behavior !== 'sentry' && enemy.behavior !== 'anchor' && !(state.preBossGateActive && enemy.waveId === state.preBossGateWaveId)) enemy.y += (waveSpeed + enemy.speed) * dt;
-  const field = SPACE_ROUTE_02.playfield;
-  enemy.x = clamp(enemy.x, field.x, field.x + field.width - enemy.w);
-  enemy.fireCooldown -= dt;
-  const canFire = enemy.y > state.cameraY + field.y + 8 && enemy.y < state.cameraY + field.y + field.height - 8;
-  if (!canFire) enemy.fireTelegraph = 0;
-  else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireCooldown <= 0 && enemy.fireTelegraph <= 0) {
-    enemy.fireTelegraph = 0.31;
-    state.cameraEvents.push({ type: 'enemy-telegraph', enemyId: enemy.id, pattern: enemy.firePattern, at: state.elapsed });
-  } else if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.fireTelegraph > 0) {
-    enemy.fireTelegraph = Math.max(0, enemy.fireTelegraph - dt);
-    if (enemy.fireTelegraph === 0) {
-      addEnemyShot(state, enemy, enemy.firePattern);
-      enemy.fireCooldown = enemy.firePattern === 'radial-six' || enemy.firePattern === 'pulse-ring' ? 1.58 : enemy.firePattern === 'single-aimed' ? 0.96 : 1.22;
+function updateEnemy(enemy,state,dt){
+  enemy.age+=dt;enemy.hitFlash=Math.max(0,enemy.hitFlash-dt);
+  const routeProgress=clamp(state.cameraY/Math.max(1,state.routeLength),0,1);
+  const enemySpeedScale=.98+routeProgress*.25;
+  const waveSpeed=state.scrollSpeed;
+  const holdAtPreBossGate=state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId;
+  const cohesive=['vee','column','diamond','chain','pinch','flank'].includes(enemy.formationShape)&&!enemy.formationReleased;
+  const formationHolding=cohesive&&(enemy.formationAge<2.1||holdAtPreBossGate);
+  if(formationHolding){
+    if(!holdAtPreBossGate)enemy.formationAge+=dt;
+    const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
+    const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
+    enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
+    if(!holdAtPreBossGate)enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
+    if(!holdAtPreBossGate&&enemy.formationAge>=2.1&&['dive','ram'].includes(enemy.behavior)){
+      enemy.formationReleased=true;
+      enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);
+    }
+  }else{
+    if(cohesive)enemy.formationReleased=true;
+    const wobble=Math.sin(enemy.age*2.6+enemy.phase)*36;
+    if(enemy.behavior==='formation')enemy.x+=wobble*dt;
+    if(enemy.behavior==='strafe'||enemy.behavior==='sway')enemy.x+=Math.sin(enemy.age*1.8+enemy.phase)*112*dt;
+    if(enemy.behavior==='dive'||enemy.behavior==='ram'){
+      const leadX=center(state.player).x+clamp(state.player.vx||0,-370,370)*.3;
+      enemy.x+=(leadX-center(enemy).x)*(enemy.behavior==='ram'?.31:.22)*dt;
+    }
+    if(enemy.behavior==='serpentine'||enemy.behavior==='swoop')enemy.x+=Math.sin(enemy.age*3.2+enemy.phase)*155*dt;
+    if(enemy.behavior==='reassemble')enemy.x+=Math.sin(enemy.age*1.4)*82*dt;
+    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor'&&!holdAtPreBossGate)enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
+  }
+  const field=SPACE_ROUTE_02.playfield;
+  enemy.x=clamp(enemy.x,field.x,field.x+field.width-enemy.w);
+  enemy.fireCooldown-=dt;
+  const canFire=enemy.y>state.cameraY+field.y+8&&enemy.y<state.cameraY+field.y+field.height-8;
+  if(!canFire)enemy.fireTelegraph=0;
+  else if((!enemy.neutralUntilProvoked||enemy.provoked)&&enemy.fireCooldown<=0&&enemy.fireTelegraph<=0){
+    enemy.fireTelegraph=enemy.formationShape==='chain'?.52:.44;
+    state.cameraEvents.push({type:'enemy-telegraph',enemyId:enemy.id,formationId:enemy.formationId,pattern:enemy.firePattern,at:state.elapsed});
+  }else if((!enemy.neutralUntilProvoked||enemy.provoked)&&enemy.fireTelegraph>0){
+    enemy.fireTelegraph=Math.max(0,enemy.fireTelegraph-dt);
+    if(enemy.fireTelegraph===0){
+      addEnemyShot(state,enemy,enemy.firePattern);
+      enemy.fireCooldown=enemy.firePattern==='radial-six'||enemy.firePattern==='pulse-ring'?1.58:enemy.firePattern==='chain-three'?1.18+enemy.formationSlot*.12:enemy.firePattern==='single-aimed'?.96:1.22;
     }
   }
 }
 
+
 export function damageSpaceRoutePlayer(state, amount = 1, source = 'unknown') {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.invulnerable > 0 || !finite(amount) || amount <= 0) return { damaged: false };
+  if (player.vectorShieldTimer > 0) {
+    state.cameraEvents.push({ type: 'vector-shield-block', source, at: state.elapsed });
+    return { damaged: true, shieldAbsorbed: true, armorLost: 0, healthLost: 0, lives: player.lives };
+  }
   if (state.testMode && player.infiniteHealth) return { damaged: false, infinite: true, health: player.health, armor: player.armor, lives: player.lives };
   const escortImpact = interceptSpaceEscortDamage(state.escorts);
   if (escortImpact.absorbed) {
@@ -433,13 +502,13 @@ function collectSpaceDrop(state, drop) {
     }
     case 'vector-cell': player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 18)); break;
     case 'space-elemental': {
-      const elemental = collectSpaceElemental(state.escorts, drop.id);
+      const elemental = collectSpaceElemental(state.escorts, drop.id, player);
       if (!elemental.collected) return false;
       if (elemental.overflow) {
         player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + (drop.amount || 24));
         state.cameraEvents.push({ type: 'elemental-overflow', at: state.elapsed });
       } else {
-        state.cameraEvents.push({ type: 'escort-unlocked', escortId: elemental.escortId, at: state.elapsed });
+        state.cameraEvents.push({ type: 'escort-unlocked', escortId: elemental.escortId, entrySide: state.escorts.units.find(unit => unit?.id === elemental.escortId)?.entrySide || null, at: state.elapsed });
       }
       break;
     }
@@ -448,6 +517,26 @@ function collectSpaceDrop(state, drop) {
   drop.collected = true; state.claimedLoot.push(drop.id); return true;
 }
 export { collectSpaceDrop };
+
+export function activateVectorShield(state) {
+  const player = state?.player;
+  if (!player || state.status !== 'running' || player.vectorShieldTimer > 0 || player.vectorEnergy < 50) return false;
+  player.vectorEnergy = Math.max(0, player.vectorEnergy - 50);
+  player.vectorShieldTimer = 2;
+  state.cameraEvents.push({ type: 'vector-shield', duration: 2, cost: 50, at: state.elapsed });
+  return true;
+}
+
+export function selectSpaceRouteWeapon(state, acquiredSlot) {
+  const player = state?.player;
+  if (!player || !Number.isInteger(acquiredSlot) || acquiredSlot < 1) return false;
+  const weaponId = player.unlockedWeapons?.[acquiredSlot - 1];
+  const profile = WEAPON_PROFILES.find(weapon => weapon.id === weaponId);
+  if (!profile || weaponId === player.weapon) return false;
+  player.weapon = weaponId;
+  state.cameraEvents.push({ type: 'weapon-switched', weapon: weaponId, weaponLabel: profile.label, slot: acquiredSlot, at: state.elapsed });
+  return true;
+}
 
 export function activateVectorRupture(state) {
   const player = state?.player;
@@ -463,10 +552,8 @@ export function activateVectorRupture(state) {
         const arm = boss.arms[side]; const box = arm?.hitbox;
         if (box && !arm.destroyed && box.x + box.w > field.x && box.x < field.x + field.width && box.y >= state.cameraY + field.y - 40 && box.y <= state.cameraY + field.y + field.height) targets.push(`boss-${side}-arm`);
       }
-    } else {
-      const core = boss.core;
-      if (core && core.x + core.w > field.x && core.x < field.x + field.width && core.y >= state.cameraY + field.y - 40 && core.y <= state.cameraY + field.y + field.height) targets.push('boss-core');
-    }
+    } else if(boss.phase===4){const head=boss.head?.hitbox;if(head&&head.x+head.w>field.x&&head.x<field.x+field.width&&head.y>=state.cameraY+field.y-40&&head.y<=state.cameraY+field.y+field.height)targets.push('boss-head');}
+    else {const core=boss.core;if(core&&core.x+core.w>field.x&&core.x<field.x+field.width&&core.y>=state.cameraY+field.y-40&&core.y<=state.cameraY+field.y+field.height)targets.push('boss-core');}
   }
   if (targets.length === 0) return false;
   player.vectorEnergy = 0;
@@ -485,6 +572,7 @@ export function activateVectorRupture(state) {
 }
 
 function getVectorTargetPosition(state, targetId) {
+  if(targetId==='boss-head'){const head=state.boss?.head?.hitbox;if(!head||state.boss?.phase!==4||state.boss?.vulnerability<=0||state.boss?.defeated)return null;return {x:head.x+head.w/2,y:head.y+head.h/2};}
   if (targetId === 'boss-core') {
     const core = state.boss?.core;
     if (!core || state.boss?.phase < 2 || state.boss?.vulnerability <= 0 || state.boss?.defeated) return null;
@@ -528,6 +616,7 @@ function beginVectorLeg(state, destination, targetId = null, returnLeg = false) 
 
 function applyVectorTarget(state, targetId) {
   const player = state.player;
+  if(targetId==='boss-head'){const head=state.boss?.head?.hitbox;if(head&&damageBossHead(state,92)){state.particles.push({type:'vector-slash',x:head.x+head.w/2,y:head.y+head.h/2,life:.35,maxLife:.35});state.cameraEvents.push({type:'vector-hit',targetId,at:state.elapsed});}return;}
   if (targetId === 'boss-core') {
     const core = state.boss?.core;
     if (core && damageBossCore(state, 92)) {
@@ -661,14 +750,13 @@ function spawnBossIfNeeded(state) {
 function refreshBossPhase(boss) {
   if (!boss || boss.defeated) return;
   if (boss.phase === 1 && boss.arms.left.destroyed && boss.arms.right.destroyed) {
-    boss.phase = 2;
-    boss.phaseLabel = 'NÚCLEO EXPOSTO';
-    boss.vulnerability = Math.max(boss.vulnerability, 1.1);
+    boss.phase=2;boss.phaseLabel='NÚCLEO EXPOSTO';boss.vulnerability=Math.max(boss.vulnerability,1.1);
   }
-  if (boss.phase >= 2 && boss.coreHealth <= boss.coreMaxHealth * 0.42 && boss.phase < 3) {
-    boss.phase = 3;
-    boss.phaseLabel = 'NÚCLEO INSTÁVEL';
-    boss.attackCooldown = Math.min(boss.attackCooldown, 0.55);
+  if (boss.phase === 2 && boss.coreHealth <= boss.coreMaxHealth * .42) {
+    boss.phase=3;boss.phaseLabel='NÚCLEO INSTÁVEL';boss.attackCooldown=Math.min(boss.attackCooldown,.55);
+  }
+  if (boss.phase === 3 && boss.coreHealth <= 0) {
+    boss.phase=4;boss.phaseLabel='CABEÇA HUMANOIDE';boss.vulnerability=Math.max(boss.vulnerability,1.25);boss.attackCooldown=Math.max(.7,boss.attackCooldown);
   }
 }
 
@@ -691,11 +779,24 @@ export function damageBossArm(state, side, amount = 1) {
 export function damageBossCore(state, amount = 1) {
   const boss = state?.boss;
   if (!boss || boss.defeated || boss.phase < 2 || boss.vulnerability <= 0 || !boss.core || !finite(amount) || amount <= 0) return false;
-  const applied = Math.min(boss.coreHealth, amount);
-  boss.coreHealth = Math.max(0, boss.coreHealth - applied);
-  boss.health = Math.max(0, boss.health - applied);
+  const previousPhase=boss.phase;
+  const applied=Math.min(boss.coreHealth,amount);
+  boss.coreHealth=Math.max(0,boss.coreHealth-applied);
+  boss.health=Math.max(0,boss.health-applied);
   refreshBossPhase(boss);
-  if (boss.coreHealth <= 0) resolveBossVictory(state);
+  if(previousPhase<4&&boss.phase===4){
+    state.cameraEvents.push({type:'boss-head-revealed',at:state.elapsed});
+    state.particles.push({type:'boss-arm-burst',x:boss.core.x+boss.core.w/2,y:boss.core.y+boss.core.h/2,life:.7,maxLife:.7,size:90,color:'#c7f7eb',seed:941});
+  }
+  return true;
+}
+
+export function damageBossHead(state,amount=1){
+  const boss=state?.boss,head=boss?.head;
+  if(!boss||boss.defeated||boss.phase!==4||boss.vulnerability<=0||!head||head.health<=0||!finite(amount)||amount<=0)return false;
+  const applied=Math.min(head.health,amount);
+  head.health=Math.max(0,head.health-applied);boss.health=Math.max(0,boss.health-applied);
+  if(head.health<=0)resolveBossVictory(state);
   return true;
 }
 
@@ -704,12 +805,13 @@ export function damageBossPart(state, partId, amount = 1) {
   if (partId === 'singularity-core') return damageBossCore(state, amount);
   if (partId === 'left-arm' || partId === 'boss-left-arm') return damageBossArm(state, 'left', amount);
   if (partId === 'right-arm' || partId === 'boss-right-arm') return damageBossArm(state, 'right', amount);
+  if(partId==='lari-humanoid-head'||partId==='boss-head')return damageBossHead(state,amount);
   return false;
 }
 
 export function resolveBossVictory(state) {
   const boss = state?.boss;
-  if (!boss || boss.defeated || boss.coreHealth > 0 || boss.rewardGranted) return false;
+  if (!boss || boss.defeated || boss.phase !== 4 || boss.head?.health > 0 || boss.rewardGranted) return false;
   boss.defeated = true; boss.health = 0; boss.coreHealth = 0; boss.rewardGranted = true;
   boss.vulnerability = 0; boss.pendingAttack = null; boss.state = 'DEFEATED';
   state.enemyProjectiles = [];
@@ -732,22 +834,23 @@ function updateBoss(state, dt) {
   boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2 + Math.sin(boss.age * 0.48) * 34;
   boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
   boss.core.y = boss.y + 62;
+  boss.head.hitbox.x=boss.x+(boss.w-boss.head.hitbox.w)/2;boss.head.hitbox.y=boss.y+12;
   boss.arms.left.hitbox.x = boss.x - 45;
   boss.arms.right.hitbox.x = boss.x + 239;
   boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
   boss.vulnerability = Math.max(0, boss.vulnerability - dt);
   refreshBossPhase(boss);
-  if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : 'CORE_EXPOSED';
+  if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : boss.phase === 4 ? 'HEAD_EXPOSED' : 'CORE_EXPOSED';
   else if (boss.pendingAttack) boss.state = 'ATTACK_TELEGRAPH';
   else boss.state = 'MANIFESTATION';
 
   if (!boss.pendingAttack && boss.vulnerability <= 0) {
     boss.attackCooldown -= dt;
     if (boss.attackCooldown <= 0) {
-      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'];
+      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : boss.phase === 3 ? ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'] : ['HUMANOID-CROWN', 'VOID-GAZE', 'NEURAL-ARC'];
       boss.pendingAttack = patterns[boss.attackIndex % patterns.length];
       boss.attackIndex += 1;
-      boss.telegraphTimer = boss.phase === 3 ? 0.48 : 0.68;
+      boss.telegraphTimer = boss.phase === 4 ? .78 : boss.phase === 3 ? .56 : .68;
       boss.attackCooldown = 999;
       boss.state = 'ATTACK_TELEGRAPH';
       state.cameraEvents.push({ type: 'boss-telegraph', pattern: boss.pendingAttack, at: state.elapsed });
@@ -770,34 +873,56 @@ function updateBoss(state, dt) {
         for (let i = -3; i <= 3; i++) state.enemyProjectiles.push({ x: c.x + i * 25, y: c.y, w: 11, h: 16, vx: i * 26, vy: 215, damage: 1, life: 3.4, color: '#84b7bd', pattern: 'hex' });
       } else if (boss.pendingAttack === 'SERPENT-LANCE') {
         for (let i = -1; i <= 1; i++) state.enemyProjectiles.push({ x: c.x + i * 38, y: c.y, w: 13, h: 24, vx: i * 45, vy: 275, damage: 1, life: 3.2, color: '#8e9fb1', pattern: 'lance' });
+      } else if (boss.pendingAttack === 'HUMANOID-CROWN') {
+        for(let i=-4;i<=4;i++)state.enemyProjectiles.push({x:boss.head.hitbox.x+boss.head.hitbox.w/2+i*8,y:boss.head.hitbox.y+boss.head.hitbox.h,w:11,h:18,vx:i*52,vy:250,damage:1,life:3.4,color:'#c7a8e8',pattern:'lari-crown'});
+      } else if (boss.pendingAttack === 'VOID-GAZE') {
+        for(let i=-1;i<=1;i++)state.enemyProjectiles.push({x:c.x+i*24,y:boss.head.hitbox.y+boss.head.hitbox.h*.6,w:14,h:24,vx:i*38,vy:335,damage:1,life:3.1,color:'#dba5e7',pattern:'void-gaze'});
+      } else if (boss.pendingAttack === 'NEURAL-ARC') {
+        for(let i=-3;i<=3;i++)state.enemyProjectiles.push({x:c.x,y:c.y,w:12,h:18,vx:i*61,vy:210+Math.abs(i)*17,damage:1,life:3.6,color:'#a8dfed',pattern:'neural-arc'});
       } else {
         for (let i = -2; i <= 2; i++) state.enemyProjectiles.push({ x: c.x, y: c.y, w: 10, h: 16, vx: i * 48, vy: 230 + Math.abs(i) * 10, damage: 1, life: 3.2, color: '#9b8fc4', pattern: 'wing' });
       }
       boss.pendingAttack = null;
-      boss.vulnerability = boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
+      boss.vulnerability = boss.phase === 4 ? 1.45 : boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
       boss.attackCooldown = 1.25;
       boss.state = 'CORE_EXPOSED';
     }
   }
 }
 
-function hitBoss(state, sweptShotRect, projectileDamage = 1) {
-  const boss = state.boss;
-  if (!boss || boss.defeated || boss.vulnerability <= 0) return false;
-  if (boss.phase === 1) {
-    for (const side of ['left', 'right']) {
-      const arm = boss.arms[side];
-      if (arm && !arm.destroyed && overlap(sweptShotRect, arm.hitbox)) return damageBossArm(state, side, Math.min(projectileDamage, 42));
-    }
-    return false;
-  }
-  if (boss.core && overlap(sweptShotRect, boss.core)) return damageBossCore(state, Math.min(projectileDamage, 42));
+function hitBoss(state,sweptShotRect,projectileDamage=1){
+  const boss=state.boss;if(!boss||boss.defeated||boss.vulnerability<=0)return false;
+  if(boss.phase===1){for(const side of ['left','right']){const arm=boss.arms[side];if(arm&&!arm.destroyed&&overlap(sweptShotRect,arm.hitbox))return damageBossArm(state,side,Math.min(projectileDamage,42));}return false;}
+  if(boss.phase===4&&boss.head?.hitbox&&overlap(sweptShotRect,boss.head.hitbox))return damageBossHead(state,Math.min(projectileDamage,42));
+  if(boss.phase<4&&boss.core&&overlap(sweptShotRect,boss.core))return damageBossCore(state,Math.min(projectileDamage,42));
   return false;
+}
+
+export function interceptEnemyProjectilesWithPlayerShot(state, sweptShotRect) {
+  if (!state || !Array.isArray(state.enemyProjectiles) || !sweptShotRect) return 0;
+  let intercepted = 0;
+  for (const hostile of state.enemyProjectiles) {
+    if (hostile.life <= 0) continue;
+    const fromX = Number.isFinite(hostile.previousX) ? hostile.previousX : hostile.x;
+    const fromY = Number.isFinite(hostile.previousY) ? hostile.previousY : hostile.y;
+    const hostileSweep = {
+      x: Math.min(fromX, hostile.x),
+      y: Math.min(fromY, hostile.y),
+      w: Math.abs(hostile.x - fromX) + hostile.w,
+      h: Math.abs(hostile.y - fromY) + hostile.h,
+    };
+    if (!overlap(sweptShotRect, hostileSweep)) continue;
+    hostile.life = 0;
+    intercepted++;
+  }
+  if (intercepted) state.cameraEvents?.push({ type: 'projectile-intercept', count: intercepted, at: state.elapsed || 0 });
+  return intercepted;
 }
 
 function updateProjectiles(state, dt, enemyDt = dt) {
   for (const projectile of state.playerProjectiles) {
     const old = { x: projectile.x, y: projectile.y };
+    projectile.previousX = old.x; projectile.previousY = old.y;
     projectile.x += projectile.vx * dt; projectile.y += projectile.vy * dt; projectile.life -= dt;
     if (projectile.pattern === 'homing') {
       const target = state.enemies.filter(enemy => enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked)).sort((a, b) => Math.abs(center(a).x - projectile.x) - Math.abs(center(b).x - projectile.x))[0];
@@ -841,7 +966,7 @@ function updateProjectiles(state, dt, enemyDt = dt) {
       const shotRect = { x: Math.min(old.x, projectile.x), y: Math.min(old.y, projectile.y), w: Math.abs(projectile.x - old.x) + projectile.w, h: Math.abs(projectile.y - old.y) + projectile.h };
       const bossTargets = state.boss.phase === 1
         ? ['left', 'right'].map(side => state.boss.arms[side]).filter(arm => arm && !arm.destroyed).map(arm => arm.hitbox)
-        : [state.boss.core];
+        : state.boss.phase === 4 ? [state.boss.head?.hitbox] : [state.boss.core];
       if (bossTargets.some(target => target && overlap(shotRect, target))) {
         hitBoss(state, shotRect, projectile.damage);
         if (!projectile.pierce) projectile.life = 0;
@@ -853,9 +978,17 @@ function updateProjectiles(state, dt, enemyDt = dt) {
   state.asteroids = (state.asteroids || []).filter(asteroid => !asteroid.destroyed);
   state.debrisBlocks = (state.debrisBlocks || []).filter(block => !block.destroyed);
   for (const shot of state.enemyProjectiles) {
+    shot.previousX = shot.x; shot.previousY = shot.y;
     shot.age = (shot.age || 0) + enemyDt;
     const curve = shot.curveAmplitude ? Math.sin(shot.age * shot.curveFrequency + shot.curvePhase) * shot.curveAmplitude : 0;
     shot.x += (shot.vx + curve) * enemyDt; shot.y += shot.vy * enemyDt; shot.life -= enemyDt;
+  }
+  for (const projectile of state.playerProjectiles) {
+    if (projectile.life <= 0) continue;
+    const fromX = Number.isFinite(projectile.previousX) ? projectile.previousX : projectile.x;
+    const fromY = Number.isFinite(projectile.previousY) ? projectile.previousY : projectile.y;
+    const swept = { x: Math.min(fromX, projectile.x), y: Math.min(fromY, projectile.y), w: Math.abs(projectile.x - fromX) + projectile.w, h: Math.abs(projectile.y - fromY) + projectile.h };
+    interceptEnemyProjectilesWithPlayerShot(state, swept);
   }
   state.enemyProjectiles = state.enemyProjectiles.filter(p => p.life > 0 && p.x + p.w > field.x && p.x < field.x + field.width && p.y > state.cameraY + field.y - 100 && p.y < state.cameraY + field.y + field.height + 160);
 }
@@ -923,6 +1056,15 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   const elapsed = Math.min(dt, 0.25);
   const player = state.player;
   state.elapsed += elapsed;
+  state.specialEffects = (state.specialEffects || []).filter(effect => {
+    effect.age = (effect.age || 0) + elapsed;
+    const t = clamp(effect.age / Math.max(.01, effect.duration || 1.1), 0, 1);
+    effect.radius = effect.maxRadius * (t * t * (3 - 2 * t));
+    return effect.age < effect.duration;
+  });
+  state.postBossRecovery = state.boss?.defeated ? Math.min(1, (state.postBossRecovery || 0) + elapsed / 2.8) : 0;
+  state.scrollSpeed = getSpaceRouteScrollSpeed(state.cameraY / Math.max(1, state.routeLength), state.postBossRecovery);
+  player.vectorShieldTimer = Math.max(0, (player.vectorShieldTimer || 0) - elapsed);
   if (state.preBossGateActive) {
     const remaining = state.enemies.some(enemy => enemy.waveId === state.preBossGateWaveId && enemy.health > 0 && !enemy.destroyed);
     if (!remaining) {
@@ -968,7 +1110,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   }
   player.invulnerable = Math.max(0, player.invulnerable - elapsed); player.hitFlash = Math.max(0, player.hitFlash - elapsed);
   player.dashCooldown = Math.max(0, player.dashCooldown - elapsed); player.dashTimer = Math.max(0, (player.dashTimer || 0) - elapsed); player.fireCooldown = Math.max(0, player.fireCooldown - elapsed);
-  player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + elapsed * 3.0);
+  player.vectorEnergy = Math.min(player.vectorMax, player.vectorEnergy + elapsed * 6.0);
   if (!inRupture && input.boost && player.dashCooldown <= 0 && player.vectorEnergy >= 18) {
     const dashStart = { x: player.x, y: player.y, w: player.w, h: player.h };
     player.vectorEnergy -= 18; player.dashCooldown = 0.82; player.invulnerable = Math.max(player.invulnerable, 0.34);
@@ -998,33 +1140,44 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
       if (state.boss.phase === 1) {
         for (const side of ['left', 'right']) { const arm = state.boss.arms[side]; if (arm && !arm.destroyed && overlap(sweep, arm.hitbox) && damageBossArm(state, side, 88)) hits++; }
-      } else if (overlap(sweep, state.boss.core) && damageBossCore(state, 88)) hits++;
+      } else if(state.boss.phase===4){if(overlap(sweep,state.boss.head.hitbox)&&damageBossHead(state,88))hits++;}
+      else if (overlap(sweep, state.boss.core) && damageBossCore(state, 88)) hits++;
     }
     state.cameraEvents.push({ type: 'dash', hits, at: state.elapsed });
     if (hits) state.cameraEvents.push({ type: 'dash-hit', hits, at: state.elapsed });
   }
-  if (!inRupture && input.specialPressed) activateVectorRupture(state);
+  if (!inRupture && input.specialPressed) activateVectorShield(state);
   updateVectorRupture(state, elapsed);
   const combatDt = player.vectorActive > 0 ? elapsed * 0.16 : elapsed;
   if (!player.vectorSequence && input.fire && player.fireCooldown <= 0) {
     const profile = WEAPON_PROFILES.find(weapon => weapon.id === player.weapon) ?? WEAPON_PROFILES[0];
     if (profile.ammo === Infinity || (player.ammo[player.weapon] || 0) > 0) {
       firePlayerWeapon(state); player.fireCooldown = 1 / profile.rate;
-    } else player.weapon = 'vector-cannon';
+    } else {
+      player.weapon = 'vector-cannon';
+      const fallback = WEAPON_PROFILES[0];
+      state.cameraEvents.push({ type: 'weapon-switched', weapon: fallback.id, weaponLabel: fallback.label, at: state.elapsed });
+    }
   }
+  if (!player.vectorSequence && Number.isInteger(input.weaponSlot) && input.weaponSlot >= 1) selectSpaceRouteWeapon(state, input.weaponSlot);
   if (!player.vectorSequence && input.switchWeapon) {
-    const available = WEAPON_PROFILES.filter(weapon => player.unlockedWeapons.includes(weapon.id));
+    const available = player.unlockedWeapons.map(id => WEAPON_PROFILES.find(weapon => weapon.id === id)).filter(Boolean);
     const index = Math.max(0, available.findIndex(weapon => weapon.id === player.weapon));
     const next = available[(index + 1) % available.length];
-    if (next && next.id !== player.weapon) { player.weapon = next.id; state.cameraEvents.push({ type: 'weapon-switched', weapon: next.id, at: state.elapsed }); }
+    if (next && next.id !== player.weapon) { player.weapon = next.id; state.cameraEvents.push({ type: 'weapon-switched', weapon: next.id, weaponLabel: next.label, at: state.elapsed }); }
   }
   if (!player.vectorSequence && input.bombPressed && player.bombs > 0) {
-    player.bombs -= 1; state.enemyProjectiles = []; state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
+    player.bombs -= 1;
+    state.enemyProjectiles = [];
+    state.specialEffects ||= [];
+    if (state.specialEffects.length >= 4) state.specialEffects.shift();
+    state.specialEffects.push({ id: `emp-wave-${state.elapsed.toFixed(3)}`, type: 'emp-wave', x: player.x + player.w / 2, y: player.screenY + player.h / 2, screenSpace: true, age: 0, duration: 1.14, radius: 0, maxRadius: 610, seed: (state.seed ^ Math.floor(state.elapsed * 1000)) >>> 0 });
+    state.enemies.forEach(enemy => { if ((!enemy.neutralUntilProvoked || enemy.provoked) && enemy.y > state.cameraY - 50 && enemy.y < state.cameraY + 560) { enemy.health -= 95; if (enemy.health <= 0) defeatEnemy(state, enemy); } });
     if (state.boss && !state.boss.defeated && state.boss.vulnerability > 0) {
       if (state.boss.phase === 1) {
         const nearest = ['left', 'right'].filter(side => !state.boss.arms[side].destroyed).sort((a, b) => Math.abs(state.boss.arms[a].hitbox.x - player.x) - Math.abs(state.boss.arms[b].hitbox.x - player.x))[0];
         if (nearest) damageBossArm(state, nearest, 75);
-      } else damageBossCore(state, 75);
+      } else if(state.boss.phase===4)damageBossHead(state,75);else damageBossCore(state,75);
     }
     state.cameraEvents.push({ type: 'emp-bomb', at: state.elapsed });
   }
@@ -1079,6 +1232,13 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
   });
   updateProjectiles(state, elapsed, combatDt);
   player.grazeCooldown = Math.max(0, (player.grazeCooldown || 0) - elapsed);
+  if (player.vectorShieldTimer > 0) {
+    const shieldRect = { x: player.x + player.w / 2 - 62, y: player.y + player.h / 2 - 62, w: 124, h: 124 };
+    for (const shot of state.enemyProjectiles) if (shot.life > 0 && overlap(shieldRect, shot)) {
+      shot.life = 0;
+      state.cameraEvents.push({ type: 'vector-shield-block', source: 'projectile', at: state.elapsed });
+    }
+  }
   for (const shot of state.enemyProjectiles) {
     const playerRect = getSpaceRoutePlayerHitbox(player);
     if (overlap(shot, playerRect)) {
@@ -1102,6 +1262,9 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
     }
   }
   updatePickups(state, elapsed); updateSecrets(state); updateBoss(state, combatDt);
+  player.x = clamp(Number.isFinite(player.x) ? player.x : 468, field.x + 12, field.x + field.width - 12 - player.w);
+  player.screenY = clamp(Number.isFinite(player.screenY) ? player.screenY : 420, field.y, field.y + field.height - player.h);
+  player.y = state.cameraY + player.screenY;
   updateSpaceRouteCheckpointState(state);
   if (state.comboTimer > 0) state.comboTimer -= elapsed; else state.combo = 0;
   state.particles = state.particles.filter(p => (p.life -= elapsed) > 0);
@@ -1142,5 +1305,14 @@ export function getSpaceMissionResult(state) {
     weapons: state?.player?.unlockedWeapons || ['vector-cannon'],
     weaponAmmo: state?.player?.ammo || {},
     returnTarget: 'blood-cold-arrival',
+    lives:Math.max(0,Math.floor(state?.player?.lives??0)),
+    continues:Math.max(0,Math.floor(state?.player?.continues??0)),
+    journeyTotals:{
+      score:Math.max(0,Math.floor((state?.journeyTotals?.score||0)+(state?.score||0))),
+      kills:Math.max(0,Math.floor((state?.journeyTotals?.kills||0)+(state?.kills||0))),
+      distance:Math.max(0,Number(state?.journeyTotals?.distance||0)+(state?.cameraY||0)),
+      seconds:Math.max(0,Number(state?.journeyTotals?.seconds||0)+(state?.elapsed||0)),
+      phasesCompleted:Math.max(0,Math.floor(state?.journeyTotals?.phasesCompleted||0)+(state?.status==='victory'?1:0)),
+    },
   };
 }

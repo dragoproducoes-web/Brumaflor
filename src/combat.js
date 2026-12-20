@@ -320,7 +320,13 @@ export class Combat {
       p.killStreak=0;
     }
     this.burst(e.x+e.w/2,e.y+e.h/2,e.type==='warden'?'#e9a6ff':'#8deaff',e.type==='warden'?48:22);
-    if(e.boss&&e.id==='boss-last-signal')this.world.completed=true;
+    if(p.journeyTotals){p.journeyTotals.kills=(p.journeyTotals.kills||0)+1;p.journeyTotals.score=(p.journeyTotals.score||0)+(e.type==='warden'?1500:100);}
+    if(e.boss&&e.id==='boss-last-signal'){
+      this.world.completed=false;
+      const firstUnlock=!this.world.campaignShip?.unlocked;
+      this.world.campaignShip={...(this.world.campaignShip||{}),room:'sanctum',x:4100,y:770,w:150,h:58,unlocked:true,boarded:false};
+      if(firstUnlock&&p.journeyTotals)p.journeyTotals.phasesCompleted=Math.max(1,(p.journeyTotals.phasesCompleted||0)+1);
+    }
     return true;
   }
 }

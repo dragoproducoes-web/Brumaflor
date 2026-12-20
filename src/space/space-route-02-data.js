@@ -8,11 +8,11 @@ const freeze = value => {
 
 export const SPACE_ROUTE_02 = freeze({
   id: 'space-route-02-earth-to-blood-cold',
-  name: 'TRAVESSIA VETORIAL · TERRA → SANGUE FRIO',
+  name: 'TRAVESSIA VETORIAL · TERRA → FÄNG',
   mode: 'ship-topdown',
   scrollAxis: 'vertical',
   length: 96000,
-  scrollSpeed: 158,
+  scrollSpeed: 176,
   playfield: { x: 0, y: 0, width: 960, height: 540 },
   player: { x: 468, screenY: 420, width: 30, height: 38, speed: 370, acceleration: 1900, drag: 7.5, health: 4, lives: 3, armor: 2, bombs: 2 },
   segments: [
@@ -28,7 +28,7 @@ export const SPACE_ROUTE_02 = freeze({
     { id: 'whale-migration', label: 'ROTA DE MIGRAÇÃO DAS BALEIAS', start: 63000, end: 70000, palette: 'garden', threat: 4, lore: 'Baleias ciborgues migram entre jardins suspensos.' },
     { id: 'lari-first-manifestation', label: 'A PRIMEIRA FORMA', start: 70000, end: 77000, palette: 'singularity', threat: 5, lore: 'Losangos negros se agrupam e ensaiam uma forma.' },
     { id: 'nano-diamond-corridor', label: 'CORREDOR DE NANO-LOSANGOS', start: 77000, end: 85000, palette: 'singularity', threat: 5, lore: 'A formação escura fecha o corredor antes de Lari.' },
-    { id: 'blood-cold-approach', label: 'APROXIMAÇÃO DE SANGUE FRIO', start: 85000, end: 96000, palette: 'blood-cold', threat: 5, lore: 'Depois do Fragmento, Sangue Frio cresce no horizonte.' },
+    { id: 'blood-cold-approach', label: 'APROXIMAÇÃO DE FÄNG', start: 85000, end: 96000, palette: 'blood-cold', threat: 5, lore: 'Depois do Fragmento, Fäng cresce no horizonte.' },
   ],
   secrets: [
     { id: 'relay-cache-asteroids', segment: 'asteroid-belt', trigger: 'destroy-mineral-carrier', target: 'mineral-carrier', reward: { kind: 'relay-fragment', amount: 1 }, hint: 'O asteroide de núcleo azul não é rocha: seus veios respondem ao disparo.' },
@@ -105,9 +105,12 @@ const WAVE_BLUEPRINTS = [
   ['lari-harbinger'],
 ];
 
-export function createRouteWaves(seed = 1) {
+export function createRouteWaves(seed = 1, difficulty = 'normal') {
   const random = seededRandom(seed);
-  return WAVE_BLUEPRINTS.map((blueprint, index) => {
+  const extraCount = difficulty === 'hard' ? 3 : difficulty === 'easy' ? 0 : 1;
+  const fillerTypes = ['black-dart', 'formation-wing', 'server-drone', 'nano-bird', 'cyber-vine'];
+  return WAVE_BLUEPRINTS.map((baseBlueprint, index) => {
+    const blueprint = index === WAVE_BLUEPRINTS.length - 1 ? baseBlueprint : [...baseBlueprint, ...Array.from({ length: extraCount }, (_, slot) => fillerTypes[(index * 2 + slot + (difficulty === 'hard' ? 1 : 0)) % fillerTypes.length])];
     const worldY = index === WAVE_BLUEPRINTS.length - 1
       ? 84420 + Math.floor(random() * 420)
       : index === WAVE_BLUEPRINTS.length - 2
@@ -115,17 +118,40 @@ export function createRouteWaves(seed = 1) {
         : index === WAVE_BLUEPRINTS.length - 3
           ? 80000 + Math.floor(random() * 240)
           : 2700 + index * 4380 + Math.floor(random() * 780);
-    const enemies = blueprint.map((type, slot) => ({
-      id: `route02-wave-${index + 1}-enemy-${slot + 1}`,
-      type,
-      x: index === 6 && type === 'relay-turret'
+    const formationShape = ['vee', 'column', 'diamond', 'chain', 'pinch', 'flank'][index % 6];
+    const formationId = `route02-wave-${index + 1}`;
+    const centerX = SPACE_ROUTE_02.playfield.x + 150 + random() * (SPACE_ROUTE_02.playfield.width - 300);
+    const middle = (blueprint.length - 1) / 2;
+    const enemies = blueprint.map((type, slot) => {
+      const spread = slot - middle;
+      const offsetX = formationShape === 'vee' ? spread * 46
+        : formationShape === 'column' ? (slot % 2 ? 26 : -26)
+          : formationShape === 'diamond' ? (slot === 0 ? 0 : (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * 34)
+            : formationShape === 'pinch' ? Math.sign(spread) * (78 - Math.min(50, Math.abs(spread) * 8))
+              : formationShape === 'flank' ? (slot === 0 ? 0 : Math.sign(spread) * 126)
+                : Math.sin(slot * .92) * 66;
+      const offsetY = formationShape === 'vee' ? Math.abs(spread) * 24
+        : formationShape === 'column' ? slot * 38
+          : formationShape === 'diamond' ? Math.abs(spread) * 28
+            : formationShape === 'pinch' ? Math.abs(spread) * 18
+              : formationShape === 'flank' ? Math.abs(spread) * 12 : slot * 34;
+      const fixedTurretX = index === 6 && type === 'relay-turret'
         ? [SPACE_ROUTE_02.playfield.x + 58, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width / 2 - 20, SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width - 98][slot]
-        : SPACE_ROUTE_02.playfield.x + 34 + random() * (SPACE_ROUTE_02.playfield.width - 68),
-      offsetX: index === 6 && type === 'relay-turret' ? 0 : (slot - (blueprint.length - 1) / 2) * 52,
-      offsetY: slot * 28,
-      formation: index % 4,
-    }));
-    return { id: `route02-wave-${index + 1}`, worldY, enemies };
+        : null;
+      return {
+        id: `route02-wave-${index + 1}-enemy-${slot + 1}`,
+        type,
+        x: fixedTurretX ?? centerX,
+        offsetX: fixedTurretX === null ? offsetX : 0,
+        offsetY,
+        formation: index % 4,
+        formationId,
+        formationShape,
+        formationSlot: slot,
+        formationCount: blueprint.length,
+      };
+    });
+    return { id: formationId, worldY, formationShape, enemies };
   });
 }
 
@@ -142,9 +168,12 @@ const PATROL_BLUEPRINTS = [
   ['nano-serpent', 'nano-bird'],
 ];
 
-export function createRoutePatrols(seed = 1) {
+export function createRoutePatrols(seed = 1, difficulty = 'normal') {
   const random = seededRandom((Number(seed) ^ 0x5a17c9e3) >>> 0);
-  return PATROL_BLUEPRINTS.map((blueprint, index) => {
+  const extraCount = difficulty === 'hard' ? 2 : difficulty === 'easy' ? 0 : 1;
+  const fillerTypes = ['black-dart', 'formation-wing', 'server-drone', 'nano-bird'];
+  return PATROL_BLUEPRINTS.map((baseBlueprint, index) => {
+    const blueprint = [...baseBlueprint, ...Array.from({ length: extraCount }, (_, slot) => fillerTypes[(index + slot) % fillerTypes.length])];
     const worldY = 9200 + index * 7600 + Math.floor(random() * 420);
     const side = index % 2 ? 1 : -1;
     const enemies = blueprint.map((type, slot) => ({

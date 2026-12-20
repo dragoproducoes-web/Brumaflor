@@ -1,5 +1,5 @@
 import { Input } from '../input.js';
-import { createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch, beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction, readSpaceTouchFrame } from './spacecraft-touch-controls.js';
+import { createSpaceTouchState, beginLeftTouch, moveLeftTouch, endLeftTouch, beginRightTouch, moveRightTouch, endRightTouch, pressSpaceAuxAction, readSpaceTouchFrame, createSpaceKeyboardGestureState, registerSpaceFocusTap } from './spacecraft-touch-controls.js';
 import { createSpaceRoute02, updateSpaceRoute02, getSpaceMissionResult, setSpaceRouteTestInfiniteHealth } from './space-route-02-engine.js';
 import { renderSpaceRoute02, mapSpacePointerToPlayfield } from './space-route-02-renderer.js';
 import { applySpaceRoute02Result, getSpaceRoute02Profile } from './space-route-02-progression.js';
@@ -12,6 +12,9 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d', { alpha: false });
 const input = new Input();
 input.setContext('ship-topdown');
+const keyboardGestureState = createSpaceKeyboardGestureState();
+let pendingVectorShield = false;
+let pendingWeaponSlot = 0;
 const spaceTouchState = createSpaceTouchState();
 const audio = new AudioFeedback();
 const SETTINGS_KEY = 'brumaflor-presentation-settings-v1';
@@ -27,6 +30,8 @@ const testTools = byId('test-tools'), testInfiniteButton = byId('test-infinite-t
 const checkpointResumeButton = byId('checkpoint-resume-button'), endResumeButton = byId('end-resume');
 const testDiagnostics = byId('test-diagnostics'), testInfiniteStart = byId('test-infinite-start');
 let state = null, paused = false, started = false, previous = 0, raf = 0, endSaved = false, activePausePage = 'status';
+const requestedDifficulty = new URLSearchParams(window.location.search).get('difficulty');
+const routeDifficulty = ['easy','normal','hard'].includes(requestedDifficulty) ? requestedDifficulty : 'normal';
 let reducedFlashes = !!presentationSettings.reducedFlashes;
 let audioEventIndex = 0, lastAudioKills = 0, currentRunMode = 'campaign';
 
@@ -38,6 +43,15 @@ function fitCanvas() {
   else { canvas.style.width = `${width}px`; canvas.style.height = `${width / ratio}px`; }
 }
 window.addEventListener('resize', fitCanvas); fitCanvas();
+
+// iOS Safari can still deliver gesture events despite viewport user-scalable=no.
+// Block only multi-touch page gestures; the game's single-pointer controls remain active.
+const preventPageZoom = event => { if (event.cancelable) event.preventDefault(); };
+document.addEventListener('gesturestart', preventPageZoom, { passive: false });
+document.addEventListener('gesturechange', preventPageZoom, { passive: false });
+document.addEventListener('gestureend', preventPageZoom, { passive: false });
+document.addEventListener('touchmove', event => { if (event.touches?.length > 1) preventPageZoom(event); }, { passive: false });
+window.visualViewport?.addEventListener('resize', fitCanvas);
 
 function drawIntroBackdrop() {
   const gradient = ctx.createLinearGradient(0, 0, 0, 540);
@@ -84,7 +98,7 @@ function renderSpacePausePage(page = activePausePage) {
   } else if (page === 'route') {
     heading.textContent = 'MAPA DA TRAVESSIA'; pauseContent.append(heading);
     const current = SPACE_ROUTE_02.segments.find(segment => state.cameraY >= segment.start && state.cameraY < segment.end) || SPACE_ROUTE_02.segments.at(-1);
-    paragraph(`Setor atual: ${current.label}. A nave percorre Terra → Sangue Frio.`);
+    paragraph(`Setor atual: ${current.label}. A nave percorre Terra → Fäng.`);
     list(SPACE_ROUTE_02.segments.map(segment => `${state.cameraY >= segment.end ? '✓' : segment.id === current.id ? '▶' : '○'} ${segment.label}`));
     const shortcutStatus = state.routeShortcut?.used ? 'Conduíte antigo utilizado · setor intermediário contornado.'
       : state.routeShortcut?.unlocked ? 'Conduíte antigo desbloqueado · aproximação do próximo marco.'
@@ -106,14 +120,15 @@ function renderSpacePausePage(page = activePausePage) {
       const status = !unit ? 'Ainda não recuperada' : unit.destroyed || unit.integrity <= 0 ? 'Destruída' : `Ativa · integridade ${unit.integrity}/2`;
       paragraph(`Unidade ${index + 1}: ${status}.`);
     });
-    paragraph('Cada elemental capturado libera uma escolta orbital. Elas disparam automaticamente contra inimigos e absorvem dois impactos cada. Elementais excedentes convertem-se em energia vetorial.');
+    paragraph('As duas escoltas orbitais acompanham a nave desde a partida. Cada uma absorve dois impactos e dispara automaticamente. Elementais excedentes convertem-se em energia vetorial.');
   } else if (page === 'controls') {
     heading.textContent = 'CONTROLES DA NAVE'; pauseContent.append(heading);
     const bindings = input.getContextBindings('ship-topdown');
-    const names = { moveLeft:'Esquerda', moveRight:'Direita', moveUp:'Cima', moveDown:'Baixo', fire:'Disparo', focus:'Foco', boost:'Dash', special:'Ruptura Vetorial', bomb:'Bomba / EMP', switchWeapon:'Trocar arma', pause:'Pausa' };
+    const names = { moveLeft:'Esquerda', moveRight:'Direita', moveUp:'Cima', moveDown:'Baixo', fire:'Disparo', focus:'Foco', boost:'Dash', special:'Escudo Vetorial', bomb:'Bomba / EMP', switchWeapon:'Trocar arma', pause:'Pausa' };
     list(Object.entries(names).map(([key,label]) => `${label}: ${bindings[key] || '—'}`));
-    paragraph('TOQUE — polegar esquerdo: deslize para pilotar; dois flicks rápidos na mesma direção executam o dash. Polegar direito: arraste para baixo para disparar continuamente, deslize para cima para foco e toque duas vezes para trocar de arma.');
-    paragraph('BOMBA / EMP e RUPTURA VETORIAL ficam nos dois comandos separados no canto inferior direito.');
+    paragraph('TECLADO — K segurado mantém o foco; dois toques rápidos em K ativam o escudo. Teclas 1–5 selecionam armas conquistadas, na ordem de aquisição. L avança para a próxima arma.');
+    paragraph('TOQUE — polegar esquerdo pilota e executa dash por dois flicks. Polegar direito: arraste para baixo para disparar, deslize para cima para foco, deslize para a esquerda para escudo e toque duas vezes para trocar arma.');
+    paragraph('BOMBA / EMP e ESCUDO VETORIAL ficam nos dois comandos separados no canto inferior direito. O escudo dura 2 s, custa 50 unidades vetoriais e bloqueia projéteis e colisões hostis.');
     action('EDITAR MAPEAMENTO', openControls);
   } else if (page === 'settings') {
     heading.textContent = 'APRESENTAÇÃO E ÁUDIO'; pauseContent.append(heading);
@@ -165,7 +180,7 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
     catch { /* continue with the default ship loadout if storage is unavailable */ }
   }
   const seed = testMode ? 8303 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  state = createSpaceRoute02({ seed, profile, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
+  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
   if (!testMode && resumeCheckpoint) {
     const record = refreshCheckpointButtons();
     if (!record || !applySpaceRouteCheckpoint(state, record)) resumeCheckpoint = false;
@@ -262,13 +277,13 @@ function persistLocalResult() {
   try { persistence = applySpaceRoute02Result(globalThis.localStorage, result); }
   catch { /* mission remains playable even if browser storage is unavailable */ }
   byId('end-kicker').textContent = result.status === 'victory' ? 'ROTA CONCLUÍDA' : 'SINAL PERDIDO';
-  byId('end-title').textContent = result.status === 'victory' ? 'SANGUE FRIO À VISTA' : 'A TRAVESSIA FOI INTERROMPIDA';
+  byId('end-title').textContent = result.status === 'victory' ? 'FÄNG À VISTA' : 'A TRAVESSIA FOI INTERROMPIDA';
   const localOnlyMessage = persistence.reason === 'no-campaign-save'
     ? 'Recorde local salvo; inicie ou carregue uma campanha para integrar recompensas permanentes.'
     : 'O registro local foi preservado; o save da campanha não foi sobrescrito para evitar perda de progresso.';
   refreshCheckpointButtons();
   byId('end-copy').textContent = result.status === 'victory'
-    ? `O Fragmento de Lari foi desfeito. Fragmentos de relé recuperados: ${result.relayFragments}. Segredos encontrados: ${result.secrets.length}. Pontuação: ${result.score}. A nave alcançou a aproximação de Sangue Frio. ${persistence.rewardsApplied ? 'Recompensas da primeira conclusão integradas à campanha.' : persistence.campaignUpdated ? 'Progresso da rota atualizado; recompensas permanentes já haviam sido recebidas.' : localOnlyMessage}`
+    ? `O Fragmento de Lari foi desfeito. Fragmentos de relé recuperados: ${result.relayFragments}. Segredos encontrados: ${result.secrets.length}. Pontuação: ${result.score}. A nave alcançou a aproximação de Fäng. ${persistence.rewardsApplied ? 'Recompensas da primeira conclusão integradas à campanha.' : persistence.campaignUpdated ? 'Progresso da rota atualizado; recompensas permanentes já haviam sido recebidas.' : localOnlyMessage}`
     : `A nave não completou a travessia. Pontuação: ${result.score}. Fragmentos de relé recuperados: ${result.relayFragments}. A tentativa foi registrada sem conceder recompensas de conclusão.`;
   endOverlay.hidden = false;
 }
@@ -284,6 +299,8 @@ function releaseSpaceTouchControls() {
 function inputFrame() {
   const touch = readSpaceTouchFrame(spaceTouchState);
   if (touch.dash) input.dashDirection = touch.dashDirection;
+  const doubleK = pendingVectorShield; pendingVectorShield = false;
+  const weaponSlot = pendingWeaponSlot; pendingWeaponSlot = 0;
   return {
     moveLeft: input.held('moveLeft'), moveRight: input.held('moveRight'),
     moveUp: input.held('moveUp'), moveDown: input.held('moveDown'),
@@ -293,7 +310,8 @@ function inputFrame() {
     fire: input.held('fire') || touch.fire,
     boost: input.held('boost') || input.edge('dash') || touch.dash,
     boostDirection: input.dashDirection,
-    specialPressed: input.edge('special') || touch.specialPressed,
+    specialPressed: input.edge('special') || doubleK || touch.specialPressed,
+    weaponSlot,
     bombPressed: input.edge('bomb') || touch.bombPressed,
     switchWeapon: input.edge('switchWeapon') || touch.switchWeapon,
   };
@@ -335,7 +353,7 @@ function renderControls() {
   controlsList.replaceChildren();
   const actions = [
     ['moveLeft','Mover à esquerda'],['moveRight','Mover à direita'],['moveUp','Mover para cima'],['moveDown','Mover para baixo'],
-    ['fire','Disparar'],['focus','Foco / esquiva precisa'],['boost','Dash curto (Shift ou duplo flick no polegar esquerdo)'],['special','Ruptura Vetorial'],['bomb','Bomba / EMP'],['switchWeapon','Trocar arma'],['pause','Pausar'],
+    ['fire','Disparar'],['focus','Foco preciso (K segurado)'],['boost','Dash curto (Shift ou duplo flick no polegar esquerdo)'],['special','Escudo Vetorial (K duplo / deslize à esquerda)'],['bomb','Bomba / EMP'],['switchWeapon','Trocar arma'],['pause','Pausar'],
   ];
   const bindings = input.getContextBindings('ship-topdown');
   for (const [action,label] of actions) {
@@ -370,6 +388,10 @@ byId('end-overlay').addEventListener('pointerdown', event => { if (event.target 
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !controlsPanel.hidden) { controlsPanel.hidden = true; setPause(false); }
   if (event.code === 'KeyI' && state?.testMode && !event.repeat) { event.preventDefault(); toggleTestInfiniteHealth(); }
+  if (event.repeat || !started || paused || !controlsPanel.hidden || !intro.hidden) return;
+  if (event.code === 'KeyK' && registerSpaceFocusTap(keyboardGestureState, performance.now(), event.repeat)) pendingVectorShield = true;
+  const weaponSlot = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(event.code);
+  if (weaponSlot >= 0) pendingWeaponSlot = weaponSlot + 1;
 });
 window.addEventListener('pointerdown', event => {
   if (event.target !== canvas || event.pointerType !== 'mouse') return;

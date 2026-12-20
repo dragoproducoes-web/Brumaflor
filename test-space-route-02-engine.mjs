@@ -22,6 +22,8 @@ assert.ok(state.spawnedWaves.length > 0, 'waves must spawn during the extended r
 const damageState = createSpaceRoute02({ seed: 2 });
 const hp = damageState.player.health;
 const armor = damageState.player.armor;
+// Isolate hull armor damage; initial guardian interception has its own dedicated coverage.
+damageState.escorts.units = [null, null];
 damageSpaceRoutePlayer(damageState, 1, 'test');
 assert.equal(damageState.player.armor, Math.max(0, armor - 1));
 if (armor === 0) assert.equal(damageState.player.health, hp - 1);

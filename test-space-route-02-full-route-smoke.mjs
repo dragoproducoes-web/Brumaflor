@@ -28,7 +28,7 @@ for (let seed = 1; seed <= 10; seed++) {
       bossSeen = true;
       assert.equal(state.bossEncounterState, 'BOSS_ACTIVE');
       assert.equal(state.cameraEvents.filter(event => event.type === 'boss-intro').length, 1);
-      state.boss.health = 0; state.boss.coreHealth = 0;
+      state.boss.health = 0; state.boss.coreHealth = 0; state.boss.phase = 4; state.boss.head.health = 0;
       resolveBossVictory(state);
     }
     if (state.status !== 'running') break;

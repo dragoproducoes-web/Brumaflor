@@ -44,8 +44,8 @@ bossState.cameraY = bossState.waves.at(-1).worldY;
 bossState.waves = bossState.waves.slice(-1);
 updateSpaceRoute02(bossState, {}, 0.01);
 assert.ok(bossState.boss);
-bossState.boss.arms.left.destroyed = true; bossState.boss.arms.right.destroyed = true; bossState.boss.phase = 3; bossState.boss.coreHealth = 0; bossState.boss.health = 0;
-assert.equal(resolveBossVictory(bossState), true);
+bossState.boss.arms.left.destroyed = true; bossState.boss.arms.right.destroyed = true; bossState.boss.phase = 4; bossState.boss.coreHealth = 0; bossState.boss.head.health = 0; bossState.boss.health = 0;
+assert.equal(resolveBossVictory(bossState), true, 'the route exit opens only after the fourth head stage is destroyed');
 assert.equal(bossState.status, 'running', 'boss defeat must open the final route segment, not finish the level immediately');
 assert.equal(bossState.boss.defeated, true);
 bossState.cameraY = SPACE_ROUTE_02.length - 1;
@@ -91,9 +91,10 @@ const ruptureState = createSpaceRoute02({ seed: 12 });
 ruptureState.waves = [];
 ruptureState.player.vectorEnergy = 100;
 ruptureState.enemies = [{ id: 'rupture-target', type: 'black-dart', x: ruptureState.player.x, y: ruptureState.cameraY + 250, w: 22, h: 22, health: 1, maxHealth: 18, speed: 0, behavior: 'sentry', firePattern: 'single-aimed', fireCooldown: 99, fireTelegraph: 0, age: 0, phase: 0, hitFlash: 0, score: 80, lootChance: 0, waveId: 'rupture-test', destroyed: false }];
-updateSpaceRoute02(ruptureState, { specialPressed: true }, 0.2);
+assert.equal(activateVectorRupture(ruptureState), true, 'legacy Ruptura remains directly callable for compatibility');
+updateSpaceRoute02(ruptureState, {}, 0.2);
 assert.equal(ruptureState.kills, 1, 'Ruptura should hit visible targets');
-assert.ok(ruptureState.player.vectorEnergy < 1, 'kills made by Ruptura must not recharge the just-spent vector meter');
+assert.ok(ruptureState.player.vectorEnergy < 2, 'kills made by legacy Ruptura must not refund its 100-unit cost (small frame-time regeneration is allowed)');
 
 // Neutral cyborg whales cannot be targeted by the special or bomb until provoked.
 const neutralState = createSpaceRoute02({ seed: 13 });
@@ -131,7 +132,7 @@ telegraphState.enemies = [{ id: 'telegraph-probe', type: 'server-drone', x: 310,
 updateSpaceRoute02(telegraphState, {}, 0.1);
 assert.equal(telegraphState.enemyProjectiles.length, 0, 'enemy should signal before its first shot');
 assert.ok(telegraphState.enemies[0].fireTelegraph > 0);
-for (let i = 0; i < 4; i++) updateSpaceRoute02(telegraphState, {}, 0.1);
+for (let i = 0; i < 5; i++) updateSpaceRoute02(telegraphState, {}, 0.1);
 assert.equal(telegraphState.enemyProjectiles.length, 2, 'double-aimed pattern fires only after its telegraph');
 
 // A neutral cyborg whale must not telegraph or fire until the player attacks it.

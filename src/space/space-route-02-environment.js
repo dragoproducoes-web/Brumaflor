@@ -8,8 +8,8 @@ export function getSpaceRoutePlanetTransition(progress, width = 960, height = 54
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
   const earthTravel = smooth01(p);
   const titanTravel = smooth01((p - .2) / .8);
-  const earthFade = 1 - smooth01((p - .34) / .42);
-  const titanFade = smooth01((p - .2) / .66);
+  const earthFade = 1;
+  const titanFade = 1;
   return {
     progress: p,
     earth: {
@@ -29,14 +29,12 @@ export function getSpaceRoutePlanetTransition(progress, width = 960, height = 54
   };
 }
 
-export function getSpaceRouteParallaxOffsets(progress, width = 960, height = 540) {
+export function getSpaceRouteParallaxOffsets(progress, width = 960, height = 540, postBossBlend = 0) {
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
-  return Object.freeze({
-    distant: p * height * .035,
-    mid: p * height * .16,
-    near: p * height * .48,
-    foreground: p * height * 1.05,
-  });
+  const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
+  const speed = getSpaceRouteScrollSpeed(p, recovery);
+  const factor = speed / 176;
+  return Object.freeze({ distant: p * height * .035 * factor, mid: p * height * .16 * factor, near: p * height * .48 * factor, foreground: p * height * 1.05 * factor });
 }
 
 export const SPACE_ROUTE_02_PARALLAX_LAYERS = Object.freeze([
@@ -45,3 +43,12 @@ export const SPACE_ROUTE_02_PARALLAX_LAYERS = Object.freeze([
   Object.freeze({ id: 'orbital-debris', speed: .48 }),
   Object.freeze({ id: 'foreground-rocks', speed: 1.05 }),
 ]);
+
+
+export function getSpaceRouteScrollSpeed(progress, postBossBlend = 0) {
+  const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+  const recovery = clamp(Number.isFinite(postBossBlend) ? postBossBlend : 0, 0, 1);
+  const ramp = smooth01(p / .86);
+  const highSpeed = 176 + ramp * 140;
+  return highSpeed + (222 - highSpeed) * recovery;
+}

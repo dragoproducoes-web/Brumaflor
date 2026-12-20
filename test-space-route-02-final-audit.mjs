@@ -5,12 +5,13 @@ import { getSpaceRouteHudLayout, renderSpaceRoute02 } from './src/space/space-ro
 
 const {
   createSpaceRoute02, updateSpaceRoute02, damageSpaceRoutePlayer,
-  setSpaceRouteTestInfiniteHealth, damageBossArm, damageBossCore, getSpaceMissionResult,
+  setSpaceRouteTestInfiniteHealth, damageBossArm, damageBossCore, damageBossHead, getSpaceMissionResult,
 } = engine;
 
 assert.equal(typeof setSpaceRouteTestInfiniteHealth, 'function', 'test mode must expose a guarded infinite-health toggle');
 assert.equal(typeof damageBossCore, 'function', 'Lari must use one explicit vulnerable core damage function');
 assert.equal(typeof damageBossArm, 'function', 'Lari must expose two independent arm damage targets');
+assert.equal(typeof damageBossHead, 'function', 'Lari must expose a final humanoid head weak point');
 
 // Test mode starts on the real final pre-boss wave, while preserving the actual wave list.
 const state = createSpaceRoute02({ seed: 8303, testMode: true, infiniteHealth: true });
@@ -27,6 +28,8 @@ assert.equal(infiniteDamage.damaged, false);
 assert.deepEqual({ health: state.player.health, armor: state.player.armor, lives: state.player.lives }, initialVitals, 'infinite health protects life and armor without disabling combat collisions');
 assert.equal(setSpaceRouteTestInfiniteHealth(state, false), true);
 state.player.armor = 0;
+// Isolate hull damage after removing starting guardians; their interception is covered separately.
+state.escorts.units = [null, null];
 damageSpaceRoutePlayer(state, 1, 'test-hit');
 assert.equal(state.player.health, initialVitals.health - 1, 'turning infinite health off restores normal damage');
 assert.equal(setSpaceRouteTestInfiniteHealth(state, true), true);
@@ -51,6 +54,10 @@ assert.equal(damageBossCore(state, 50), true);
 assert.equal(state.boss.health, healthBefore - state.boss.arms.left.maxHealth - state.boss.arms.right.maxHealth - 50);
 state.boss.vulnerability = 1;
 assert.equal(damageBossCore(state, 999), true);
+assert.equal(state.boss.phase, 4, 'the unstable core must reveal the final humanoid head');
+assert.equal(state.boss.defeated, false);
+state.boss.vulnerability = 1;
+assert.equal(damageBossHead(state, 999), true);
 assert.equal(state.boss.defeated, true);
 updateSpaceRoute02(state, {}, 1 / 60);
 assert.equal(state.status, 'victory', 'a test run ends after Lari is defeated for fast repetition');

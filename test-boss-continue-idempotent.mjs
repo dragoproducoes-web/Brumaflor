@@ -10,5 +10,6 @@ for(const boss of bosses){
  const drops=world.pickups.filter(i=>i.type==='continue'&&i.id===`continue-${boss.id}`);
  if(drops.length!==1)throw new Error(`${boss.id} must leave exactly one continue; found ${drops.length}`);
 }
-if(!world.completed)throw new Error('Defeating the final boss must still complete the world while leaving its continue loot');
-console.log('PASS: all three bosses leave exactly one continue; repeated same-frame kill resolution cannot duplicate it, including final-boss victory');
+if(world.completed)throw new Error('Defeating the final boss must leave the campaign playable until boarding');
+if(!world.campaignShip?.unlocked||world.campaignShip.room!=='sanctum')throw new Error('Final boss must unlock the parked boarding ship in the sanctum');
+console.log('PASS: all three bosses leave exactly one continue; final boss unlocks the campaign ship without ending phase one');

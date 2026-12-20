@@ -18,16 +18,31 @@ function readJson(storage, key) {
 }
 
 export function getSpaceRoute02Profile(storage) {
-  if (!storage || typeof storage.getItem !== 'function') return { unlockedWeapons: ['vector-cannon'], weaponAmmo: {} };
-  const campaignRead = readJson(storage, CAMPAIGN_SAVE_KEY);
-  if (campaignRead.valid && campaignRead.value && typeof campaignRead.value === 'object' && !Array.isArray(campaignRead.value)) {
-    const campaign = migrateSave(campaignRead.value);
-    const profile = campaign?.spaceRouteProgress?.[SPACE_ROUTE_02.id];
-    if (profile) return { unlockedWeapons: profile.unlockedWeapons, weaponAmmo: profile.weaponAmmo, secrets: profile.secrets, weapon: 'vector-cannon' };
+  if (!storage || typeof storage.getItem !== 'function') return { unlockedWeapons:['vector-cannon'],weaponAmmo:{},lives:5,continues:0,journeyTotals:{} };
+  const campaignRead=readJson(storage,CAMPAIGN_SAVE_KEY);
+  const campaignValid=campaignRead.valid&&campaignRead.value&&typeof campaignRead.value==='object'&&!Array.isArray(campaignRead.value);
+  const campaign=campaignValid?migrateSave(campaignRead.value):null;
+  const localRead=readJson(storage,SPACE_ROUTE_PROGRESS_KEY);
+  const local=localRead.valid&&localRead.value&&typeof localRead.value==='object'?localRead.value:{};
+  const route=campaign?.spaceRouteProgress?.[SPACE_ROUTE_02.id]||local;
+  const phaseOne=campaign?.unlockedWeapons&&typeof campaign.unlockedWeapons==='object'?campaign.unlockedWeapons:{};
+  const translated={rifle:'vector-cannon',spread:'wide-array',rocket:'guided-missile',thorn:'phase-lance',arc:'relay-chain',seeker:'guided-missile'};
+  const unlocked=new Set(['vector-cannon',...(Array.isArray(route.unlockedWeapons)?route.unlockedWeapons:[])]);
+  for(const [weapon,spaceWeapon] of Object.entries(translated))if(phaseOne[weapon])unlocked.add(spaceWeapon);
+  const ammo={...(route.weaponAmmo&&typeof route.weaponAmmo==='object'?route.weaponAmmo:{})};
+  const phaseAmmo=campaign?.ammo&&typeof campaign.ammo==='object'?campaign.ammo:{};
+  for(const [weapon,spaceWeapon] of Object.entries(translated)){
+    if(Number.isSafeInteger(phaseAmmo[weapon]))ammo[spaceWeapon]=Math.max(ammo[spaceWeapon]||0,Math.min(999,phaseAmmo[weapon]));
   }
-  const localRead = readJson(storage, SPACE_ROUTE_PROGRESS_KEY);
-  const local = localRead.valid && localRead.value && typeof localRead.value === 'object' ? localRead.value : {};
-  return { unlockedWeapons: Array.isArray(local.unlockedWeapons) ? local.unlockedWeapons : ['vector-cannon'], weaponAmmo: local.weaponAmmo && typeof local.weaponAmmo === 'object' ? local.weaponAmmo : {}, secrets: Array.isArray(local.secrets) ? local.secrets : [] };
+  const totals=campaign?.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{score:campaign?.score||0,kills:0,distance:0,seconds:0,phasesCompleted:0};
+  return {
+    unlockedWeapons:[...unlocked].filter(id=>['vector-cannon','wide-array','phase-lance','guided-missile','relay-chain'].includes(id)),
+    weaponAmmo:ammo,secrets:Array.isArray(route.secrets)?route.secrets:[],
+    weapon:'vector-cannon',lives:Number.isSafeInteger(campaign?.lives)?Math.max(1,campaign.lives):5,
+    continues:Number.isSafeInteger(campaign?.continues)?Math.max(0,campaign.continues):0,
+    score:0,
+    journeyTotals:totals,
+  };
 }
 
 function updateLocalRecord(storage, result) {
@@ -90,7 +105,7 @@ export function applySpaceRoute02Result(storage, result) {
       status: result.status,
       score: result.score,
       elapsed: result.elapsed,
-      rewards: result.rewards ?? [],
+      rewards: (Array.isArray(result.rewards) ? result.rewards : []).filter(reward => !(reward?.type === 'score' && reward.amount === Math.floor(Number(result.score) || 0))),
       returnTarget: result.returnTarget ?? 'blood-cold-arrival',
     });
     const previousRoute = normalizeSpaceRouteProgress(campaign.spaceRouteProgress);
@@ -119,6 +134,31 @@ export function applySpaceRoute02Result(storage, result) {
       lastStatus: result.status,
     };
     campaign.spaceRouteProgress = normalizeSpaceRouteProgress(previousRoute);
+    if(Number.isSafeInteger(result.lives))campaign.lives=Math.max(0,Math.min(99,result.lives));
+    if(Number.isSafeInteger(result.continues))campaign.continues=Math.max(0,Math.min(99,result.continues));
+    // Campaign score receives only the improvement over this stage's saved best score.
+    // This keeps replay idempotent while allowing a better run to improve journey totals.
+    const scoreImprovement=Math.max(0,score-previous.bestScore);
+    if(scoreImprovement>0)campaign.score=Math.max(0,Number(campaign.score)||0)+scoreImprovement;
+    // applyStageResult handles first-clear rewards; the run score above is tracked separately.
+    // Mirror its resulting score into the journey counters; never add the same result twice.
+    const previousTotals=campaign.journeyTotals&&typeof campaign.journeyTotals==='object'?campaign.journeyTotals:{};
+    const resultTotals=result.journeyTotals&&typeof result.journeyTotals==='object'?result.journeyTotals:{};
+    campaign.journeyTotals={
+      score:Math.max(0,Number(campaign.score)||0,Number(resultTotals.score)||0,Number(previousTotals.score)||0),
+      kills:Math.max(0,Number(resultTotals.kills)||0,Number(previousTotals.kills)||0),
+      distance:Math.max(0,Number(resultTotals.distance)||0,Number(previousTotals.distance)||0),
+      seconds:Math.max(0,Number(resultTotals.seconds)||0,Number(previousTotals.seconds)||0),
+      phasesCompleted:Math.max(0,Number(resultTotals.phasesCompleted)||0,Number(previousTotals.phasesCompleted)||0),
+    };
+    if(result.weaponAmmo&&typeof result.weaponAmmo==='object'){
+      const reverse={ 'wide-array':'spread','phase-lance':'thorn','guided-missile':'rocket','relay-chain':'arc' };
+      campaign.ammo=campaign.ammo&&typeof campaign.ammo==='object'?campaign.ammo:{};
+      for(const [spaceWeapon,phaseWeapon] of Object.entries(reverse))if(Number.isSafeInteger(result.weaponAmmo[spaceWeapon]))campaign.ammo[phaseWeapon]=Math.max(0,Math.min(999,result.weaponAmmo[spaceWeapon]));
+      campaign.unlockedWeapons=campaign.unlockedWeapons&&typeof campaign.unlockedWeapons==='object'?campaign.unlockedWeapons:{};
+      const mapping={ 'vector-cannon':'rifle','wide-array':'spread','phase-lance':'thorn','guided-missile':'rocket','relay-chain':'arc' };
+      for(const weapon of result.weapons||[])if(mapping[weapon])campaign.unlockedWeapons[mapping[weapon]]=true;
+    }
     const latestCampaignRaw = storage.getItem(CAMPAIGN_SAVE_KEY);
     if (latestCampaignRaw !== campaignRead.raw) {
       return { applied: true, campaignUpdated: false, rewardsApplied: false, reason: 'campaign-save-changed-during-result', record: localRecord };

@@ -60,14 +60,21 @@ const bossGate = { ...state, routeShortcut:{unlocked:true,used:false,sourceId:'s
 assert.equal(activateSpaceRouteShortcut(bossGate),null,'shortcut can never bypass the Lari gate');
 const engineState = createSpaceRoute02({ seed: 8501 });
 engineState.waves = [];
+engineState.patrols = [];
+engineState.enemies = [];
+engineState.enemyProjectiles = [];
+engineState.playerProjectiles = [];
 engineState.cameraY = 49320;
 updateSpaceRoute02(engineState, {}, 1 / 60);
 const guaranteedSecret = engineState.asteroids.find(asteroid => asteroid.id === 'route02-asteroid-85');
 assert.ok(guaranteedSecret?.secret && guaranteedSecret.massClass === 'colossal', 'the mid-route special asteroid must be guaranteed in the deep belt');
+engineState.asteroids = [guaranteedSecret];
 guaranteedSecret.x = 480;
 guaranteedSecret.y = engineState.cameraY + 180;
 guaranteedSecret.vx = 0;
 guaranteedSecret.vy = 0;
+guaranteedSecret.flightMode = 'inertial';
+guaranteedSecret.entryStart = guaranteedSecret.entryControl = guaranteedSecret.entryEnd = null;
 engineState.playerProjectiles.push({
   x: 460, y: guaranteedSecret.y - 20, w: 40, h: 40, vx: 0, vy: 0,
   damage: 200, life: 1, pierce: false,

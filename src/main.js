@@ -6,7 +6,7 @@ import {AudioFeedback} from './audio.js';
 import {Combat} from './combat.js';
 import {Renderer} from './renderer.js';
 import {saveGame,loadGame,clearSave,savedDifficulty,hasSavedGame} from './save.js';
-import {snapCamera,easeCamera,createCameraState,easeCameraZoom,clampCamera} from './camera.js';
+import {snapCamera,easeCamera,createCameraState,easeCameraZoom,clampCamera,worldToScreen} from './camera.js';
 import {awardPuzzle,applyProgressionPickup,revealAndPersistSecrets} from './progression.js';
 import {advanceDoorFade,DOOR_FADE_DURATION} from './door-transition.js';
 import {getFastTravelDestinations,travelToComputaflor,setComputaflorReturn} from './computaflor.js';
@@ -40,7 +40,7 @@ function savePresentationSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.s
 const controlsGrid=document.querySelector('#controls-grid');
 const difficultySelect=document.querySelector('#difficulty');
 let world=new World(savedDifficulty()),player=new Player(),combat=new Combat(world);combat.audio=audio;
-let shots=[],state='title',map=false,last=0,time=0,notice='',noticeT=0,camX=0,camY=0,cameraState=createCameraState({x:0,y:0,zoom:1}),doorFade=null,hasSave=loadGame(player,world);
+let shots=[],state='title',map=false,last=0,time=0,notice='',noticeT=0,camX=0,camY=0,cameraState=createCameraState({x:0,y:0,zoom:1}),doorFade=null,shipBoarding=null,hasSave=loadGame(player,world);
 if(new URLSearchParams(window.location.search).get('hub')==='1')state='phasehub';
 player.difficulty=world.difficulty;difficultySelect.value=world.difficulty;
 // The old startup path eased from world Y=0 to the floor-level camera target over several frames.
@@ -56,7 +56,7 @@ function updateSpaceRouteMenuStatus(){const routeStatus=document.querySelector('
 function syncMenus(){input.setPauseMenuOpen(state==='pause'||checkpointMenuOpen);document.body.classList.toggle('game-paused',state==='pause');startScreen.hidden=state!=='title';if(phaseHubScreen)phaseHubScreen.hidden=state!=='phasehub';victoryScreen.hidden=state!=='victory';if(gameOverScreen)gameOverScreen.hidden=state!=='gameover';if(pauseScreen)pauseScreen.hidden=state!=='pause';const cont=document.querySelector('#continue-game');if(cont)cont.hidden=!hasSave;const phaseContinue=document.querySelector('#phase-main-continue');if(phaseContinue)phaseContinue.hidden=!hasSave;if(state==='pause'&&pauseMenuDirty)renderPauseMenu();}
 function beginNewGame(difficulty=difficultySelect.value){
   const level=['easy','normal','hard'].includes(difficulty)?difficulty:'normal';
-  closeComputaflorMenu();clearSave();hasSave=false;doorFade=null;world=new World(level);world.randomizeCircuitTargets();player=new Player();player.difficulty=level;combat=new Combat(world);combat.audio=audio;shots=[];map=false;camX=camY=0;cameraState=createCameraState({x:0,y:0,zoom:1});syncCameraToPlayer();time=0;notice='';noticeT=0;state='play';saveGame(player,world);hasSave=true;updateSpaceRouteMenuStatus();syncMenus();say(level==='easy'?'EXPEDIÇÃO EXPLORADOR INICIADA':level==='hard'?'MODO SOBREVIVENTE INICIADO':'EXPEDIÇÃO INICIADA',3);
+  closeComputaflorMenu();clearSave();hasSave=false;doorFade=null;shipBoarding=null;world=new World(level);world.randomizeCircuitTargets();player=new Player();player.difficulty=level;combat=new Combat(world);combat.audio=audio;shots=[];map=false;camX=camY=0;cameraState=createCameraState({x:0,y:0,zoom:1});syncCameraToPlayer();time=0;notice='';noticeT=0;state='play';saveGame(player,world);hasSave=true;updateSpaceRouteMenuStatus();syncMenus();say(level==='easy'?'EXPEDIÇÃO EXPLORADOR INICIADA':level==='hard'?'MODO SOBREVIVENTE INICIADO':'EXPEDIÇÃO INICIADA',3);
 }
 function continueGame(){
   if(!hasSave){beginNewGame(difficultySelect.value);return;}
@@ -214,7 +214,7 @@ function renderPauseMenu(){
 document.querySelector('#start-new').addEventListener('click',()=>{state='phasehub';updateSpaceRouteMenuStatus();syncMenus();});
 document.querySelector('#phase-main-start')?.addEventListener('click',()=>beginNewGame(difficultySelect.value));
 document.querySelector('#phase-main-continue')?.addEventListener('click',continueGame);
-document.querySelector('#phase-space-start')?.addEventListener('click',()=>{if(!DEV_UNLOCK_SPACE_PHASE&&!world.completed){say('CONCLUA A JORNADA PRINCIPAL PARA LIBERAR ESTA ROTA.',3);return;}window.location.href='./space-route-02.html';});
+document.querySelector('#phase-space-start')?.addEventListener('click',()=>{if(!DEV_UNLOCK_SPACE_PHASE&&!world.completed){say('CONCLUA A JORNADA PRINCIPAL PARA LIBERAR ESTA ROTA.',3);return;}window.location.href=`./space-route-02.html?difficulty=${encodeURIComponent(world.difficulty||'normal')}`;});
 document.querySelector('#phase-hub-back')?.addEventListener('click',()=>{state='title';syncMenus();});
 document.querySelector('#continue-game').addEventListener('click',continueGame);
 document.querySelector('#open-controls').addEventListener('click',()=>{buildControlsMenu();controlsDialog.showModal();});
@@ -286,7 +286,15 @@ function openComputaflorMenu(cp){
 }
 function transition(){
   if(!input.edge('interact'))return;
-  const cx=player.x+player.w/2;
+  const cx=player.x+player.w/2,cy=player.y+player.h/2;
+  const ship=world.campaignShip;
+  if(ship?.unlocked&&ship.room===player.room&&Math.hypot(cx-(ship.x+ship.w/2),cy-(ship.y+ship.h/2))<172){
+    if(input.held('fire'))return;
+    shipBoarding={elapsed:0,duration:1.15,startX:player.x,startY:player.y,targetX:ship.x+ship.w/2-player.w/2,targetY:ship.y+ship.h-player.h+4};
+    player.vx=player.vy=0;player.state='doorEnter';
+    say('EMBARCANDO · ROTA ESPACIAL 02',2);
+    return;
+  }
   const nearbyCheckpoint=world.checkpoints.find(cp=>cp.room===player.room&&Math.hypot(cx-cp.x,(player.y+player.h/2)-(cp.y-25))<122);
   if(nearbyCheckpoint){if(input.held('fire'))return;openComputaflorMenu(nearbyCheckpoint);return;}
   let nearest=null,nearestD=104;
@@ -299,6 +307,22 @@ function transition(){
 }
 function update(dt){
   if(state!=='play'||controlsDialog.open||checkpointMenuOpen||input.orientationBlocked)return;
+  if(shipBoarding){
+    shipBoarding.elapsed+=dt;time+=dt;
+    const t=Math.min(1,shipBoarding.elapsed/shipBoarding.duration),ease=t*t*(3-2*t);
+    player.x=shipBoarding.startX+(shipBoarding.targetX-shipBoarding.startX)*ease;
+    player.y=shipBoarding.startY+(shipBoarding.targetY-shipBoarding.startY)*ease;
+    player.anim+=dt*10;player.state='doorEnter';
+    if(t>=1){
+      world.campaignShip.boarded=true;
+      player.journeyTotals=player.journeyTotals||{score:player.score||0,kills:0,distance:0,seconds:0,phasesCompleted:1};
+      player.journeyTotals.phasesCompleted=Math.max(1,player.journeyTotals.phasesCompleted||1);
+      player.journeyTotals.score=Math.max(player.journeyTotals.score||0,player.score||0);
+      saveGame(player,world);hasSave=true;
+      window.location.href='./space-route-02.html?campaign=1';
+    }
+    input.endFrame();return;
+  }
   if(doorFade){
     if(!doorFade.switched){
       const duration=DOOR_FADE_DURATION*.62,progress=Math.min(1,doorFade.elapsed/duration),ease=progress*progress*(3-2*progress);
@@ -317,7 +341,7 @@ function update(dt){
     if(result.finished){saveGame(player,world);hasSave=true;}
     return;
   }
-  time+=dt;world.update(dt);if(noticeT>0)noticeT-=dt;
+  time+=dt;world.update(dt);if(player.journeyTotals){player.journeyTotals.seconds=(player.journeyTotals.seconds||0)+dt;player.journeyTotals.distance=(player.journeyTotals.distance||0)+Math.abs(player.vx||0)*dt;player.journeyTotals.score=Math.max(player.journeyTotals.score||0,player.score||0);}if(noticeT>0)noticeT-=dt;
   map=input.consumeMapToggle(map);
   if(input.consumeMinimapToggle(false)!==false){showMinimap=!showMinimap;try{localStorage.setItem('brumaflor-minimap-visible-v1',JSON.stringify(showMinimap));}catch{}}
   if(map){input.endFrame();return;}
@@ -336,15 +360,35 @@ function update(dt){
   const camera=easeCamera({x:camX,y:camY},player,dt);camX=camera.x;camY=camera.y;cameraState=clampCamera({...easeCameraZoom(cameraState,dt),x:camX,y:camY},ROOM,VIEW);camX=cameraState.x;camY=cameraState.y;
   if(Math.random()<.01){saveGame(player,world);hasSave=true;}input.endFrame();
 }
+function drawCampaignShip(){
+  const ship=world.campaignShip;
+  if(!ship?.unlocked||ship.room!==player.room)return;
+  const p=worldToScreen({x:ship.x,y:ship.y},cameraState,VIEW),g=renderer.g;
+  const near=Math.hypot((player.x+player.w/2)-(ship.x+ship.w/2),(player.y+player.h/2)-(ship.y+ship.h/2))<190;
+  g.save();g.translate(p.x,p.y);g.globalAlpha=.96;
+  const halo=g.createRadialGradient(ship.w/2,ship.h/2,8,ship.w/2,ship.h/2,116);
+  halo.addColorStop(0,'#73e9e655');halo.addColorStop(1,'#73e9e600');g.fillStyle=halo;g.fillRect(-24,-54,ship.w+48,ship.h+108);
+  g.fillStyle='#233d50';g.strokeStyle='#a9eee9';g.lineWidth=2;
+  g.beginPath();g.moveTo(0,ship.h*.72);g.lineTo(28,ship.h*.23);g.lineTo(67,ship.h*.08);g.lineTo(108,ship.h*.23);g.lineTo(ship.w,ship.h*.72);g.lineTo(ship.w-24,ship.h*.9);g.lineTo(24,ship.h*.9);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#9fece5';g.beginPath();g.moveTo(59,11);g.lineTo(91,25);g.lineTo(104,43);g.lineTo(46,43);g.closePath();g.fill();
+  g.fillStyle='#8df5ee';g.fillRect(10,ship.h*.73,22,5);g.fillRect(ship.w-32,ship.h*.73,22,5);
+  g.restore();
+  if(near){
+    g.save();g.fillStyle='#06121ee8';g.strokeStyle='#79e6df';g.lineWidth=1;g.fillRect(Math.max(12,p.x-30),Math.max(14,p.y-48),210,30);g.strokeRect(Math.max(12,p.x-30),Math.max(14,p.y-48),210,30);
+    g.fillStyle='#e6fffb';g.font='700 12px system-ui';g.textAlign='center';g.fillText('['+formatKey(input.bindings.interact)+'] EMBARCAR',Math.max(12,p.x-30)+105,Math.max(14,p.y-48)+19);g.restore();
+  }
+}
 function render(){
   const room=world.room(player.room);renderer.draw(room,player,world,combat,shots,camX,camY,time,{map,showMinimap,fireHeld:input.held('fire'),bindings:input.bindings,interactKey:formatKey(input.bindings.interact),doorPortalId:doorFade?.portal?.id||null,reducedFlashes,camera:cameraState});
+  drawCampaignShip();
   if(noticeT>0){
     const g=renderer.g,words=String(notice).split(/\s+/),lines=[];let line='';g.font='bold 10px system-ui';
     for(const word of words){const next=line?line+' '+word:word;if(g.measureText(next).width>670&&line){lines.push(line);line=word;}else line=next;}
     if(line)lines.push(line);const shown=lines.slice(0,2);renderer.rr(125,VIEW.h-72,710,60,8,'#07111ded','#5d9eaf');g.fillStyle='#dffaff';g.font='bold 10px system-ui';g.textAlign='center';
     shown.forEach((text,i)=>g.fillText(text,480,VIEW.h-48+i*14));g.textAlign='left';
   }
-  if(doorFade){const g=renderer.g;const progress=doorFade.elapsed/DOOR_FADE_DURATION;g.fillStyle=`rgba(2,7,13,${Math.max(0,Math.min(.84,Math.sin(progress*Math.PI)*.82))})`;g.fillRect(0,0,VIEW.w,VIEW.h);}
+  if(doorFade){const g=renderer.g;const progress=doorFade.elapsed/DOOR_FADE_DURATION;g.fillStyle='rgba(2,7,13,'+Math.max(0,Math.min(.84,Math.sin(progress*Math.PI)*.82))+')';g.fillRect(0,0,VIEW.w,VIEW.h);}
+  if(shipBoarding){const g=renderer.g,t=Math.min(1,shipBoarding.elapsed/shipBoarding.duration);g.fillStyle='rgba(1,5,12,'+(t*.92)+')';g.fillRect(0,0,VIEW.w,VIEW.h);}
   syncMenus();
 }
 function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(input.pause){if(checkpointMenuOpen){closeComputaflorMenu();}else if(state==='play'){state='pause';map=false;pauseMenuState=createPauseMenuState();pauseMenuDirty=true;syncMenus();pauseNavigation.querySelector('button')?.focus();}else if(state==='pause'){const result=backPausePage(pauseMenuState);if(result==='resume')resumeFromPause();else{pauseMenuDirty=true;renderPauseMenu();}}input.pause=false;}if(state==='play')update(dt);else if(state==='pause')input.endFrame();render();requestAnimationFrame(frame);}

@@ -189,3 +189,24 @@
 - [ ] **Step 5: Complete human visual QA and Safari iPhone landscape playtest.**
 - [ ] **Step 6: Open/refresh a draft PR targeting `feat/iphone-two-thumb-controls`, never `main`; do not merge.**
 - [ ] **Step 7: Report commit, CI, preview, test count, remaining risks and required human feedback.**
+
+
+## Etapa corretiva iPhone — 19 Dec 2026
+
+- [x] Diagnóstico do pipeline: Pages preview estava com checkout fixo em feat/space-route-02-tuning; branch de correção agora é escolhida por github.ref_name.
+- [x] Cache PWA incrementado de brumaflor-8-5-pwa-v2 para v3.
+- [x] Pause panel deslocado para a área abaixo da HUD superior e com rolagem interna em telas baixas.
+- [x] Viewport com 100dvh, safe areas e bloqueio de gestos multi-touch de zoom; canvas recalcula após visualViewport resize.
+- [x] Zoom cinematográfico interno removido; escala do mundo permanece 1:1.
+- [x] Limiar de gesto direito ajustado levemente: disparo 28→31 px, foco 32→35 px; double-tap preservado.
+- [x] Dificuldade do hub transmitida por query param e consumida pela engine; waves/patrols escalonadas para easy/normal/hard.
+- [x] Densidade de asteroides aumentada por objetos intercalados sem deslocar o índice 85 do núcleo secreto.
+- [x] Teste dedicado de guardrails iPhone e regressões de zoom/dificuldade atualizadas.
+- [x] Suíte completa Node 22 passou no run 50531969105, commit 0f56d03326abd5fae553d520dc7dbc75a43159bc.
+- [ ] Pages deploy do mesmo SHA ainda aguardando confirmação.
+- [ ] Arte vertical Terra→Titã não foi recuperada da biblioteca do gerador; integração permanece pendente e não deve ser declarada.
+- [ ] Playtest físico Safari iPhone landscape pendente.
+
+**Branch:** fix/space-route-02-iphone-density  
+**PR draft:** https://github.com/dragoproducoes-web/Brumaflor/pull/4  
+**Regra:** não mesclar até teste humano e aprovação expressa.

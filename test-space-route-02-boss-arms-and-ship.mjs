@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore,
+  createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead,
 } from './src/space/space-route-02-engine.js';
 import { getSpaceRouteShipSpriteFrame } from './src/space/space-route-02-renderer.js';
 
@@ -36,7 +36,11 @@ assert.equal(boss.phase, 3, 'crossing the core threshold must trigger the unstab
 assert.equal(boss.phaseLabel, 'NÚCLEO INSTÁVEL');
 assert.equal(boss.defeated, false, 'phase three must remain a playable final damage stage');
 assert.equal(damageBossCore(state, 210), true);
-assert.equal(boss.defeated, true, 'the final core reserve must still be defeated normally');
+assert.equal(boss.phase, 4, 'destroying the unstable core reveals the humanoid head');
+assert.equal(boss.defeated, false, 'the head is the final stage, not an instant victory');
+boss.vulnerability = 1.5;
+assert.equal(damageBossHead(state, 999), true);
+assert.equal(boss.defeated, true, 'the final head reserve must be defeated normally');
 
 // A fast projectile must damage a core crossed between its previous and current positions.
 const swept = createBossState(92);
@@ -80,4 +84,4 @@ const shipRenderer = rendererSource.match(/function drawShip\([\s\S]*?\n}\s*func
 assert.ok(shipRenderer, 'ship renderer must exist');
 assert.doesNotMatch(shipRenderer, /const blink|blink \?/i, 'ship rendering must not blink by hiding/reducing the main sprite');
 assert.match(shipRenderer, /g\.globalAlpha = 1/, 'main ship sprite must render at stable opacity');
-console.log('PASS: Lari dual-arm stages, core phase gate, swept projectile damage and stable ship sprite frames');
+console.log('PASS: Lari four-stage fight, core phase gate, swept projectile damage and stable ship sprite frames');

@@ -1,10 +1,21 @@
+export function createSpaceKeyboardGestureState() {
+  return { lastKPressAt: Number.NEGATIVE_INFINITY };
+}
+export function registerSpaceFocusTap(state, timestamp, repeat = false) {
+  if (!state || !Number.isFinite(timestamp) || repeat) return false;
+  const previous = state.lastKPressAt;
+  const doubleTap = Number.isFinite(previous) && timestamp >= previous && timestamp - previous <= 330;
+  state.lastKPressAt = doubleTap ? Number.NEGATIVE_INFINITY : timestamp;
+  return doubleTap;
+}
+
 const FLICK_MIN_DISTANCE = 42;
 const FLICK_DOMINANCE = 1.2;
 const FLICK_WINDOW_MS = 280;
 const JOYSTICK_RADIUS = 48;
 const JOYSTICK_DEAD_ZONE = 0.12;
-const FIRE_THRESHOLD = 28;
-const FOCUS_THRESHOLD = 32;
+const FIRE_THRESHOLD = 31;
+const FOCUS_THRESHOLD = 35;
 const TAP_MAX_MS = 320;
 const TAP_WINDOW_MS = 330;
 const TAP_DISTANCE = 18;
@@ -86,6 +97,11 @@ export function moveRightTouch(state, pointerId, x, y) {
   const dx = x - state.rightStart.x;
   const dy = y - state.rightStart.y;
   if (Math.hypot(dx, dy) >= TAP_DISTANCE) {
+    state.rightMoved = true;
+    state.previousTap = null;
+  }
+  if (dx <= -55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    state.specialPressed = true;
     state.rightMoved = true;
     state.previousTap = null;
   }
