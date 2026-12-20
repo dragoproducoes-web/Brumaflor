@@ -25,13 +25,13 @@ expected.forEach(([id,label,palette],i)=>{
   assert.ok(profile.parallaxPlanes.includes('deep-stars'));
   assert.ok(profile.parallaxPlanes.includes('near-debris'));
 });
-assert.deepEqual(SPACE_ROUTE_VIEW,{width:960,height:540,title:'TRAVESSIA VETORIAL · TERRA → SANGUE FRIO'});
+assert.deepEqual(SPACE_ROUTE_VIEW,{width:960,height:540,title:'TRAVESSIA VETORIAL · TERRA → FÄNG'});
 assert.deepEqual(mapSpacePointerToLogical({left:100,top:50,width:480,height:270},340,185),{x:480,y:270});
 assert.deepEqual(mapSpacePointerToLogical({left:0,top:0,width:1920,height:1080},960,540),{x:480,y:270});
 console.log('PASS: thirteen visual sector profiles, vertical parallax planes and fixed logical viewport');
 
 assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'earth-orbit' }, segmentEnteredAt: 0 }, 0), 1, 'Earth departure keeps a fixed 1:1 camera scale');
-assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10 }, 10), 1, 'Sangue Frio reveal keeps a fixed 1:1 camera scale');
+assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10 }, 10), 1, 'Fäng reveal keeps a fixed 1:1 camera scale');
 assert.equal(getSpaceRouteCameraZoom({ segment: { id: 'blood-cold-approach' }, segmentEnteredAt: 10, boss: { defeated: false } }, 10), 1, 'boss framing cannot zoom or crop the playfield');
 
 const fullEffects = getSpaceRouteEffectProfile(false);
@@ -63,4 +63,4 @@ console.log('PASS: world-aligned downward parallax and full-route photographic p
 
 const bloodColdStart = getBloodColdArrivalProfile(85000);
 const bloodColdEnd = getBloodColdArrivalProfile(96000);
-assert.ok(bloodColdStart.x > bloodColdEnd.x && bloodColdStart.y < bloodColdEnd.y && bloodColdStart.radius < bloodColdEnd.radius, 'Sangue Frio must approach from beyond the screen edge and grow into the final arrival');
+assert.ok(bloodColdStart.x > bloodColdEnd.x && bloodColdStart.y < bloodColdEnd.y && bloodColdStart.radius < bloodColdEnd.radius, 'Fäng must approach from beyond the screen edge and grow into the final arrival');
