@@ -14,7 +14,7 @@ const expected = [
   ['whale-migration','ROTA DE MIGRAÇÃO DAS BALEIAS','garden'],
   ['lari-first-manifestation','A PRIMEIRA FORMA','singularity'],
   ['nano-diamond-corridor','CORREDOR DE NANO-LOSANGOS','singularity'],
-  ['blood-cold-approach','APROXIMAÇÃO DE SANGUE FRIO','blood-cold'],
+  ['blood-cold-approach','APROXIMAÇÃO DE FÄNG','blood-cold'],
 ];
 const starts = [0,7000,14000,21000,28000,35000,42000,49000,56000,63000,70000,77000,85000];
 expected.forEach(([id,label,palette],i)=>{
