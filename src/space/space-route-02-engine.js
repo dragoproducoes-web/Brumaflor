@@ -473,7 +473,7 @@ function collectSpaceDrop(state, drop) {
 }
 export { collectSpaceDrop };
 
-export export function activateVectorShield(state) {
+export function activateVectorShield(state) {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.vectorShieldTimer > 0 || player.vectorEnergy < 50) return false;
   player.vectorEnergy = Math.max(0, player.vectorEnergy - 50);
