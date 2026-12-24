@@ -3,7 +3,7 @@ name: Deploy Brumaflor to GitHub Pages
 
 on:
   push:
-    branches: ["main", "feat/iphone-two-thumb-controls", "feat/space-route-02-tuning"]
+    branches: ["main", "feat/iphone-two-thumb-controls", "feat/space-route-02-tuning", "fix/space-route-02-asteroid-entry-ship-visibility"]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
       - name: Checkout active experimental preview
         uses: actions/checkout@v4
         with:
-          ref: feat/space-route-02-tuning
+          ref: fix/space-route-02-asteroid-entry-ship-visibility
           path: preview-source
 
       - name: Assemble Pages site

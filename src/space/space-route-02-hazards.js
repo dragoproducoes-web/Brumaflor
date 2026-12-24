@@ -1,4 +1,5 @@
 const PLAYFIELD_WIDTH = 960;
+export const SPACE_ASTEROID_EDGE_ENTRY_BUFFER = 48;
 const MAX_KNOCKBACK_X = 560;
 const MAX_KNOCKBACK_Y = 440;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -52,6 +53,26 @@ export function applyAsteroidImpactImpulse(player, impulse, playfield) {
   return true;
 }
 
+export function getRouteAsteroidVisualRadius(asteroid) {
+  if (!asteroid || !finite(asteroid.radius)) return 0;
+  const scale = finite(asteroid.depthScale) && asteroid.depthScale > 0 ? asteroid.depthScale : 1;
+  // The renderer scales the context and its local radius, so the true extent is r * scale².
+  return Math.max(0, asteroid.radius) * scale * scale;
+}
+
+export function positionRouteAsteroidAtEntryEdge(asteroid, playfieldWidth = PLAYFIELD_WIDTH, playfieldLeft = 0) {
+  if (!asteroid || !finite(playfieldWidth) || !finite(playfieldLeft) || playfieldWidth <= 0) return false;
+  const entrySide = asteroid.entrySide === 'left' || asteroid.entrySide === 'right'
+    ? asteroid.entrySide
+    : asteroid.vx > 0 ? 'left' : 'right';
+  asteroid.entrySide = entrySide;
+  const outsideDistance = getRouteAsteroidVisualRadius(asteroid) + SPACE_ASTEROID_EDGE_ENTRY_BUFFER;
+  asteroid.x = entrySide === 'left'
+    ? playfieldLeft - outsideDistance
+    : playfieldLeft + playfieldWidth + outsideDistance;
+  return true;
+}
+
 export function createRouteAsteroid(seed, index, worldY) {
   const numericSeed = Number.isFinite(Number(seed)) ? Number(seed) : 0;
   const numericIndex = Number.isSafeInteger(index) && index >= 0 ? index : 0;
@@ -77,9 +98,10 @@ export function createRouteAsteroid(seed, index, worldY) {
       : reward < .29 ? 'space-elemental'
         : lootKinds[Math.floor(random() * lootKinds.length)];
   const secret = massClass === 'colossal' && random() < .22;
-  return {
+  const asteroid = {
     id: `route02-asteroid-${numericIndex}`,
-    x: entersLeft ? -radius * 1.6 : PLAYFIELD_WIDTH + radius * 1.6,
+    entrySide: entersLeft ? 'left' : 'right',
+    x: 0,
     y: positionY, radius, w: radius * 2, h: radius * 2,
     massClass,
     vx: entersLeft ? speed : -speed,
@@ -96,6 +118,8 @@ export function createRouteAsteroid(seed, index, worldY) {
     depthScale: massClass === 'colossal' ? 1.5 : massClass === 'heavy' ? 1.32 : loot ? 1.24 : .76 + random() * .2,
     age: 0, destroyed: false,
   };
+  positionRouteAsteroidAtEntryEdge(asteroid);
+  return asteroid;
 }
 
 export const SPACE_ASTEROID_MASS_PROFILE = MASS_PROFILE;

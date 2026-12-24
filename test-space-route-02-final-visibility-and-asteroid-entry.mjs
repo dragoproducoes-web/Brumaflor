@@ -74,4 +74,27 @@ assert.equal(
 assert.equal(finalState.player.vectorEnergy, 100, 'rejecting an offscreen interception must not consume vector energy');
 assert.equal(finalState.player.vectorSequence, null, 'rejecting an offscreen interception must not start the sequence');
 
+// A fully reachable target remains eligible; the ship must stay inside the viewport
+// while the camera scrolls through the late route and the sequence returns to origin.
+const safeState = createSpaceRoute02({ seed: 904 });
+safeState.cameraY = 90000;
+safeState.waves = [];
+safeState.patrols = [];
+safeState.player.vectorEnergy = 100;
+safeState.enemies = [{
+  id: 'final-centered-threat', type: 'server-drone',
+  x: 440, y: safeState.cameraY + 220, w: 80, h: 80,
+  health: 50, maxHealth: 50, speed: 0, behavior: 'anchor',
+  firePattern: 'single-aimed', fireCooldown: 999, fireTelegraph: 0,
+  age: 0, phase: 0, hitFlash: 0, score: 100, lootChance: 0,
+  neutralUntilProvoked: false, provoked: false, destroyed: false,
+}];
+assert.equal(activateVectorRupture(safeState), true, 'reachable final-route targets must remain eligible');
+for (let frame = 0; frame < 45; frame++) {
+  updateSpaceRoute02(safeState, {}, 1 / 60);
+  assert.ok(safeState.player.screenY >= 0, 'ship top must never move above the viewport during Ruptura');
+  assert.ok(safeState.player.screenY + safeState.player.h <= 540, 'ship bottom must never move below the viewport during Ruptura');
+  if (!safeState.player.vectorSequence) break;
+}
+
 console.log('PASS: asteroid edge-entry visibility and final-route ship viewport contracts');

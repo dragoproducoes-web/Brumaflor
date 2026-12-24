@@ -63,3 +63,12 @@
 - Hub Central de fases permite Jornada Principal e Travessia Vetorial; o acesso à fase espacial fica deliberadamente livre nesta build.
 - Menu da fase espacial recebeu Resumo, Mapa da Rota, Arsenal, Controles, Ajustes e retorno ao Hub.
 - QA da revisão: 160/160 testes, `node --check` integral, `git diff --check` e HTTP 200. Chromium headless ficou bloqueado antes da captura; sem playtest humano declarado.
+
+
+## Correção isolada da rota final — 24 de dezembro de 2026
+- Asteroides passam a nascer completamente fora do limite visível, considerando a extensão real do desenho (raio × escala de profundidade aplicada pelo renderer) e uma margem de entrada de 48 px.
+- O asteroide colossal secreto (índice 85) recalcula sua posição depois do aumento de raio e escala.
+- A Ruptura Vetorial só seleciona alvos cujo ponto de interceptação comporte o corpo inteiro da nave dentro do playfield.
+- Durante a animação da Ruptura, a posição da nave é limitada ao viewport após cada interpolação, mantendo as coordenadas de mundo e tela sincronizadas.
+- Não foram alterados sprites, zoom de câmera, armas, dano, custo/cooldown do dash, física geral ou controles da primeira fase.
+- Testes de regressão adicionados para os dois defeitos; publicação limitada ao preview da rota 02.
