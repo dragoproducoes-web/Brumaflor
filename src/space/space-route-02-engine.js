@@ -231,7 +231,7 @@ function updateAsteroids(state, dt) {
   const verticalCullPadding = 48;
   state.asteroids = state.asteroids.filter(asteroid => {
     if (asteroid.destroyed) return false;
-    const visualRadius = getRouteAsteroidVisualRadius(asteroid);
+    const visualRadius = Math.ceil(getRouteAsteroidVisualRadius(asteroid));
     // Keep large rocks/halos alive while their offscreen entry buffer crosses the edge.
     const stillNearHorizontalPlayfield =
       asteroid.x + visualRadius >= field.x - horizontalCullPadding &&
