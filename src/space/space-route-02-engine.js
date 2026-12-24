@@ -1,6 +1,6 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
-import { createRouteAsteroid, positionRouteAsteroidAtEntryEdge, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { createRouteAsteroid, positionRouteAsteroidAtEntryEdge, getRouteAsteroidVisualRadius, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
 import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
 
@@ -226,7 +226,21 @@ function updateAsteroids(state, dt) {
       state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
     }
   }
-  state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
+  const field = SPACE_ROUTE_02.playfield;
+  const horizontalCullPadding = 48;
+  const verticalCullPadding = 48;
+  state.asteroids = state.asteroids.filter(asteroid => {
+    if (asteroid.destroyed) return false;
+    const visualRadius = getRouteAsteroidVisualRadius(asteroid);
+    // Keep large rocks/halos alive while their offscreen entry buffer crosses the edge.
+    const stillNearHorizontalPlayfield =
+      asteroid.x + visualRadius >= field.x - horizontalCullPadding &&
+      asteroid.x - visualRadius <= field.x + field.width + horizontalCullPadding;
+    const stillNearVerticalPlayfield =
+      asteroid.y + visualRadius >= state.cameraY + field.y - verticalCullPadding &&
+      asteroid.y - visualRadius <= state.cameraY + field.y + field.height + verticalCullPadding;
+    return stillNearHorizontalPlayfield && stillNearVerticalPlayfield;
+  });
 }
 
 function destroyAsteroid(state, asteroid) {

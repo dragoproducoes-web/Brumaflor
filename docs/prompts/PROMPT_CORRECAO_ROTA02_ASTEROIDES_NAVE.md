@@ -23,7 +23,7 @@ Corrigir exclusivamente dois defeitos observados na segunda fase espacial:
 - Cada asteroide deve começar inteiramente fora da tela, no lado indicado por sua velocidade horizontal.
 - Calcular a extensão real usada pelo renderer, incluindo halo para asteroides colossais/secretos, e manter uma margem mínima de 48 unidades lógicas além da borda.
 - Recalcular a posição inicial após qualquer override de raio/escala; em especial, o asteroide secreto de índice 85.
-- O asteroide só deve ficar visível depois de cruzar fisicamente a extremidade. Não criar pop-in, teleporte, respawn ou reposicionamento no meio da trajetória.
+- O filtro de remoção/culling precisa considerar a mesma extensão visual; não pode apagar um asteroide grande enquanto ele ainda está atravessando a margem de entrada. Só remover depois que corpo e halo saírem integralmente do campo mais a margem. O asteroide só deve ficar visível depois de cruzar fisicamente a extremidade. Não criar pop-in, teleporte, respawn ou reposicionamento no meio da trajetória.
 - Não alterar o tamanho visual atual dos asteroides para esconder o problema.
 
 ## Requisitos para a nave
