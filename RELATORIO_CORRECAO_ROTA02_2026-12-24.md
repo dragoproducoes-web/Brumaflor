@@ -1,10 +1,9 @@
 # Relatório técnico — correção da Travessia Vetorial (Rota 02)
 
-**Data:** 24 de dezembro de 2026  
-**Repositório:** `dragoproducoes-web/Brumaflor`  
-**Branch:** `fix/space-route-02-asteroid-entry-ship-visibility`  
-**Base:** `feat/space-route-02-tuning`  
-**Commit verificado:** `7499206ed90251c4cb543e8373e1085d6b1caca2`
+**Data:** 24 de dezembro de 2026
+**Repositório:** `dragoproducoes-web/Brumaflor`
+**Branch:** `fix/space-route-02-asteroid-entry-ship-visibility`
+**Base:** `feat/space-route-02-tuning`
 
 ## 1. Escopo
 
@@ -66,5 +65,5 @@ O teste novo valida:
 
 ## 6. Publicação
 
-Preview experimental: `/preview/space-route-02.html`  
+Preview experimental: `/preview/space-route-02.html`
 Versão oficial em `main`: preservada.
