@@ -56,8 +56,10 @@ export function applyAsteroidImpactImpulse(player, impulse, playfield) {
 export function getRouteAsteroidVisualRadius(asteroid) {
   if (!asteroid || !finite(asteroid.radius)) return 0;
   const scale = finite(asteroid.depthScale) && asteroid.depthScale > 0 ? asteroid.depthScale : 1;
-  // The renderer scales the context and its local radius, so the true extent is r * scale².
-  return Math.max(0, asteroid.radius) * scale * scale;
+  // drawSpaceAsteroids scales both its local radius and the canvas context.
+  const bodyExtent = Math.max(0, asteroid.radius) * scale * scale;
+  // Colossal/secret rocks also render a 1.6× radial glow that must enter from offscreen too.
+  return bodyExtent * (asteroid.massClass === 'colossal' || asteroid.secret ? 1.6 : 1);
 }
 
 export function positionRouteAsteroidAtEntryEdge(asteroid, playfieldWidth = PLAYFIELD_WIDTH, playfieldLeft = 0) {

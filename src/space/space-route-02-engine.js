@@ -608,9 +608,6 @@ function updateVectorRupture(state, dt) {
     player.y = leg.fromY + (leg.toY - leg.fromY) * eased;
     player.screenY = player.y - state.cameraY;
   }
-  player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
-  if (player.vectorTrail.length > 18) player.vectorTrail.shift();
-
   if (t >= 1) {
     player.x = leg.toX;
     if (leg.screenSpace) { player.screenY = leg.toScreenY; player.y = state.cameraY + player.screenY; }
@@ -639,6 +636,8 @@ function updateVectorRupture(state, dt) {
   player.x = clamp(player.x, field.x, field.x + field.width - player.w);
   player.screenY = clamp(player.y - state.cameraY, field.y, field.y + field.height - player.h);
   player.y = state.cameraY + player.screenY;
+  player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
+  if (player.vectorTrail.length > 18) player.vectorTrail.shift();
 }
 
 function defeatEnemy(state, enemy, { awardVectorEnergy = true } = {}) {

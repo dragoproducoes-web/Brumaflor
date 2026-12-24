@@ -4,7 +4,7 @@ import {
   activateVectorRupture,
   updateSpaceRoute02,
 } from './src/space/space-route-02-engine.js';
-import { createRouteAsteroid } from './src/space/space-route-02-hazards.js';
+import { createRouteAsteroid, getRouteAsteroidVisualRadius } from './src/space/space-route-02-hazards.js';
 
 const PLAYFIELD_WIDTH = 960;
 const ENTRY_BUFFER = 48;
@@ -16,7 +16,7 @@ let enlargedAsteroids = 0;
 for (let seed = 1; seed <= 32; seed++) {
   for (let index = 0; index < 12; index++) {
     const asteroid = createRouteAsteroid(seed, index, 14000 + index * 420);
-    const visualRadius = asteroid.radius * asteroid.depthScale * asteroid.depthScale;
+    const visualRadius = getRouteAsteroidVisualRadius(asteroid);
     if (asteroid.depthScale > 1.05) enlargedAsteroids++;
     if (asteroid.vx > 0) {
       assert.ok(
@@ -44,7 +44,7 @@ specialState.patrols = [];
 updateSpaceRoute02(specialState, {}, 0);
 const special = specialState.asteroids.find(asteroid => asteroid.id === 'route02-asteroid-85');
 assert.ok(special, 'the guaranteed colossal asteroid must still spawn');
-const specialVisualRadius = special.radius * special.depthScale * special.depthScale;
+const specialVisualRadius = getRouteAsteroidVisualRadius(special);
 if (special.vx > 0) {
   assert.ok(special.x + specialVisualRadius <= -ENTRY_BUFFER, 'the enlarged secret asteroid must not pop in from inside the left edge');
 } else {
