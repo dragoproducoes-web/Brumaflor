@@ -228,7 +228,6 @@ function updateAsteroids(state, dt) {
   }
   const field = SPACE_ROUTE_02.playfield;
   const horizontalCullPadding = 48;
-  const verticalCullPadding = 48;
   state.asteroids = state.asteroids.filter(asteroid => {
     if (asteroid.destroyed) return false;
     const visualRadius = Math.ceil(getRouteAsteroidVisualRadius(asteroid));
@@ -236,10 +235,11 @@ function updateAsteroids(state, dt) {
     const stillNearHorizontalPlayfield =
       asteroid.x + visualRadius >= field.x - horizontalCullPadding &&
       asteroid.x - visualRadius <= field.x + field.width + horizontalCullPadding;
-    const stillNearVerticalPlayfield =
-      asteroid.y + visualRadius >= state.cameraY + field.y - verticalCullPadding &&
-      asteroid.y - visualRadius <= state.cameraY + field.y + field.height + verticalCullPadding;
-    return stillNearHorizontalPlayfield && stillNearVerticalPlayfield;
+    // Keep the previous vertical lifetime window; only horizontal culling needs the full visual radius.
+    const insideVerticalSpawnWindow =
+      asteroid.y > state.cameraY - 220 &&
+      asteroid.y < state.cameraY + 760;
+    return stillNearHorizontalPlayfield && insideVerticalSpawnWindow;
   });
 }
 
