@@ -1,6 +1,6 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
-import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
+import { createRouteAsteroid, positionRouteAsteroidAtEntryEdge, getRouteAsteroidVisualRadius, getAsteroidImpactImpulse, applyAsteroidImpactImpulse } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
 import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
 
@@ -151,6 +151,8 @@ function spawnRouteAsteroids(state) {
         lootAmount: 1, weapon: 'phase-lance', secret: true, depthScale: 1.55,
       });
     }
+    // Recompute after the colossal-secret override so its larger rendered silhouette also starts offscreen.
+    positionRouteAsteroidAtEntryEdge(asteroid, SPACE_ROUTE_02.playfield.width, SPACE_ROUTE_02.playfield.x);
     state.asteroids.push(asteroid);
     state.spawnedAsteroids.push(index);
   }
@@ -224,7 +226,21 @@ function updateAsteroids(state, dt) {
       state.cameraEvents.push({ type: 'asteroid-impact', asteroidId: asteroid.id, massClass: asteroid.massClass, impulseX: impulse.x, impulseY: impulse.y, at: state.elapsed });
     }
   }
-  state.asteroids = state.asteroids.filter(asteroid => !asteroid.destroyed && asteroid.x > -180 && asteroid.x < 1140 && asteroid.y > state.cameraY - 220 && asteroid.y < state.cameraY + 760);
+  const field = SPACE_ROUTE_02.playfield;
+  const horizontalCullPadding = 48;
+  state.asteroids = state.asteroids.filter(asteroid => {
+    if (asteroid.destroyed) return false;
+    const visualRadius = Math.ceil(getRouteAsteroidVisualRadius(asteroid));
+    // Keep large rocks/halos alive while their offscreen entry buffer crosses the edge.
+    const stillNearHorizontalPlayfield =
+      asteroid.x + visualRadius >= field.x - horizontalCullPadding &&
+      asteroid.x - visualRadius <= field.x + field.width + horizontalCullPadding;
+    // Keep the previous vertical lifetime window; only horizontal culling needs the full visual radius.
+    const insideVerticalSpawnWindow =
+      asteroid.y > state.cameraY - 220 &&
+      asteroid.y < state.cameraY + 760;
+    return stillNearHorizontalPlayfield && insideVerticalSpawnWindow;
+  });
 }
 
 function destroyAsteroid(state, asteroid) {
@@ -449,23 +465,40 @@ function collectSpaceDrop(state, drop) {
 }
 export { collectSpaceDrop };
 
+function canMoveShipToVectorTarget(state, position) {
+  const player = state?.player;
+  const field = SPACE_ROUTE_02.playfield;
+  if (!player || !position || ![player.w, player.h, position.x, position.y, state.cameraY].every(finite)) return false;
+  const targetLeft = position.x - player.w / 2;
+  const targetTop = position.y - player.h / 2 - state.cameraY;
+  return targetLeft >= field.x &&
+    targetLeft <= field.x + field.width - player.w &&
+    targetTop >= field.y &&
+    targetTop <= field.y + field.height - player.h;
+}
+
 export function activateVectorRupture(state) {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.vectorActive > 0 || player.vectorEnergy < 100) return false;
   const field = SPACE_ROUTE_02.playfield;
-  const visible = state.enemies.filter(enemy => enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked) && enemy.x + enemy.w > field.x && enemy.x < field.x + field.width && enemy.y >= state.cameraY + field.y - 40 && enemy.y <= state.cameraY + field.y + field.height)
-    .sort((a, b) => Math.hypot(center(a).x - center(player).x, center(a).y - center(player).y) - Math.hypot(center(b).x - center(player).x, center(b).y - center(player).y));
+  const visible = state.enemies.filter(enemy => {
+    if (enemy.health <= 0 || (enemy.neutralUntilProvoked && !enemy.provoked)) return false;
+    const position = center(enemy);
+    const intersectsViewport = enemy.x + enemy.w > field.x && enemy.x < field.x + field.width &&
+      enemy.y + enemy.h > state.cameraY + field.y && enemy.y < state.cameraY + field.y + field.height;
+    return intersectsViewport && canMoveShipToVectorTarget(state, position);
+  }).sort((a, b) => Math.hypot(center(a).x - center(player).x, center(a).y - center(player).y) - Math.hypot(center(b).x - center(player).x, center(b).y - center(player).y));
   const targets = visible.map(enemy => enemy.id);
   const boss = state.boss;
   if (boss && !boss.defeated && boss.vulnerability > 0) {
     if (boss.phase === 1) {
       for (const side of ['left', 'right']) {
         const arm = boss.arms[side]; const box = arm?.hitbox;
-        if (box && !arm.destroyed && box.x + box.w > field.x && box.x < field.x + field.width && box.y >= state.cameraY + field.y - 40 && box.y <= state.cameraY + field.y + field.height) targets.push(`boss-${side}-arm`);
+        if (box && !arm.destroyed && canMoveShipToVectorTarget(state, { x: box.x + box.w / 2, y: box.y + box.h / 2 })) targets.push(`boss-${side}-arm`);
       }
     } else {
       const core = boss.core;
-      if (core && core.x + core.w > field.x && core.x < field.x + field.width && core.y >= state.cameraY + field.y - 40 && core.y <= state.cameraY + field.y + field.height) targets.push('boss-core');
+      if (core && canMoveShipToVectorTarget(state, { x: core.x + core.w / 2, y: core.y + core.h / 2 })) targets.push('boss-core');
     }
   }
   if (targets.length === 0) return false;
@@ -589,9 +622,6 @@ function updateVectorRupture(state, dt) {
     player.y = leg.fromY + (leg.toY - leg.fromY) * eased;
     player.screenY = player.y - state.cameraY;
   }
-  player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
-  if (player.vectorTrail.length > 18) player.vectorTrail.shift();
-
   if (t >= 1) {
     player.x = leg.toX;
     if (leg.screenSpace) { player.screenY = leg.toScreenY; player.y = state.cameraY + player.screenY; }
@@ -614,6 +644,14 @@ function updateVectorRupture(state, dt) {
     player.vectorLeg = null;
     if (sequence.index >= player.vectorTargets.length) sequence.phase = 'return';
   }
+  // The camera keeps scrolling during the sequence. Clamp the ship's screen-space body
+  // after every outbound/return interpolation so a moving target cannot carry it offscreen.
+  const field = SPACE_ROUTE_02.playfield;
+  player.x = clamp(player.x, field.x, field.x + field.width - player.w);
+  player.screenY = clamp(player.y - state.cameraY, field.y, field.y + field.height - player.h);
+  player.y = state.cameraY + player.screenY;
+  player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
+  if (player.vectorTrail.length > 18) player.vectorTrail.shift();
 }
 
 function defeatEnemy(state, enemy, { awardVectorEnergy = true } = {}) {
