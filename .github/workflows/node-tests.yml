@@ -17,9 +17,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check changed JavaScript syntax
+        run: |
+          set -e
+          node --check src/space/space-route-02-hazards.js
+          node --check src/space/space-route-02-engine.js
+      - name: Check patch whitespace
+        run: git diff --check HEAD^ HEAD
       - name: Run complete native Node test suite
         run: |
           set -e

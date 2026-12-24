@@ -66,7 +66,7 @@
 
 
 ## Correção isolada da rota final — 24 de dezembro de 2026
-- Asteroides passam a nascer completamente fora do limite visível, considerando a extensão real do desenho (raio × escala de profundidade aplicada pelo renderer) e uma margem de entrada de 48 px.
+- Asteroides passam a nascer completamente fora do limite visível, considerando o raio × escala² aplicado pelo renderer e o halo de 1,6× das rochas colossais/secretas; a distância é arredondada para fora para evitar entrada por erro de precisão, com margem mínima de 48 px.
 - O asteroide colossal secreto (índice 85) recalcula sua posição depois do aumento de raio e escala.
 - A Ruptura Vetorial só seleciona alvos cujo ponto de interceptação comporte o corpo inteiro da nave dentro do playfield.
 - Durante a animação da Ruptura, a posição da nave é limitada ao viewport após cada interpolação, mantendo as coordenadas de mundo e tela sincronizadas.

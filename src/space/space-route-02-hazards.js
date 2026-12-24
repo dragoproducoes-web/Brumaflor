@@ -68,7 +68,8 @@ export function positionRouteAsteroidAtEntryEdge(asteroid, playfieldWidth = PLAY
     ? asteroid.entrySide
     : asteroid.vx > 0 ? 'left' : 'right';
   asteroid.entrySide = entrySide;
-  const outsideDistance = getRouteAsteroidVisualRadius(asteroid) + SPACE_ASTEROID_EDGE_ENTRY_BUFFER;
+  // Round outward so floating-point precision can never pull an edge inside the viewport.
+  const outsideDistance = Math.ceil(getRouteAsteroidVisualRadius(asteroid) + SPACE_ASTEROID_EDGE_ENTRY_BUFFER);
   asteroid.x = entrySide === 'left'
     ? playfieldLeft - outsideDistance
     : playfieldLeft + playfieldWidth + outsideDistance;
