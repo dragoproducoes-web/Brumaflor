@@ -5,10 +5,12 @@ on:
     branches:
       - feat/iphone-two-thumb-controls
       - feat/space-route-02-tuning
+      - fix/space-route-02-asteroid-entry-ship-visibility
   pull_request:
     branches:
       - main
       - feat/iphone-two-thumb-controls
+      - feat/space-route-02-tuning
 
 jobs:
   node-tests:
