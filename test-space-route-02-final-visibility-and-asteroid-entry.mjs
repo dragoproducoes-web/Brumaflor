@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   createSpaceRoute02,
   activateVectorRupture,
+  updateSpaceRoute02,
 } from './src/space/space-route-02-engine.js';
 import { createRouteAsteroid } from './src/space/space-route-02-hazards.js';
 
@@ -39,11 +40,8 @@ const specialState = createSpaceRoute02({ seed: 702 });
 specialState.cameraY = specialWorldY - 300;
 specialState.waves = [];
 specialState.patrols = [];
-updateSpecialSpawn(specialState);
-function updateSpecialSpawn(state) {
-  // A zero-delta update runs the normal spawn pipeline without changing the camera.
-  return import('./src/space/space-route-02-engine.js').then(({ updateSpaceRoute02 }) => updateSpaceRoute02(state, {}, 0));
-}
+// A zero-delta update runs the normal spawn pipeline without changing the camera.
+updateSpaceRoute02(specialState, {}, 0);
 const special = specialState.asteroids.find(asteroid => asteroid.id === 'route02-asteroid-85');
 assert.ok(special, 'the guaranteed colossal asteroid must still spawn');
 const specialVisualRadius = special.radius * special.depthScale * special.depthScale;
