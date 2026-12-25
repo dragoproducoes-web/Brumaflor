@@ -135,10 +135,7 @@ export class Renderer{
   g.globalAlpha=1;const grd=g.createLinearGradient(0,0,0,VIEW.h);
   grd.addColorStop(0,'#02050a16');grd.addColorStop(1,'#02050a99');g.fillStyle=grd;g.fillRect(0,0,VIEW.w,VIEW.h);
  }
-  // Distant silhouettes remain as a restrained foreground depth layer.
-  for(let layer=0;layer<2;layer++){const speed=[.18,.34][layer],base=[330,440][layer];g.fillStyle=[th.far,th.mid][layer];g.globalAlpha=layer===0?.42:.28;for(let i=-2;i<13;i++){let x=((i*137-cx*speed)%(VIEW.w+160));if(x<-100)x+=VIEW.w+160;let h=70+((i*71+room.gx*19+room.gy*31+layer*43)%150);g.fillRect(x,base-h,35+(i*29%75),h+180);}}g.globalAlpha=1;
-  g.globalAlpha=.16;g.fillStyle=th.glow;for(let i=0;i<26;i++){let x=(i*71-cx*.3+t*(i%3+1)*3)%(VIEW.w+20);if(x<0)x+=VIEW.w;g.beginPath();g.arc(x,(i*47+t*(i%2?4:-3))%VIEW.h,1.4+(i%3),0,Math.PI*2);g.fill();}g.globalAlpha=1;const grd=g.createLinearGradient(0,0,0,VIEW.h);grd.addColorStop(0,'#02050a16');grd.addColorStop(1,'#02050a99');g.fillStyle=grd;g.fillRect(0,0,VIEW.w,VIEW.h);
- }
+
  tile(q,theme,platforms=[]){
   const g=this.g,colors={ground:['#263c32','#526c4a','#a6bd7b'],stone:['#35483b','#657351','#b5c58b'],metal:['#36463b','#62725a','#aab98b'],upper:['#30483d','#607755','#a9c58c'],ceiling:['#192b26','#3e5544','#829b70'],root:['#294a39','#638056','#b8cf86'],waterfloor:['#24464a','#4b7770','#9bc9a0'],lavafloor:['#3e4030','#6c7547','#d2a16a'],bridge:['#2c493b','#637b57','#b6c991'],reactor:['#394337','#6e7850','#c5b77b'],core:['#34483c','#657b5c','#c1d09a'],gate:['#25463c','#4e7963','#9de6c5'],barrier:['#263d32','#526746','#a7b97b']};
   const c=colors[q.kind]||colors.stone,ground=q.y>=ROOM.h-100&&q.h>=50,ceiling=q.kind==='ceiling',barrier=q.kind==='barrier',vertical=q.h>70&&!ground&&!ceiling;
