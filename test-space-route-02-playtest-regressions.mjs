@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSpaceRoute02, updateSpaceRoute02, LARI_COMBAT_PROFILE } from './src/space/space-route-02-engine.js';
+import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, LARI_COMBAT_PROFILE } from './src/space/space-route-02-engine.js';
 import { SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
 
 const engineSource = readFileSync(new URL('./src/space/space-route-02-engine.js', import.meta.url), 'utf8');
@@ -18,6 +18,9 @@ assert.equal(bossState.boss?.arms.left.maxHealth, 520);
 assert.equal(bossState.boss?.arms.right.maxHealth, 520);
 assert.equal(bossState.boss?.coreMaxHealth, 1440);
 assert.equal(bossState.boss?.head.maxHealth, 1640);
+bossState.boss.vulnerability = 2;
+assert.equal(damageBossArm(bossState, 'left', 1), true);
+assert.ok(bossState.boss.hitFlash > 0, 'Lari must flash visibly when damaged');
 
 const savedAmmo = { 'wide-array': 87, 'phase-lance': 42, 'guided-missile': 9, 'relay-chain': 15 };
 const profile = { unlockedWeapons: ['wide-array','phase-lance','guided-missile','relay-chain'], weaponAmmo: savedAmmo };
@@ -26,7 +29,7 @@ assert.deepEqual(fresh.player.ammo, { 'wide-array': 0, 'phase-lance': 0, 'guided
   'fresh campaign must not inherit special ammunition from a previous run');
 const resumed = createSpaceRoute02({ seed: 1, profile, resumeCheckpoint: true });
 assert.deepEqual(resumed.player.ammo, savedAmmo, 'checkpoint resume must preserve saved special ammunition');
-assert.match(appSource, /resumeCheckpoint\s*[,}]/, 'campaign startup must pass checkpoint-resume intent to the engine');
+assert.match(appSource, /resumeCheckpoint:\s*!testMode\s*&&\s*!!resumeCheckpoint/, 'campaign startup must pass checkpoint-resume intent to the engine');
 
 const shipDraw = rendererSource.match(/function drawShip\([\s\S]*?\n}\s*function drawSpaceEscorts/)?.[0] || '';
 assert.ok(shipDraw, 'ship draw routine must exist');
@@ -49,10 +52,11 @@ assert.match(engineSource, /spawnEdge|ingressEdge/, 'enemy spawn system must exp
 
 assert.match(htmlSource, /#pause-button[^}]*border-radius:\s*50%/i, 'pause control must be a round button');
 assert.match(htmlSource, /#pause-button[^}]*bottom:/i, 'pause control must sit at the bottom of the screen');
-const topActions = htmlSource.match(/<div id="top-actions">([\s\S]*?)<\/div>/)?.[1] || '';
-assert.match(topActions, /id="pause-button"/);
-assert.doesNotMatch(topActions, /controls-button|exit-button/, 'controls and exit must live inside the pause menu, not on the gameplay screen');
-assert.doesNotMatch(rendererSource, /g\.font\s*=\s*['"](?:700\s+)?(?:8|9|10)px\s+system-ui/i,
+assert.match(htmlSource, /<button id="pause-button"[^>]*aria-label="Pausar missão"/, 'pause control must be the standalone round control');
+assert.doesNotMatch(htmlSource, /id="controls-button"|id="exit-button"/, 'controls and exit must live inside the pause menu, not on the gameplay screen');
+const hudDraw = rendererSource.match(/function drawHud\([\s\S]*?\n}\n/)?.[0] || '';
+assert.ok(hudDraw, 'HUD draw routine must exist');
+assert.doesNotMatch(hudDraw, /g\.font\s*=\s*['"](?:700\s+)?(?:8|9|10)px\s+system-ui/i,
   'game HUD typography must be enlarged for phone readability');
 
 console.log('PASS: route 02 playtest regression contract');

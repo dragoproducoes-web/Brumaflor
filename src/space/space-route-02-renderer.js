@@ -863,6 +863,12 @@ function drawBoss(g, boss, cameraY, time) {
     g.beginPath();g.moveTo(-19,42);g.lineTo(0,48);g.lineTo(19,42);g.stroke();
     g.restore();
   }
+  if ((boss.hitFlash || 0) > 0) {
+    g.save(); g.globalCompositeOperation = 'screen';
+    g.globalAlpha = Math.min(0.42, boss.hitFlash * 2.4);
+    g.fillStyle = '#e8fff9'; g.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
+    g.restore();
+  }
   g.restore();
   g.save();
   g.font = '700 10px system-ui'; g.textAlign = 'center';
@@ -911,8 +917,8 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
   if (useShipSprite) {
     g.globalAlpha = 1;
     if (damaged) {
-      g.globalAlpha = .28 + Math.sin(time * 18) * .08;
-      g.strokeStyle = '#bafaff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 43, 48, 0, 0, TAU); g.stroke();
+      g.globalAlpha = 1;
+      g.save(); g.globalAlpha = .52; g.strokeStyle = '#bafaff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 43, 48, 0, 0, TAU); g.stroke(); g.restore();
     }
   } else {
     const bankAngle = bank * .22;
@@ -1077,77 +1083,77 @@ function drawHud(g, state, segment) {
   g.beginPath(); g.moveTo(282, 9); g.lineTo(282, 63); g.moveTo(678, 9); g.lineTo(678, 63); g.stroke();
 
   // LEFT — hull, armor, lives, bombs and vector energy.
-  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 13px system-ui';
   g.fillText('CASCO', left.x, 15);
   if (p.infiniteHealth && state.testMode) {
-    g.fillStyle = '#baffec'; g.font = '900 11px system-ui'; g.fillText('INF', left.x + 42, 15);
+    g.fillStyle = '#baffec'; g.font = '900 16px system-ui'; g.fillText('INF', left.x + 42, 15);
   } else {
     for (let i = 0; i < p.maxHealth; i++) {
       g.fillStyle = i < p.health ? '#ff8c9a' : '#26384b';
-      g.fillRect(left.x + 43 + i * 13, 8, 9, 7);
+      g.fillRect(left.x + 43 + i * 13, 8, 11, 10);
     }
   }
-  g.fillStyle = '#d5e5ec'; g.font = '700 8px system-ui';
+  g.fillStyle = '#d5e5ec'; g.font = '700 13px system-ui';
   g.fillText(`VIDAS ${p.lives} · BOMBAS ${p.bombs}`, left.x + 120, 15);
   g.fillStyle = '#9bb5c5'; g.fillText(`BLINDAGEM ${p.armor}/${p.maxArmor}`, left.x, 31);
-  g.fillStyle = '#152b3c'; g.fillRect(left.x + 91, 25, 68, 6);
+  g.fillStyle = '#152b3c'; g.fillRect(left.x + 91, 25, 68, 9);
   g.fillStyle = '#6caed0'; g.fillRect(left.x + 91, 25, 68 * (p.maxArmor ? p.armor / p.maxArmor : 0), 6);
   g.fillStyle = '#9bb5c5'; g.fillText('VETOR', left.x, 49);
   const vectorX = left.x + 43, vectorY = 43, vectorW = 150;
-  g.fillStyle = '#152b3c'; g.fillRect(vectorX, vectorY, vectorW, 7);
+  g.fillStyle = '#152b3c'; g.fillRect(vectorX, vectorY, vectorW, 10);
   g.fillStyle = p.vectorEnergy >= p.vectorMax ? '#b7fff3' : '#72d9d5';
   g.fillRect(vectorX, vectorY, vectorW * clamp(p.vectorEnergy / p.vectorMax, 0, 1), 7);
   g.strokeStyle = '#83c8c4'; g.strokeRect(vectorX, vectorY, vectorW, 7);
-  g.fillStyle = '#e1f5f2'; g.font = '700 8px system-ui'; g.fillText(`${Math.floor(p.vectorEnergy)}%`, vectorX + vectorW + 7, 50);
+  g.fillStyle = '#e1f5f2'; g.font = '700 13px system-ui'; g.fillText(`${Math.floor(p.vectorEnergy)}%`, vectorX + vectorW + 7, 50);
 
   // CENTER — phase, current sector and boss health.
-  g.textAlign = 'center'; g.fillStyle = '#a5d5dd'; g.font = '800 10px system-ui';
+  g.textAlign = 'center'; g.fillStyle = '#a5d5dd'; g.font = '800 15px system-ui';
   g.fillText('TRAVESSIA VETORIAL', center.x + center.width / 2, 17);
-  g.fillStyle = '#f1dfb5'; g.font = '700 9px system-ui';
+  g.fillStyle = '#f1dfb5'; g.font = '700 14px system-ui';
   g.fillText(segment.label, center.x + center.width / 2, 32);
   const progress = Math.min(100, Math.round(state.cameraY / state.routeLength * 100));
   if (state.boss && !state.boss.defeated) {
     g.fillStyle = state.boss.vulnerability > 0 ? '#c8fff2' : '#b9cbd5';
-    g.font = '700 8px system-ui';
+    g.font = '700 13px system-ui';
     const phaseLabel = state.boss.phase === 1 ? 'FASE 1 · BRAÇOS' : state.boss.phase === 2 ? 'FASE 2 · NÚCLEO' : 'FASE 3 · NÚCLEO INSTÁVEL';
     const targetLabel = state.boss.phase === 1
       ? `BRAÇO E ${state.boss.arms.left.destroyed ? '✓' : Math.ceil(state.boss.arms.left.health)}  ·  BRAÇO D ${state.boss.arms.right.destroyed ? '✓' : Math.ceil(state.boss.arms.right.health)}`
       : `${phaseLabel} · ${state.boss.vulnerability > 0 ? 'EXPOSTO' : 'PROTEGIDO'}`;
     g.fillText(targetLabel, center.x + center.width / 2, 46);
     const barW = 236, barX = center.x + (center.width - barW) / 2, barY = 54;
-    g.fillStyle = '#1b2a37'; g.fillRect(barX, barY, barW, 8);
+    g.fillStyle = '#1b2a37'; g.fillRect(barX, barY, barW, 11);
     g.fillStyle = '#83d6c7'; g.fillRect(barX, barY, barW * clamp(state.boss.health / state.boss.maxHealth, 0, 1), 8);
     g.strokeStyle = '#aee7df'; g.strokeRect(barX, barY, barW, 8);
   } else {
-    g.fillStyle = '#92aebe'; g.font = '8px system-ui';
+    g.fillStyle = '#92aebe'; g.font = '13px system-ui';
     g.fillText(`TERRA → FÄNG · ${progress}%`, center.x + center.width / 2, 49);
   }
 
   // RIGHT — equipped weapon, level, ammunition and switch hint.
-  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 13px system-ui';
   g.fillText('ARMAMENTO', right.x, 15);
   const weaponLabel = ({
     'vector-cannon': 'CANHÃO VETORIAL', 'wide-array': 'MATRIZ DISPERSORA',
     'phase-lance': 'LANÇA DE FASE', 'guided-missile': 'MÍSSIL GUIADO',
     'relay-chain': 'CADEIA DE RELÉ',
   })[p.weapon] || p.weapon;
-  g.fillStyle = '#f1d99f'; g.font = '800 10px system-ui';
+  g.fillStyle = '#f1d99f'; g.font = '800 15px system-ui';
   g.fillText(weaponLabel, right.x, 32);
   const ammo = p.weapon === 'vector-cannon' ? '∞' : (p.ammo[p.weapon] || 0);
-  g.fillStyle = '#d5e5ec'; g.font = '700 8px system-ui';
+  g.fillStyle = '#d5e5ec'; g.font = '700 13px system-ui';
   g.fillText(`NÍVEL ${p.weaponLevels?.[p.weapon] || 1} · MUNIÇÃO ${ammo}`, right.x, 47);
   g.fillStyle = '#a8c4d5';
   g.fillText(`ARMA ${Math.max(1, p.unlockedWeapons.indexOf(p.weapon) + 1)}/${p.unlockedWeapons.length} · TROCAR [L]`, right.x, 61);
   if (state.testMode) {
     g.textAlign = 'right'; g.fillStyle = p.infiniteHealth ? '#baffec' : '#e7cf93';
-    g.font = '900 8px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
+    g.font = '900 13px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
   }
   const escorts = getSpaceEscortStatus(state.escorts);
   const escortLabel = escorts.map(slot => slot.alive ? `E${slot.slot} ${slot.integrity}/2` : slot.unlocked ? `E${slot.slot} ×` : `E${slot.slot} —`).join('  ');
   const secretLabel = state.secrets?.length
     ? ` · SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`
     : '';
-  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '13px system-ui';
   g.fillText(`ESCOLTAS ${escortLabel} · VETOR ${Math.round(state.player.vectorEnergy)}/100${secretLabel}`, 12, 530);
   g.restore();
 }

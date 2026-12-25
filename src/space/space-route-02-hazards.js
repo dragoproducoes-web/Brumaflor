@@ -147,7 +147,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   const entryEnd = { x: endX, y: endY };
   const asteroid = {
     id:'route02-asteroid-' + numericIndex,x,y,radius,w:radius*2,h:radius*2,massClass,
-    mass: Math.max(1, Math.PI * radius * radius), speed, flightMode:'parabolic-ingress',
+    mass: Math.max(1, Math.PI * radius * radius), speed, flightMode:options.straightTrajectory?'inertial':'parabolic-ingress',
     ingressElapsed:0, ingressDuration, entryStart, entryControl, entryEnd, vx,vy,
     rotation:phase,rotationSpeed:(random()-.5)*1.8,health:profile.health,maxHealth:profile.health,
     loot,hazard:true,lootKind:loot?lootKind:null,
@@ -158,7 +158,17 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
     formationShape:options.formationShape||'gate',formationSlot:slot,
     orbitCenterX,orbitRadius,orbitSpeed,orbitPhase:phase,vertices,facets,craters,age:0,destroyed:false,
   };
+  if (options.straightTrajectory) {
+    asteroid.entryStart = { x: asteroid.x, y: asteroid.y };
+    asteroid.entryControl = asteroid.entryEnd = null;
+    asteroid.ingressElapsed = asteroid.ingressDuration;
+    if (entryMode === 'left') { asteroid.vx = speed; asteroid.vy = -routeSpeed + (random() - .5) * 24; }
+    else if (entryMode === 'right') { asteroid.vx = -speed; asteroid.vy = -routeSpeed + (random() - .5) * 24; }
+    else if (entryMode === 'top') { asteroid.vx = (random() - .5) * 90; asteroid.vy = 210; }
+    else if (entryMode === 'bottom') { asteroid.vx = (random() - .5) * 90; asteroid.vy = -routeSpeed - 210; }
+  }
   positionRouteAsteroidAtEntryEdge(asteroid);
+  if (options.straightTrajectory) asteroid.entryStart = { x: asteroid.x, y: asteroid.y };
   return asteroid;
 }
 
