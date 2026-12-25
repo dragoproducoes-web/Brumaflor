@@ -109,13 +109,13 @@ export class Renderer{
   const bgKey='bg_'+room.id,farKey='bgfar_'+room.id,artKey='art_'+room.id;
   const hasArt=!!ART_V2.rooms[room.id]&&this.isImageReady(artKey);
   if(this.isImageReady(farKey)){
-   const offFar=(cx*.055)%VIEW.w;g.globalAlpha=hasArt?.30:.62;
+   const offFar=(cx*.055)%VIEW.w;g.globalAlpha=hasArt ? .30 : .62;
    for(let x=-offFar-VIEW.w;x<VIEW.w*2;x+=VIEW.w)this.drawImageSafe(farKey,x,0,VIEW.w,VIEW.h);
    g.globalAlpha=1;
   }
   if(hasArt)this.artBackground(room,cx,cy);
   if(this.isImageReady(bgKey)){
-   const offset=(cx*.13)%VIEW.w;g.globalAlpha=hasArt?.14:.76;
+   const offset=(cx*.13)%VIEW.w;g.globalAlpha=hasArt ? .14 : .76;
    for(let x=-offset-VIEW.w;x<VIEW.w*2;x+=VIEW.w)this.drawImageSafe(bgKey,x,0,VIEW.w,VIEW.h);
    g.globalAlpha=1;
   }else if(this.isImageReady('city')){

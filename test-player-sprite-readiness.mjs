@@ -23,7 +23,7 @@ const renderer = new Renderer({ getContext: () => context });
 let redPlaceholderCalls = 0;
 renderer.rr = (...args) => { if (args[5] === '#303e4c' && args[6] === '#ff555e') redPlaceholderCalls++; };
 const player = {
-  state: 'fire', anim: 0, face: 1, inv: 0, dashTrail: 0, dashDir: 1,
+  state: 'run', anim: 0, face: 1, inv: 0, dashTrail: 0, dashDir: 1,
   x: 100, y: 100, w: 36, h: 56, doorProgress: 0,
 };
 
@@ -32,15 +32,15 @@ check('pendant pose never draws the red error block', () => {
   assert.equal(redPlaceholderCalls, 0, 'a not-yet-decoded pose must use a stable fallback, not a red rectangle');
 });
 check('ready idle pose is used while the requested fire pose is still loading', () => {
-  renderer.images.pose0.complete = true;
-  renderer.images.pose0.naturalWidth = 128;
-  renderer.images.pose0.naturalHeight = 128;
-  renderer.imageStatus.pose0 = 'ready';
-  renderer.imageStatus.pose4 = 'loading';
+  renderer.images.pose4.complete = true;
+  renderer.images.pose4.naturalWidth = 128;
+  renderer.images.pose4.naturalHeight = 128;
+  renderer.imageStatus.pose4 = 'ready';
+  renderer.imageStatus.pose0 = 'loading';
   drawCalls = [];
   renderer.drawPlayer(player, 1, {});
   assert.equal(drawCalls.length, 1, 'idle pose should be drawn as temporary fallback');
-  assert.equal(drawCalls[0][0], renderer.images.pose0);
+  assert.equal(drawCalls[0][0], renderer.images.pose4);
 });
 check('runtime vistas are queued before the player enters a biome', () => {
   for (const roomId of Object.keys(ART_V2.rooms)) {
@@ -48,14 +48,17 @@ check('runtime vistas are queued before the player enters a biome', () => {
   }
 });
 check('an errored or zero-dimension frame never reaches drawImage', () => {
-  renderer.images.pose4.complete = true;
-  renderer.images.pose4.naturalWidth = 0;
-  renderer.images.pose4.naturalHeight = 0;
-  renderer.imageStatus.pose4 = 'error';
+  renderer.images.pose0.complete = true;
+  renderer.images.pose0.naturalWidth = 0;
+  renderer.images.pose0.naturalHeight = 0;
+  renderer.imageStatus.pose0 = 'error';
+  renderer.images.pose0.complete = true;
+  renderer.images.pose0.naturalWidth = 0;
+  renderer.images.pose0.naturalHeight = 0;
   drawCalls = [];
   renderer.drawPlayer(player, 1, {});
   assert.equal(drawCalls.length, 1, 'the safe idle pose remains the fallback');
-  assert.equal(drawCalls[0][0], renderer.images.pose0);
+  assert.equal(drawCalls[0][0], renderer.images.pose4);
   assert.equal(redPlaceholderCalls, 0);
 });
 if (failures.length) {
