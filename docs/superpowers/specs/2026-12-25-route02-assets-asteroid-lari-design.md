@@ -20,7 +20,7 @@ Eliminar os quadros de erro e os saltos visuais provocados por recursos gráfico
 ## Decisões de implementação
 - Conservar todas as imagens, paths e frames aprovados.
 - No platformer, um frame pendente ou quebrado cai para pose idle já pronta; sem pose pronta, usa desenho procedural reconhecível. Não desenhar caixa de erro vermelha.
-- Pré-carregar as seis vistas runtime existentes em ART_V2.rooms; manter os JPGs de bioma e os desenhos de geometria como fallback.
+- Preservar lazy-loading das seis vistas runtime: carregar a vista do ambiente ativo e antecipar os destinos diretos de seus portais; nunca baixar todas as vistas no boot. Manter JPGs de bioma e desenhos de geometria como fallback.
 - Para a nave espacial, aceitar somente frames de corpo 0, 1 e 3 do atlas 4×3 de 128 px. Derivar o retângulo da célula pelo metadata, sem getImageData.
 - No cinturão, converter as cinco posições/candidatos atuais para ingressos laterais alternados esquerda/direita. Preservar IDs, seeds, janelas do cinturão, curvas, formações, física, colisões e loot.
 - A extensão de asteroide será a maior entre o corpo transformado e o halo aplicado pelo renderer (1,68× do corpo transformado em rochas com loot/secret/heavy/colossal).

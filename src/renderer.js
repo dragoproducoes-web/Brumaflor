@@ -15,7 +15,6 @@ export class Renderer{
   this.load('city','assets/environment/cidade_base.png');
   for(const id of ['hub','metro','cistern','canopy','foundry','archive','spire','nest','reactor','vault']){this.load('bg_'+id,`assets/environment/biomes/${id}.jpg`);this.load('bgfar_'+id,`assets/environment/biomes/${id}_far.jpg`);this.load('tex_'+id,`assets/environment/tiles/${id}_texture.jpg`);}
   for(let i=0;i<12;i++)this.load('pose'+i,`assets/player/clean/pose_${String(i).padStart(2,'0')}.png`);
-  for(const roomId of Object.keys(ART_V2.rooms))this.preloadRoomArt(roomId);
   this.load('computaflor',ART_V2.computaflor.src);this.load('organicAtlas','assets/art_v2/platforms_foreground_atlas.png');this.load('puzzleNode','assets/art_v2/puzzles/resonance_node.svg');
   for(const id of ['crawler','drone','spitter','stalker','burrower','turret','brute','moth','skitter','sentinel','lantern','burster'])this.load('enemy_'+id,`assets/art_v2/enemies/${id}.svg`);
   for(const id of ['crawler','stalker','skitter','burrower'])this.load('enemyAnim_'+id,`assets/art_v4/enemy_animations/${id}_4frame.png`);

@@ -75,7 +75,7 @@
 
 ## Estabilização de arte, asteroides e chefe — 25 de dezembro de 2026
 - Personagem terrestre: pose solicitada somente após decodificação; fallback prioriza pose de repouso pronta e termina em silhueta procedural. Removido o retângulo vermelho de carregamento.
-- Vistas de bioma são enfileiradas antes da entrada no primeiro ambiente; imagens são verificadas por estado de decode e dimensões válidas, com fallback geométrico quando falham.
+- Vistas conceituais mantêm lazy-loading: ambiente ativo e destinos diretos de portais são antecipados, sem baixar todos os biomas na inicialização. Imagens exigem decode e dimensões válidas; o fallback geométrico permanece.
 - Rota 02: remoção da leitura de pixels do spritesheet da nave; frames de corpo 0/1/3 são selecionados por coordenadas fixas e desenhados somente após decode. Falhas de desenho retornam à nave procedural.
 - Todos os cinco emissores do cinturão usam entrada lateral alternada, corpo e halo fora do viewport. O culling usa a mesma extensão visual e conserva a margem vertical.
 - Lari mantém quatro etapas, agora com 2.060 HP totais: braços 260 cada, núcleo 720 e rosto final 820. Ataques acelerados, janelas de exposição menores e telegraphs preservados.

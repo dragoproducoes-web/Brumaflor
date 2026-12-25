@@ -42,10 +42,13 @@ check('ready idle pose is used while the requested run pose is still loading', (
   assert.equal(drawCalls.length, 1, 'idle pose should be drawn as temporary fallback');
   assert.equal(drawCalls[0][0], renderer.images.pose4);
 });
-check('runtime vistas are queued before the player enters a biome', () => {
+check('concept vistas remain lazy and the active room can be prefetched', () => {
   for (const roomId of Object.keys(ART_V2.rooms)) {
-    assert.ok(renderer.images['art_' + roomId], 'missing preloaded vista: ' + roomId);
+    assert.equal(renderer.images['art_' + roomId], undefined, 'concept vista must not be downloaded at boot: ' + roomId);
   }
+  renderer.preloadRoomArt('hub');
+  assert.ok(renderer.images.art_hub, 'active room vista must enter the loading queue');
+  assert.equal(renderer.images.art_canopy, undefined, 'unrelated room vista remains lazy');
 });
 check('an errored or zero-dimension frame never reaches drawImage', () => {
   renderer.images.pose0.complete = true;

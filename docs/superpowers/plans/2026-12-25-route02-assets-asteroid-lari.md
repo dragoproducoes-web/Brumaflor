@@ -56,7 +56,7 @@
 - Modify: src/space/space-route-02-renderer.js
 
 - [ ] Registrar estado de carregamento/decodificação, incluindo falha de rede e imagem inválida.
-- [ ] Pré-carregar as vistas runtime declaradas em ART_V2.rooms.
+- [ ] Preservar o lazy-loading; carregar a vista ativa e antecipar as vistas dos destinos diretos de seus portais, sem baixar todos os biomas no boot.
 - [ ] Corrigir seleção da pose do jogador: usar pose solicitada pronta, depois idle pronta, depois fallback procedural.
 - [ ] Eliminar o retângulo vermelho de placeholder.
 - [ ] Remover leitura de pixels da nave e selecionar frames por metadata/retângulos da grade.
