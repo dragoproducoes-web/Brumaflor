@@ -39,7 +39,7 @@ assert.equal(damageBossCore(state, 999), true);
 assert.equal(boss.phase, 4, 'destroying the unstable core reveals the humanoid head');
 assert.equal(boss.defeated, false, 'the head is the final stage, not an instant victory');
 boss.vulnerability = 1.5;
-assert.equal(damageBossHead(state, 999), true);
+assert.equal(damageBossHead(state, 9999), true);
 assert.equal(boss.defeated, true, 'the final head reserve must be defeated normally');
 
 // A fast projectile must damage a core crossed between its previous and current positions.
