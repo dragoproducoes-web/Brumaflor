@@ -37,7 +37,7 @@ assert.equal(state.boss.phase, 3, 'the unstable core must become its own damage 
 assert.equal(state.boss.coreHealth, Math.floor(state.boss.coreMaxHealth * .42));
 assert.equal(damageBossCore(state, 999), true);
 assert.equal(state.boss.phase, 4, 'core collapse reveals the humanoid head');
-assert.equal(damageBossHead(state, 999), true);
+assert.equal(damageBossHead(state, 9999), true);
 assert.equal(state.boss.defeated, true, 'final head destruction defeats Lari');
 assert.equal(state.routeExitOpened, true);
 const rewardsBefore = state.relayFragments;

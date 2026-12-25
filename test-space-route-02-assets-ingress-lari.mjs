@@ -95,7 +95,7 @@ check('Lari preserves four stages with a doubled 4,120 HP profile and final face
   assert.equal(boss.phase, 4);
   assert.equal(boss.defeated, false, 'revealing the face must not auto-defeat Lari');
   boss.vulnerability = 3;
-  assert.equal(damageBossHead(state, 819), true);
+  assert.equal(damageBossHead(state, 1639), true);
   assert.equal(boss.defeated, false);
   assert.equal(damageBossHead(state, 1), true);
   assert.equal(boss.defeated, true, 'only the final face hit completes the encounter');

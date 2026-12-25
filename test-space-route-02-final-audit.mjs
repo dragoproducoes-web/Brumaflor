@@ -59,7 +59,7 @@ assert.equal(damageBossCore(state, 999), true);
 assert.equal(state.boss.phase, 4, 'the unstable core must reveal the final humanoid head');
 assert.equal(state.boss.defeated, false);
 state.boss.vulnerability = 1;
-assert.equal(damageBossHead(state, 999), true);
+assert.equal(damageBossHead(state, 9999), true);
 assert.equal(state.boss.defeated, true);
 updateSpaceRoute02(state, {}, 1 / 60);
 assert.equal(state.status, 'victory', 'a test run ends after Lari is defeated for fast repetition');
