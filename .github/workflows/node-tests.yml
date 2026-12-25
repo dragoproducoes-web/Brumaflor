@@ -7,6 +7,7 @@ on:
       - fix/space-route-02-iphone-density
       - integrate/space-route-02-asteroid-ship-fix
       - fix/route02-assets-asteroid-lari
+      - fix/route02-playtest-ship-targeting-ui
       - feat/space-route-02-tuning
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
       - fix/space-route-02-iphone-density
       - integrate/space-route-02-asteroid-ship-fix
       - fix/route02-assets-asteroid-lari
+      - fix/route02-playtest-ship-targeting-ui
 
 jobs:
   node-tests:
