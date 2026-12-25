@@ -8,7 +8,9 @@ const renderer = fs.readFileSync(new URL('./src/space/space-route-02-renderer.js
 assert.doesNotMatch(renderer, /function drawEarth\s*\(/, 'the procedural/vector Earth must be removed');
 assert.match(renderer, /export function getSpaceRoutePanoramaZoom/, 'panorama keyframe must be a reusable route-wide camera function');
 assert.match(renderer, /return 3\.2 - 2\.5 \* eased/, 'one continuous photographic panorama zooms away from a close Earth');
-assert.match(renderer, /shipSpriteSheet\.src = '\.\/assets\/space-route-02\/ship-spritesheet-v2\.png'/, 'ship atlas must be integrated in the renderer');
+assert.match(renderer, /ship-spritesheet-v2\.png/, 'ship atlas must be integrated in the renderer');
+assert.match(renderer, /shipSpriteAsset\.draw\(g, sourceRect\.x, sourceRect\.y, sourceRect\.width, sourceRect\.height, -48, -48, 96, 96\)/, 'ship atlas must draw only after successful decoding through a safe path');
+assert.doesNotMatch(renderer, /getImageData\s*\(/, 'ship frame validation cannot depend on canvas pixel readback');
 assert.match(renderer, /drawSpaceAsteroids\(ctx,\s*state,\s*time\)/, 'live asteroids must render as world objects, not decorative random bands');
 const manifest = JSON.parse(fs.readFileSync(new URL('./assets/space-route-02/ship-spritesheet-v2.json', import.meta.url), 'utf8'));
 assert.equal(manifest.columns, 4); assert.equal(manifest.rows, 3); assert.equal(manifest.frameCount, 12);

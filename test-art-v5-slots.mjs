@@ -8,9 +8,9 @@ for(const slot of manifest.asset_slots){if(!slot.file.startsWith('assets/art_v5/
 for(const id of manifest.rooms){if(!source.includes(`'${id}'`))throw new Error('Biome not represented by renderer: '+id);}
 if(source.includes('assets/art_v5/enemies/'))throw new Error('Renderer must not request V5 enemy sheets that are only empty future slots');
 if(!source.includes('assets/art_v4/enemy_animations/${id}_4frame.png')||!source.includes('assets/art_v2/enemies/${id}.svg'))throw new Error('Existing V4 animation sheets and V2 SVG fallback must be used until V5 sheets are actually delivered');
-if(!source.includes("if(hasRoots){g.drawImage(rootArt"))throw new Error('Root support images are loaded but not used');
-if(!source.includes('g.drawImage(groundArt,0,0,sw,groundArt.naturalHeight,xx,q.y,sw,q.h)')||!source.includes('g.drawImage(ceilingArt,0,0,sw,ceilingArt.naturalHeight,xx,q.y,sw,q.h+20)'))throw new Error('Ground/ceiling textures must actually draw in biome world coordinates, not merely preload');
-if(!source.includes('g.drawImage(art,left,top,width,height)')||!source.includes('g.drawImage(art,x-30,y-56,60,64)'))throw new Error('Door and puzzle art slots must replace runtime visuals when available');
+if(!source.includes("if(hasRoots&&this.drawImageSafe(rootKey"))throw new Error('Root support images are loaded but not used through the safe image path');
+if(!source.includes('this.drawImageSafe(groundKey,0,0,sw,groundArt.naturalHeight,xx,q.y,sw,q.h)')||!source.includes('this.drawImageSafe(ceilingKey,0,0,sw,ceilingArt.naturalHeight,xx,q.y,sw,q.h+20)'))throw new Error('Ground/ceiling textures must draw through the safe path in biome world coordinates, not merely preload');
+if(!source.includes('this.drawImageSafe(artKey,left,top,width,height)')||!source.includes("this.drawImageSafe('puzzleNode',x-30,y-56,60,64)"))throw new Error('Door and puzzle art slots must replace runtime visuals when available through the safe image path');
 const expected={root_support:'128x768',integrated_door_arch:'768x704',puzzle_console:'480x512',enemy_animation_strip:'2048x256',boss_animation_strip:'2048x256'};
 for(const [category,dimension] of Object.entries(expected))if(manifest.asset_slots.some(s=>s.category===category&&s.dimensions_px!==dimension))throw new Error(`Unexpected ${category} dimensions; expected ${dimension}`);
 console.log('PASS: 95 correctly dimensioned/alpha-tagged image slots exist; roots, ground, ceiling, doors, consoles and sprite sheets are actually consumed by renderer; no new art was generated');

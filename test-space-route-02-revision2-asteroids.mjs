@@ -18,7 +18,7 @@ for (const cameraY of [14500,14920,15340,15760,16180,16500,16920,17340,17760,181
     assert.ok(Array.isArray(rock.craters) && rock.craters.length>=2,'each asteroid has visible crater geometry');
   }
 }
-for (const mode of ['left','right','top','bottom','spiral']) assert.ok(modes.has(mode), 'asteroid streams include '+mode+' entry');
+assert.deepEqual([...modes].sort(), ['left','right'], 'campaign asteroid streams must use only the left and right screen edges');
 assert.ok(shapes.size>=3,'asteroids form several intentional obstacle formations');
 assert.ok(safeLanes.size>=2,'formation generators leave navigable gaps rather than random full-screen walls');
 assert.ok(state.spawnedAsteroids.length>0,'asteroid formations are materialized into the gameplay state');
@@ -33,4 +33,4 @@ const secretRock=secretState.asteroids.find(rock=>rock.id==='route02-asteroid-85
 assert.ok(secretRock,'the legacy secret asteroid 85 remains materialized');
 assert.ok(Math.abs(secretRock.y-secretWorldY)<30,'secret asteroid 85 retains its original world coordinate');
 assert.equal(secretRock.secret,true);
-console.log('PASS: reduced five-stream asteroid population, preserved secret 85, spiral motion, detailed silhouettes and navigable formations');
+console.log('PASS: reduced five-stream asteroid population, lateral-only entry, preserved secret 85, detailed silhouettes and navigable formations');
