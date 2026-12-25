@@ -63,3 +63,11 @@
 - Hub Central de fases permite Jornada Principal e Travessia Vetorial; o acesso à fase espacial fica deliberadamente livre nesta build.
 - Menu da fase espacial recebeu Resumo, Mapa da Rota, Arsenal, Controles, Ajustes e retorno ao Hub.
 - QA da revisão: 160/160 testes, `node --check` integral, `git diff --check` e HTTP 200. Chromium headless ficou bloqueado antes da captura; sem playtest humano declarado.
+
+
+## Integração da correção de entrada e visibilidade — 24 de dezembro de 2026
+- A correção de entrada lateral foi adaptada às trajetórias parabólicas da linha de densidade: o ponto inicial da curva considera raio × escala² e halo 1,6× para asteroides colossais/secretos; o ponto de controle acompanha o deslocamento, preservando a curvatura.
+- O asteroide 85 recalcula o início da curva após os overrides de raio, classe e escala.
+- O culling horizontal usa a extensão visual e margem de 48 unidades; a janela vertical anterior foi preservada.
+- A Ruptura Vetorial rejeita centros de alvos que não comportem o corpo inteiro da nave, incluindo inimigos, braços, núcleo e cabeça de Lari; a nave permanece limitada ao playfield durante a sequência.
+- A integração mantém as entradas top/bottom/spiral, colisões, formações, velocidades e sistemas mais recentes da linha de densidade.

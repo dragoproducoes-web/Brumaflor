@@ -1,6 +1,6 @@
 import { SPACE_ROUTE_02, ENEMY_ARCHETYPES, WEAPON_PROFILES, DROP_TABLE, createRouteWaves, createRoutePatrols, getRouteSegmentAt } from './space-route-02-data.js';
 import { createSpaceEscortState, collectSpaceElemental, interceptSpaceEscortDamage, updateSpaceEscorts } from './space-route-02-escorts.js';
-import { createRouteAsteroid, getAsteroidImpactImpulse, applyAsteroidImpactImpulse, advanceAsteroidTrajectory, resolveAsteroidCollision } from './space-route-02-hazards.js';
+import { createRouteAsteroid, getRouteAsteroidVisualRadius, positionRouteAsteroidAtEntryEdge, isRouteAsteroidWithinHorizontalCull, getAsteroidImpactImpulse, applyAsteroidImpactImpulse, advanceAsteroidTrajectory, resolveAsteroidCollision } from './space-route-02-hazards.js';
 import { SPACE_ROUTE_02_CHECKPOINT_MARKERS } from './space-route-02-checkpoints.js';
 import { getSpaceRouteScrollSpeed } from './space-route-02-environment.js';
 import { createSpaceRouteShortcutState, unlockSpaceRouteShortcut, activateSpaceRouteShortcut } from './space-route-02-shortcuts.js';
@@ -178,6 +178,7 @@ function spawnRouteAsteroids(state) {
         asteroid.vertices=asteroid.vertices.map(([x,y])=>[x*scale,y*scale]);
         asteroid.facets=asteroid.facets.map(facet=>facet.map(([x,y])=>[x*scale,y*scale]));
         asteroid.craters=asteroid.craters.map(crater=>({...crater,x:crater.x*scale,y:crater.y*scale,r:crater.r*scale}));
+        positionRouteAsteroidAtEntryEdge(asteroid, SPACE_ROUTE_02.playfield.width, SPACE_ROUTE_02.playfield.x);
       }
       state.asteroids.push(asteroid);
       state.spawnedAsteroids.push(candidate.id);
@@ -259,7 +260,13 @@ function updateAsteroids(state, dt) {
       state.cameraEvents.push({type:'asteroid-impact',asteroidId:asteroid.id,massClass:asteroid.massClass,impulseX:impulse.x,impulseY:impulse.y,at:state.elapsed});
     }
   }
-  state.asteroids=state.asteroids.filter(a=>!a.destroyed&&a.x>-180&&a.x<1140&&a.y>state.cameraY-220&&a.y<state.cameraY+760);
+  const field = SPACE_ROUTE_02.playfield;
+  state.asteroids = state.asteroids.filter(asteroid =>
+    !asteroid.destroyed &&
+    isRouteAsteroidWithinHorizontalCull(asteroid, field.width, field.x) &&
+    asteroid.y > state.cameraY - 220 &&
+    asteroid.y < state.cameraY + 760
+  );
 }
 
 function destroyAsteroid(state, asteroid) {
@@ -538,22 +545,44 @@ export function selectSpaceRouteWeapon(state, acquiredSlot) {
   return true;
 }
 
+function canMoveShipToVectorTarget(state, position) {
+  const player = state?.player;
+  const field = SPACE_ROUTE_02.playfield;
+  if (!player || !position || ![player.w, player.h, position.x, position.y, state.cameraY].every(finite)) return false;
+  const targetLeft = position.x - player.w / 2;
+  const targetTop = position.y - player.h / 2 - state.cameraY;
+  return targetLeft >= field.x &&
+    targetLeft <= field.x + field.width - player.w &&
+    targetTop >= field.y &&
+    targetTop <= field.y + field.height - player.h;
+}
+
 export function activateVectorRupture(state) {
   const player = state?.player;
   if (!player || state.status !== 'running' || player.vectorActive > 0 || player.vectorEnergy < 100) return false;
   const field = SPACE_ROUTE_02.playfield;
-  const visible = state.enemies.filter(enemy => enemy.health > 0 && (!enemy.neutralUntilProvoked || enemy.provoked) && enemy.x + enemy.w > field.x && enemy.x < field.x + field.width && enemy.y >= state.cameraY + field.y - 40 && enemy.y <= state.cameraY + field.y + field.height)
-    .sort((a, b) => Math.hypot(center(a).x - center(player).x, center(a).y - center(player).y) - Math.hypot(center(b).x - center(player).x, center(b).y - center(player).y));
+  const visible = state.enemies.filter(enemy => {
+    if (enemy.health <= 0 || (enemy.neutralUntilProvoked && !enemy.provoked)) return false;
+    const position = center(enemy);
+    const intersectsViewport = enemy.x + enemy.w > field.x && enemy.x < field.x + field.width &&
+      enemy.y + enemy.h > state.cameraY + field.y && enemy.y < state.cameraY + field.y + field.height;
+    return intersectsViewport && canMoveShipToVectorTarget(state, position);
+  }).sort((a, b) => Math.hypot(center(a).x - center(player).x, center(a).y - center(player).y) - Math.hypot(center(b).x - center(player).x, center(b).y - center(player).y));
   const targets = visible.map(enemy => enemy.id);
   const boss = state.boss;
   if (boss && !boss.defeated && boss.vulnerability > 0) {
     if (boss.phase === 1) {
       for (const side of ['left', 'right']) {
         const arm = boss.arms[side]; const box = arm?.hitbox;
-        if (box && !arm.destroyed && box.x + box.w > field.x && box.x < field.x + field.width && box.y >= state.cameraY + field.y - 40 && box.y <= state.cameraY + field.y + field.height) targets.push(`boss-${side}-arm`);
+        if (box && !arm.destroyed && canMoveShipToVectorTarget(state, { x: box.x + box.w / 2, y: box.y + box.h / 2 })) targets.push(`boss-${side}-arm`);
       }
-    } else if(boss.phase===4){const head=boss.head?.hitbox;if(head&&head.x+head.w>field.x&&head.x<field.x+field.width&&head.y>=state.cameraY+field.y-40&&head.y<=state.cameraY+field.y+field.height)targets.push('boss-head');}
-    else {const core=boss.core;if(core&&core.x+core.w>field.x&&core.x<field.x+field.width&&core.y>=state.cameraY+field.y-40&&core.y<=state.cameraY+field.y+field.height)targets.push('boss-core');}
+    } else if (boss.phase === 4) {
+      const head = boss.head?.hitbox;
+      if (head && canMoveShipToVectorTarget(state, { x: head.x + head.w / 2, y: head.y + head.h / 2 })) targets.push('boss-head');
+    } else {
+      const core = boss.core;
+      if (core && canMoveShipToVectorTarget(state, { x: core.x + core.w / 2, y: core.y + core.h / 2 })) targets.push('boss-core');
+    }
   }
   if (targets.length === 0) return false;
   player.vectorEnergy = 0;
@@ -678,6 +707,10 @@ function updateVectorRupture(state, dt) {
     player.y = leg.fromY + (leg.toY - leg.fromY) * eased;
     player.screenY = player.y - state.cameraY;
   }
+  const field = SPACE_ROUTE_02.playfield;
+  player.x = clamp(player.x, field.x, field.x + field.width - player.w);
+  player.screenY = clamp(player.y - state.cameraY, field.y, field.y + field.height - player.h);
+  player.y = state.cameraY + player.screenY;
   player.vectorTrail.push({ x: player.x + player.w / 2, y: player.y + player.h / 2 });
   if (player.vectorTrail.length > 18) player.vectorTrail.shift();
 
@@ -685,6 +718,10 @@ function updateVectorRupture(state, dt) {
     player.x = leg.toX;
     if (leg.screenSpace) { player.screenY = leg.toScreenY; player.y = state.cameraY + player.screenY; }
     else { player.y = leg.toY; player.screenY = player.y - state.cameraY; }
+  const field = SPACE_ROUTE_02.playfield;
+  player.x = clamp(player.x, field.x, field.x + field.width - player.w);
+  player.screenY = clamp(player.y - state.cameraY, field.y, field.y + field.height - player.h);
+  player.y = state.cameraY + player.screenY;
     if (leg.returnLeg) {
       player.x = sequence.origin.x;
       player.screenY = sequence.origin.screenY;

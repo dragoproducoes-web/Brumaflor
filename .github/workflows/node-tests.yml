@@ -5,21 +5,32 @@ on:
     branches:
       - feat/iphone-two-thumb-controls
       - fix/space-route-02-iphone-density
+      - integrate/space-route-02-asteroid-ship-fix
       - feat/space-route-02-tuning
   pull_request:
     branches:
       - main
       - feat/iphone-two-thumb-controls
       - feat/space-route-02-tuning
+      - fix/space-route-02-iphone-density
 
 jobs:
   node-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check changed JavaScript syntax
+        run: |
+          set -e
+          node --check src/space/space-route-02-hazards.js
+          node --check src/space/space-route-02-engine.js
+      - name: Check patch whitespace
+        run: git diff --check HEAD^ HEAD
       - name: Run complete native Node test suite
         run: |
           set -e

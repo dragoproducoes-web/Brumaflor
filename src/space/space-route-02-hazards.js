@@ -1,8 +1,43 @@
 const PLAYFIELD_WIDTH = 960;
+export const SPACE_ASTEROID_EDGE_ENTRY_BUFFER = 48;
 const MAX_KNOCKBACK_X = 560;
 const MAX_KNOCKBACK_Y = 440;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const finite = value => typeof value === 'number' && Number.isFinite(value);
+
+export function getRouteAsteroidVisualRadius(asteroid) {
+  if (!asteroid || !finite(asteroid.radius)) return 0;
+  const scale = finite(asteroid.depthScale) && asteroid.depthScale > 0 ? asteroid.depthScale : 1;
+  const bodyExtent = Math.max(0, asteroid.radius) * scale * scale;
+  return bodyExtent * (asteroid.massClass === 'colossal' || asteroid.secret ? 1.6 : 1);
+}
+
+export function positionRouteAsteroidAtEntryEdge(asteroid, playfieldWidth = PLAYFIELD_WIDTH, playfieldLeft = 0) {
+  if (!asteroid || !['left', 'right'].includes(asteroid.entryMode) ||
+      !finite(playfieldWidth) || !finite(playfieldLeft) || playfieldWidth <= 0) return false;
+  const oldStartX = finite(asteroid.entryStart?.x) ? asteroid.entryStart.x : asteroid.x;
+  const endX = finite(asteroid.entryEnd?.x) ? asteroid.entryEnd.x : null;
+  const controlOffset = finite(asteroid.entryControl?.x) && finite(endX)
+    ? asteroid.entryControl.x - (oldStartX + endX) * .5
+    : 0;
+  const outsideDistance = Math.ceil(getRouteAsteroidVisualRadius(asteroid) + SPACE_ASTEROID_EDGE_ENTRY_BUFFER);
+  const startX = asteroid.entryMode === 'left'
+    ? playfieldLeft - outsideDistance
+    : playfieldLeft + playfieldWidth + outsideDistance;
+  asteroid.x = startX;
+  if (asteroid.entryStart) asteroid.entryStart.x = startX;
+  if (asteroid.entryControl && finite(endX)) {
+    asteroid.entryControl.x = (startX + endX) * .5 + controlOffset;
+  }
+  return true;
+}
+
+export function isRouteAsteroidWithinHorizontalCull(asteroid, playfieldWidth = PLAYFIELD_WIDTH, playfieldLeft = 0) {
+  if (!asteroid || !finite(asteroid.x) || !finite(playfieldWidth) || !finite(playfieldLeft) || playfieldWidth <= 0) return false;
+  const visualRadius = Math.ceil(getRouteAsteroidVisualRadius(asteroid));
+  return asteroid.x + visualRadius >= playfieldLeft - SPACE_ASTEROID_EDGE_ENTRY_BUFFER &&
+    asteroid.x - visualRadius <= playfieldLeft + playfieldWidth + SPACE_ASTEROID_EDGE_ENTRY_BUFFER;
+}
 
 const MASS_PROFILE = Object.freeze({
   fragment: { impulse: 132, health: 34 },
@@ -109,7 +144,7 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
   const entryStart = { x, y };
   const entryControl = { x: (x + endX) * .5 + (slot % 2 ? -118 : 118), y: (y + endY) * .5 - (entryMode === 'bottom' ? -118 : 118) };
   const entryEnd = { x: endX, y: endY };
-  return {
+  const asteroid = {
     id:'route02-asteroid-' + numericIndex,x,y,radius,w:radius*2,h:radius*2,massClass,
     mass: Math.max(1, Math.PI * radius * radius), speed, flightMode:'parabolic-ingress',
     ingressElapsed:0, ingressDuration, entryStart, entryControl, entryEnd, vx,vy,
@@ -122,6 +157,8 @@ export function createRouteAsteroid(seed, index, worldY, options = {}) {
     formationShape:options.formationShape||'gate',formationSlot:slot,
     orbitCenterX,orbitRadius,orbitSpeed,orbitPhase:phase,vertices,facets,craters,age:0,destroyed:false,
   };
+  positionRouteAsteroidAtEntryEdge(asteroid);
+  return asteroid;
 }
 
 /** Deterministic quadratic ingress followed by constant inertial velocity. */
