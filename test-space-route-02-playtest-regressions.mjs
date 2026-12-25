@@ -24,12 +24,12 @@ assert.ok(bossState.boss.hitFlash > 0, 'Lari must flash visibly when damaged');
 
 const savedAmmo = { 'wide-array': 87, 'phase-lance': 42, 'guided-missile': 9, 'relay-chain': 15 };
 const profile = { unlockedWeapons: ['wide-array','phase-lance','guided-missile','relay-chain'], weaponAmmo: savedAmmo };
-const fresh = createSpaceRoute02({ seed: 1, profile, resumeCheckpoint: false });
+const fresh = createSpaceRoute02({ seed: 1, profile, resetSpecialAmmo: true });
 assert.deepEqual(fresh.player.ammo, { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 },
   'fresh campaign must not inherit special ammunition from a previous run');
-const resumed = createSpaceRoute02({ seed: 1, profile, resumeCheckpoint: true });
+const resumed = createSpaceRoute02({ seed: 1, profile, resetSpecialAmmo: false });
 assert.deepEqual(resumed.player.ammo, savedAmmo, 'checkpoint resume must preserve saved special ammunition');
-assert.match(appSource, /resumeCheckpoint:\s*!testMode\s*&&\s*!!resumeCheckpoint/, 'campaign startup must pass checkpoint-resume intent to the engine');
+assert.match(appSource, /resetSpecialAmmo:\s*!testMode\s*&&\s*!resumeCheckpoint/, 'campaign startup must pass checkpoint-resume intent to the engine');
 
 const shipDraw = rendererSource.match(/function drawShip\([\s\S]*?\n}\s*function drawSpaceEscorts/)?.[0] || '';
 assert.ok(shipDraw, 'ship draw routine must exist');

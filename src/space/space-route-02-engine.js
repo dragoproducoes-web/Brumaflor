@@ -90,7 +90,7 @@ function createBoss(cameraY) {
   };
 }
 
-export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'normal', testMode = false, infiniteHealth = false, resumeCheckpoint = false } = {}) {
+export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'normal', testMode = false, infiniteHealth = false, resetSpecialAmmo = false } = {}) {
   const selectedDifficulty = ['easy','normal','hard'].includes(difficulty) ? difficulty : 'normal';
   const random = rng(seed);
   const waves = createRouteWaves(seed, selectedDifficulty);
@@ -99,7 +99,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
   const unlockedWeapons = [...new Set(['vector-cannon', ...(Array.isArray(profile?.unlockedWeapons) ? profile.unlockedWeapons.filter(id => validWeapons.has(id)) : [])])];
   const defaultAmmo = { 'wide-array': 0, 'phase-lance': 0, 'guided-missile': 0, 'relay-chain': 0 };
   const defaultWeaponLevels = Object.fromEntries(WEAPON_PROFILES.map(weapon => [weapon.id, unlockedWeapons.includes(weapon.id) ? 1 : 0]));
-  if (resumeCheckpoint && profile?.weaponAmmo && typeof profile.weaponAmmo === 'object') for (const id of Object.keys(defaultAmmo)) {
+  if (!resetSpecialAmmo && profile?.weaponAmmo && typeof profile.weaponAmmo === 'object') for (const id of Object.keys(defaultAmmo)) {
     const value = profile.weaponAmmo[id];
     defaultAmmo[id] = Number.isSafeInteger(value) ? clamp(value, 0, 999) : 0;
   }

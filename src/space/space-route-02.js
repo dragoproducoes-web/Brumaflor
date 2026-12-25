@@ -182,7 +182,7 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
     catch { /* continue with the default ship loadout if storage is unavailable */ }
   }
   const seed = testMode ? 8303 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked, resumeCheckpoint: !testMode && !!resumeCheckpoint });
+  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked, resetSpecialAmmo: !testMode && !resumeCheckpoint });
   if (!testMode && resumeCheckpoint) {
     const record = refreshCheckpointButtons();
     if (!record || !applySpaceRouteCheckpoint(state, record)) resumeCheckpoint = false;
