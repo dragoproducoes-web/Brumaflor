@@ -20,8 +20,12 @@ Entradas top/bottom/spiral, física parabólica, colisões entre asteroides, for
 
 ## Verificação
 - Teste de regressão adicionado para entradas esquerda/direita, margem de culling, índice 85 e Ruptura Vetorial.
-- CI Node 22, sintaxe, whitespace e Pages: aguardando execução da branch.
+- GitHub Actions no commit `b5dd8cfb46f73b4e945de36c7337ad45c117536b`: **192 arquivos `test-*.mjs` executados, 197 mensagens PASS e zero marcadores de falha**.
+- `node --check` em `src/space/space-route-02-hazards.js` e `src/space/space-route-02-engine.js`: sucesso.
+- `git diff --check HEAD^ HEAD`: sucesso no push e no evento de PR.
+- PR check: sucesso ([run 51700743697](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/51700743697)); push check: sucesso ([run 51700738429](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/51700738429)).
+- GitHub Pages: deploy sucesso ([run 51700738371](https://github.com/dragoproducoes-web/Brumaflor/actions/runs/51700738371)).
 - Teste visual humano e Safari/iPhone: não executados; permanecem obrigatórios antes de qualquer merge final.
 
 ## Integração
-PR planejada para `fix/space-route-02-iphone-density`. Nenhuma alteração em `main` ou nas branches de origem.
+PR aberta: [#6](https://github.com/dragoproducoes-web/Brumaflor/pull/6), em rascunho, contra `fix/space-route-02-iphone-density`. Nenhuma alteração em `main` ou nas branches de origem.
