@@ -1,7 +1,7 @@
 # Relatório de integração — correção da Rota 02
 
-**Data:** 24 de dezembro de 2026  
-**Branch:** `integrate/space-route-02-asteroid-ship-fix`  
+**Data:** 24 de dezembro de 2026
+**Branch:** `integrate/space-route-02-asteroid-ship-fix`
 **Base:** `fix/space-route-02-iphone-density` (`c41eb210c538be1f7486aa431f5f72fea99094c8`)
 
 ## Objetivo
