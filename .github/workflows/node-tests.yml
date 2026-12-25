@@ -6,6 +6,7 @@ on:
       - feat/iphone-two-thumb-controls
       - fix/space-route-02-iphone-density
       - integrate/space-route-02-asteroid-ship-fix
+      - fix/route02-assets-asteroid-lari
       - feat/space-route-02-tuning
   pull_request:
     branches:
@@ -13,6 +14,8 @@ on:
       - feat/iphone-two-thumb-controls
       - feat/space-route-02-tuning
       - fix/space-route-02-iphone-density
+      - integrate/space-route-02-asteroid-ship-fix
+      - fix/route02-assets-asteroid-lari
 
 jobs:
   node-tests:
