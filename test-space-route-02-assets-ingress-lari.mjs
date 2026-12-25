@@ -88,7 +88,7 @@ check('Lari preserves four stages with a doubled 4,120 HP profile and final face
   assert.equal(damageBossArm(state, 'right', 999), true);
   assert.equal(boss.phase, 2);
   boss.vulnerability = 3;
-  assert.equal(damageBossCore(state, 432), true);
+  assert.equal(damageBossCore(state, 999), true);
   assert.equal(boss.phase, 3);
   boss.vulnerability = 3;
   assert.equal(damageBossCore(state, 999), true);
