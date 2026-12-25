@@ -46,6 +46,23 @@ check('real campaign asteroid spawns always ingress from left or right outside t
     }
   }
 });
+check('the guaranteed colossal asteroid 85 is also kept fully outside its lateral entry edge', () => {
+  const state = createSpaceRoute02({ seed: 85025 });
+  const worldY = 14000 + 220 + 85 * 420;
+  state.cameraY = worldY - 300;
+  state.waves = [];
+  state.patrols = [];
+  updateSpaceRoute02(state, {}, 0);
+  const secret = state.asteroids.find(rock => rock.id === 'route02-asteroid-85');
+  assert.ok(secret, 'secret asteroid 85 must spawn in its authored belt window');
+  assert.ok(['left','right'].includes(secret.entryMode), 'secret asteroid must use lateral ingress');
+  const radius = getRouteAsteroidVisualRadius(secret);
+  if (secret.entryMode === 'left') {
+    assert.ok(secret.entryStart.x + radius <= SPACE_ROUTE_02.playfield.x - 48);
+  } else {
+    assert.ok(secret.entryStart.x - radius >= SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width + 48);
+  }
+});
 check('asteroid visual radius includes the actual renderer halo', () => {
   const rock = { radius: 40, depthScale: 1.38, massClass: 'heavy', loot: true, secret: false };
   const expected = rock.radius * rock.depthScale * 1.68;
@@ -65,6 +82,8 @@ check('Lari preserves four stages with a harder 2,060 HP profile and final face 
   assert.equal(boss.coreMaxHealth, 720);
   assert.equal(boss.head.maxHealth, 820, 'final face must have the highest individual health reserve');
   assert.equal(boss.phase, 1);
+  assert.equal(boss.maxHealth, boss.arms.left.maxHealth + boss.arms.right.maxHealth + boss.coreMaxHealth + boss.head.maxHealth,
+    'boss reserve must equal the sum of its four destructible phases');
   boss.vulnerability = 3;
   assert.equal(damageBossArm(state, 'left', 999), true);
   assert.equal(damageBossArm(state, 'right', 999), true);

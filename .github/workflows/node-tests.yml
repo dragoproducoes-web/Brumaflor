@@ -30,13 +30,12 @@ jobs:
       - name: Check changed JavaScript syntax
         run: |
           set -e
+          node --check src/renderer.js
+          node --check src/space/space-route-02-renderer.js
           node --check src/space/space-route-02-hazards.js
           node --check src/space/space-route-02-engine.js
       - name: Check patch whitespace
         run: git diff --check HEAD^ HEAD
-      - name: Run route regressions independently (TDD baseline)
-        continue-on-error: true
-        run: node test-space-route-02-assets-ingress-lari.mjs
       - name: Run complete native Node test suite
         run: |
           set -e

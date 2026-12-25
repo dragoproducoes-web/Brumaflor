@@ -587,7 +587,7 @@ function drawSpaceAsteroids(g,state,time){
     const size=radius*depth;
     const visualRadius=getRouteAsteroidVisualRadius(asteroid);
     const y=spaceWorldToScreenY(asteroid.y,state.cameraY);
-    if(y < -size-38 || y > 578+size || asteroid.x+visualRadius < -40 || asteroid.x-visualRadius > 1000)continue;
+    if(y < -visualRadius-38 || y > 578+visualRadius || asteroid.x+visualRadius < -40 || asteroid.x-visualRadius > 1000)continue;
     const vx=asteroid.vx||0,vy=(state.scrollSpeed||176)+(asteroid.vy||0);
     const trailLength=clamp(Math.hypot(vx,vy)*.14,18,76)*depth;
     g.save();

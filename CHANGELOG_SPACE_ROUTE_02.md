@@ -71,3 +71,14 @@
 - O culling horizontal usa a extensão visual e margem de 48 unidades; a janela vertical anterior foi preservada.
 - A Ruptura Vetorial rejeita centros de alvos que não comportem o corpo inteiro da nave, incluindo inimigos, braços, núcleo e cabeça de Lari; a nave permanece limitada ao playfield durante a sequência.
 - A integração mantém as entradas top/bottom/spiral, colisões, formações, velocidades e sistemas mais recentes da linha de densidade.
+
+
+## Estabilização de arte, asteroides e chefe — 25 de dezembro de 2026
+- Personagem terrestre: pose solicitada somente após decodificação; fallback prioriza pose de repouso pronta e termina em silhueta procedural. Removido o retângulo vermelho de carregamento.
+- Vistas de bioma são enfileiradas antes da entrada no primeiro ambiente; imagens são verificadas por estado de decode e dimensões válidas, com fallback geométrico quando falham.
+- Rota 02: remoção da leitura de pixels do spritesheet da nave; frames de corpo 0/1/3 são selecionados por coordenadas fixas e desenhados somente após decode. Falhas de desenho retornam à nave procedural.
+- Todos os cinco emissores do cinturão usam entrada lateral alternada, corpo e halo fora do viewport. O culling usa a mesma extensão visual e conserva a margem vertical.
+- Lari mantém quatro etapas, agora com 2.060 HP totais: braços 260 cada, núcleo 720 e rosto final 820. Ataques acelerados, janelas de exposição menores e telegraphs preservados.
+- A cabeça final recebe máscara/coroa procedural inspirada de modo abstrato na iconografia Anunnaki; artes finais das partes continuam fora desta etapa.
+- Testes automatizados incluem carregamento de sprites, vistas, frames da nave, entradas laterais, asteroide secreto 85 e progressão/dano das quatro etapas.
+- Esta rodada não substitui inspeção visual humana nem playtest no Safari/iPhone.

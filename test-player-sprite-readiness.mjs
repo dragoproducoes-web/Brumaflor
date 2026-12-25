@@ -31,7 +31,7 @@ check('pendant pose never draws the red error block', () => {
   renderer.drawPlayer(player, 1, {});
   assert.equal(redPlaceholderCalls, 0, 'a not-yet-decoded pose must use a stable fallback, not a red rectangle');
 });
-check('ready idle pose is used while the requested fire pose is still loading', () => {
+check('ready idle pose is used while the requested run pose is still loading', () => {
   renderer.images.pose4.complete = true;
   renderer.images.pose4.naturalWidth = 128;
   renderer.images.pose4.naturalHeight = 128;
