@@ -31,15 +31,15 @@ assert.equal(boss.arms.left.destroyed, true);
 assert.equal(boss.phase, 1, 'destroying one arm does not skip the other');
 assert.equal(damageBossArm(state, 'right', 999), true);
 assert.equal(boss.phase, 2, 'destroying both arms exposes the core phase');
-assert.equal(damageBossCore(state, 310), true);
+assert.equal(damageBossCore(state, 999), true);
 assert.equal(boss.phase, 3, 'crossing the core threshold must trigger the unstable final phase');
 assert.equal(boss.phaseLabel, 'NÚCLEO INSTÁVEL');
 assert.equal(boss.defeated, false, 'phase three must remain a playable final damage stage');
-assert.equal(damageBossCore(state, 210), true);
+assert.equal(damageBossCore(state, 999), true);
 assert.equal(boss.phase, 4, 'destroying the unstable core reveals the humanoid head');
 assert.equal(boss.defeated, false, 'the head is the final stage, not an instant victory');
 boss.vulnerability = 1.5;
-assert.equal(damageBossHead(state, 999), true);
+assert.equal(damageBossHead(state, 9999), true);
 assert.equal(boss.defeated, true, 'the final head reserve must be defeated normally');
 
 // A fast projectile must damage a core crossed between its previous and current positions.

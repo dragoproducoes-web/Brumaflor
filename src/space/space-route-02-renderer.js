@@ -1,6 +1,7 @@
 import { SPACE_ROUTE_02, WEAPON_PROFILES, getRouteSegmentAt } from './space-route-02-data.js';
 import { getSpaceEscortStatus } from './space-route-02-escorts.js';
 import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './space-route-02-environment.js';
+import { getRouteAsteroidVisualRadius } from './space-route-02-hazards.js';
 
 const TAU = Math.PI * 2;
 export const SPACE_ROUTE_BACKGROUND_LAYERS = Object.freeze([
@@ -18,18 +19,51 @@ export function getSpaceRouteParallaxY(baseY, progress, speed, period, offset = 
 }
 export const spaceWorldToScreenY = (worldY, cameraY = 0) => worldY - cameraY;
 export const spaceScreenToWorldY = (screenY, cameraY = 0) => screenY + cameraY;
-const routeBackdrop = typeof Image !== 'undefined' ? new Image() : null;
-let routeBackdropReady = false;
-if (routeBackdrop) { routeBackdrop.onload = () => { routeBackdropReady = true; }; routeBackdrop.onerror = () => { routeBackdropReady = false; }; routeBackdrop.src = './assets/space-route-02/route02-vertical-space-backdrop.svg'; }
-const spacePanorama = typeof Image !== 'undefined' ? new Image() : null;
-let panoramaReady = false;
-if (spacePanorama) { spacePanorama.src = './assets/space-route-02/earth-orbit-panorama.png'; spacePanorama.onload = () => { panoramaReady = true; }; }
-const environmentArtSheet = typeof Image !== 'undefined' ? new Image() : null;
-let environmentArtReady = false;
-if (environmentArtSheet) {
-  environmentArtSheet.src = './assets/space-route-02/production-art-atlas.png';
-  environmentArtSheet.onload = () => { environmentArtReady = true; };
+function createDecodedImageAsset(src, onState = null) {
+  if (typeof Image === 'undefined') return null;
+  const image = new Image();
+  let status = 'loading';
+  let settled = false;
+  let decoding = false;
+  const setStatus = next => { status = next; if (typeof onState === 'function') onState(next); };
+  const finalize = async () => {
+    if (settled || decoding || !image.complete) return;
+    decoding = true;
+    if (!(image.naturalWidth > 0 && image.naturalHeight > 0)) {
+      settled = true; setStatus('error'); return;
+    }
+    try {
+      if (typeof image.decode === 'function') await image.decode();
+    } catch {
+      settled = true; setStatus('error'); return;
+    }
+    settled = true;
+    setStatus(image.complete && image.naturalWidth > 0 && image.naturalHeight > 0 ? 'ready' : 'error');
+  };
+  image.decoding = 'async';
+  image.onload = () => { void finalize(); };
+  image.onerror = () => { if (!settled) { settled = true; setStatus('error'); } };
+  image.src = src;
+  if (image.complete) void finalize();
+  return {
+    image,
+    isReady: () => status === 'ready' && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0,
+    draw(context, ...args) {
+      if (status !== 'ready' || !image.complete || image.naturalWidth <= 0 || image.naturalHeight <= 0) return false;
+      try { context.drawImage(image, ...args); return true; }
+      catch { settled = true; setStatus('error'); return false; }
+    },
+  };
 }
+let routeBackdropReady = false;
+const routeBackdropAsset = createDecodedImageAsset('./assets/space-route-02/route02-vertical-space-backdrop.svg', status => { routeBackdropReady = status === 'ready'; });
+const routeBackdrop = routeBackdropAsset?.image || null;
+let environmentArtReady = false;
+const environmentArtAsset = createDecodedImageAsset('./assets/space-route-02/production-art-atlas.png', status => { environmentArtReady = status === 'ready'; });
+const environmentArtSheet = environmentArtAsset?.image || null;
+let shipSpritesReady = false;
+const shipSpriteAsset = createDecodedImageAsset('./assets/space-route-02/ship-spritesheet-v2.png', status => { shipSpritesReady = status === 'ready'; });
+const shipSpriteSheet = shipSpriteAsset?.image || null;
 
 const ENVIRONMENT_ART = Object.freeze({
   'earth-orbit': { key: 'earth-orbit', frame: { x: 6, y: 40, width: 240, height: 308 } },
@@ -75,11 +109,10 @@ function drawEnvironmentArtwork(g, segmentId, segment, progress, time) {
 
   g.save();
   g.globalAlpha *= 0.96;
-  g.drawImage(
-    environmentArtSheet,
-    frame.x, frame.y, frame.width, frame.height,
-    x, y, width, height
-  );
+  if (!environmentArtAsset?.draw(g, frame.x, frame.y, frame.width, frame.height, x, y, width, height)) {
+    g.restore();
+    return false;
+  }
   const depthShade = g.createLinearGradient(0, 0, 0, 540);
   depthShade.addColorStop(0, '#02061170');
   depthShade.addColorStop(0.48, '#02061112');
@@ -90,27 +123,9 @@ function drawEnvironmentArtwork(g, segmentId, segment, progress, time) {
   g.restore();
 }
 
-const shipSpriteSheet = typeof Image !== 'undefined' ? new Image() : null;
-let shipSpritesReady = false;
-if (shipSpriteSheet) { shipSpriteSheet.src = './assets/space-route-02/ship-spritesheet-v2.png'; shipSpriteSheet.onload = () => { shipSpritesReady = true; }; }
-const shipFrameVisibility = new Map();
-function hasVisibleShipFrame(frame) {
-  if (!shipSpriteSheet?.complete || !shipSpriteSheet.naturalWidth || !shipSpriteSheet.naturalHeight) return false;
-  if (shipFrameVisibility.has(frame)) return shipFrameVisibility.get(frame);
-  let visible = false;
-  try {
-    const sample = document.createElement('canvas'); sample.width = 24; sample.height = 24;
-    const sampleContext = sample.getContext('2d', { willReadFrequently: true });
-    if (!sampleContext) return false;
-    sampleContext.clearRect(0, 0, 24, 24);
-    sampleContext.drawImage(shipSpriteSheet, (frame % 4) * 128, Math.floor(frame / 4) * 128, 128, 128, 0, 0, 24, 24);
-    const pixels = sampleContext.getImageData(0, 0, 24, 24).data;
-    let opaquePixels = 0;
-    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 12) opaquePixels++;
-    visible = opaquePixels >= 48;
-  } catch { visible = false; }
-  shipFrameVisibility.set(frame, visible);
-  return visible;
+export function getSpaceRouteShipSpriteSourceRect(frame) {
+  if (![0, 1, 3].includes(frame)) return null;
+  return { x: frame * 128, y: 0, width: 128, height: 128 };
 }
 
 function polygon(g, points, fill, stroke = null, width = 1) {
@@ -492,7 +507,7 @@ export function getSpaceRouteSegmentBlend(segment, progress, width = 920) {
 function drawSegmentEnvironment(g, segment, progress, time, bossActive) {
   g.save();
   // The vertical panorama owns this layer; legacy atlas crops are only an opaque fallback.
-  if (!routeBackdropReady) drawEnvironmentArtwork(g, segment.id, segment, progress, time);
+  if (!routeBackdropReady || !routeBackdropAsset?.isReady()) drawEnvironmentArtwork(g, segment.id, segment, progress, time);
   switch (segment.id) {
     case 'earth-orbit': {
       drawKardashevIII(g, time, progress); drawSun(g, time);
@@ -535,13 +550,11 @@ function drawBackdrop(g, state, time) {
   const routeProgress = clamp(progress / routeLength, 0, 1);
   const segment = getRouteSegmentAt(progress);
   g.save();
-  if (routeBackdropReady && routeBackdrop?.naturalWidth > 0 && routeBackdrop?.naturalHeight > 0) {
-    const sourceHeight = routeBackdrop.naturalWidth * (540 / 960);
-    const maxSourceY = Math.max(0, routeBackdrop.naturalHeight - sourceHeight);
-    const sourceY = maxSourceY * routeProgress;
-    g.globalAlpha = 1;
-    g.drawImage(routeBackdrop, 0, sourceY, routeBackdrop.naturalWidth, sourceHeight, 0, 0, 960, 540);
-  } else {
+  const sourceHeight = routeBackdrop?.naturalWidth > 0 ? routeBackdrop.naturalWidth * (540 / 960) : 0;
+  const maxSourceY = routeBackdrop?.naturalHeight > 0 ? Math.max(0, routeBackdrop.naturalHeight - sourceHeight) : 0;
+  const sourceY = maxSourceY * routeProgress;
+  const backdropDrawn = !!routeBackdropReady && !!routeBackdropAsset?.draw(g, 0, sourceY, routeBackdrop.naturalWidth, sourceHeight, 0, 0, 960, 540);
+  if (!backdropDrawn) {
     const base = g.createLinearGradient(0, 0, 0, 540);
     base.addColorStop(0, '#06172b'); base.addColorStop(.55, '#080d20'); base.addColorStop(1, '#030711');
     g.globalAlpha = 1; g.fillStyle = base; g.fillRect(0, 0, 960, 540);
@@ -572,8 +585,9 @@ function drawSpaceAsteroids(g,state,time){
     const depth=asteroid.depthScale||1;
     const radius=asteroid.radius||18;
     const size=radius*depth;
+    const visualRadius=getRouteAsteroidVisualRadius(asteroid);
     const y=spaceWorldToScreenY(asteroid.y,state.cameraY);
-    if(y < -size-38 || y > 578+size || asteroid.x < -size-40 || asteroid.x > 1000+size)continue;
+    if(y < -visualRadius-38 || y > 578+visualRadius || asteroid.x+visualRadius < -40 || asteroid.x-visualRadius > 1000)continue;
     const vx=asteroid.vx||0,vy=(state.scrollSpeed||176)+(asteroid.vy||0);
     const trailLength=clamp(Math.hypot(vx,vy)*.14,18,76)*depth;
     g.save();
@@ -761,6 +775,13 @@ function drawEnemy(g, enemy, cameraY, time) {
   if (enemy.health < enemy.maxHealth) { g.fillStyle = '#101923'; g.fillRect(-w*.5,-h*.68,w,4); g.fillStyle = '#ff8b8b'; g.fillRect(-w*.5,-h*.68,w*clamp(enemy.health/enemy.maxHealth,0,1),4); }
   g.restore();
 }
+export const LARI_HEAD_ART_PROFILE = Object.freeze({
+  style: 'anunnaki-inspired',
+  crownPoints: Object.freeze([[-42,-34],[-54,-62],[-35,-48],[-28,-88],[-12,-66],[0,-112],[12,-66],[28,-88],[35,-48],[54,-62],[42,-34],[30,-18],[0,-28],[-30,-18]]),
+  facePoints: Object.freeze([[-38,-26],[-28,-48],[0,-58],[28,-48],[38,-26],[34,14],[18,47],[0,55],[-18,47],[-34,14]]),
+  eyeOffset: 15,
+});
+
 function drawBoss(g, boss, cameraY, time) {
   if (!boss || boss.defeated || !boss.core) return;
   const x = boss.x, y = spaceWorldToScreenY(boss.y, cameraY);
@@ -814,12 +835,38 @@ function drawBoss(g, boss, cameraY, time) {
   if(boss.phase>=4&&boss.head){
     const hx=boss.head.hitbox.x+boss.head.hitbox.w/2-(boss.x+boss.w/2);
     const hy=boss.head.hitbox.y+boss.head.hitbox.h/2-(boss.y+boss.h/2);
+    const crown=LARI_HEAD_ART_PROFILE.crownPoints,face=LARI_HEAD_ART_PROFILE.facePoints;
     g.save();g.translate(hx,hy);
-    polygon(g,[[-40,-22],[-32,-48],[-12,-58],[14,-56],[34,-38],[42,-8],[32,28],[16,47],[-16,46],[-34,24]],'#111923',exposed?'#e9d3ff':'#6d7a91',2.5);
-    polygon(g,[[-26,-15],[-20,-35],[0,-43],[22,-28],[29,-6],[18,19],[-18,20],[-30,0]],'#263247','#9bb0c9',1.2);
-    g.fillStyle=exposed?'#f3e3ff':'#9a86af';g.beginPath();g.ellipse(-13,-5,5,3,0,0,TAU);g.ellipse(13,-5,5,3,0,0,TAU);g.fill();
-    g.strokeStyle=exposed?'#d5c5e9':'#8293a8';g.lineWidth=1.4;g.beginPath();g.moveTo(-8,20);g.quadraticCurveTo(0,27,8,20);g.stroke();
-    g.fillStyle=exposed?'#f3e3ff':'#75879a';g.fillRect(-5,-36,10,3);
+    g.globalAlpha=exposed?1:.82;
+    const crownMetal=g.createLinearGradient(0,-112,0,-18);
+    crownMetal.addColorStop(0,'#f0d9a1');crownMetal.addColorStop(.34,'#8e81a2');crownMetal.addColorStop(.72,'#34475c');crownMetal.addColorStop(1,'#111824');
+    polygon(g,crown,crownMetal,exposed?'#f1d7ff':'#9babc0',2.6);
+    const mask=g.createLinearGradient(-38,-58,38,55);
+    mask.addColorStop(0,'#19263a');mask.addColorStop(.48,'#53657a');mask.addColorStop(1,'#111a28');
+    polygon(g,face,mask,exposed?'#f3d9ff':'#91a4b9',2.2);
+    polygon(g,[[-30,-19],[-22,-38],[0,-48],[22,-38],[30,-19],[18,-8],[0,-14],[-18,-8]],'#0b1523',exposed?'#e9d2ff':'#8d9fb3',1.4);
+    g.strokeStyle=exposed?'#e6d4ff':'#8e9db1';g.lineWidth=2.2;
+    g.beginPath();g.moveTo(-37,-22);g.lineTo(-53,-5);g.lineTo(-35,16);g.moveTo(37,-22);g.lineTo(53,-5);g.lineTo(35,16);g.stroke();
+    const eyeGlow=exposed?'#f1dcff':'#849bb4';
+    for(const side of [-1,1]){
+      const ex=side*LARI_HEAD_ART_PROFILE.eyeOffset;
+      g.save();g.translate(ex,-4);
+      g.shadowBlur=exposed?18:5;g.shadowColor=eyeGlow;g.fillStyle='#081322';
+      g.beginPath();g.moveTo(-9,0);g.quadraticCurveTo(0,-7,9,0);g.quadraticCurveTo(0,7,-9,0);g.closePath();g.fill();
+      g.fillStyle=eyeGlow;g.beginPath();g.ellipse(0,0,5.2,2.2,0,0,TAU);g.fill();
+      g.fillStyle='#fff8df';g.beginPath();g.arc(0,0,1.1,0,TAU);g.fill();g.restore();
+    }
+    g.strokeStyle=exposed?'#e6d2ff':'#8c9db2';g.lineWidth=2;
+    g.beginPath();g.moveTo(0,-49);g.lineTo(0,28);g.moveTo(-13,27);g.quadraticCurveTo(0,39,13,27);g.stroke();
+    g.fillStyle=exposed?'#edd5ff':'#acb7c5';g.beginPath();g.moveTo(0,6);g.lineTo(6,20);g.lineTo(0,27);g.lineTo(-6,20);g.closePath();g.fill();
+    g.strokeStyle=exposed?'#e7d8ff':'#8e9db0';g.lineWidth=1.3;
+    g.beginPath();g.moveTo(-19,42);g.lineTo(0,48);g.lineTo(19,42);g.stroke();
+    g.restore();
+  }
+  if ((boss.hitFlash || 0) > 0) {
+    g.save(); g.globalCompositeOperation = 'screen';
+    g.globalAlpha = Math.min(0.42, boss.hitFlash * 2.4);
+    g.fillStyle = '#e8fff9'; g.fillRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h);
     g.restore();
   }
   g.restore();
@@ -863,16 +910,15 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
   if (player.dashCooldown > .5) { g.strokeStyle='#74e7f5aa';g.lineWidth=4;g.beginPath();g.moveTo(-7,20);g.lineTo(-18,56);g.moveTo(7,20);g.lineTo(18,56);g.stroke(); }
   const forceProceduralShip = state?.segment?.id === 'nano-diamond-corridor';
   const shipFrame = getSpaceRouteShipSpriteFrame(player);
-  const useShipSprite = !forceProceduralShip && shipSpritesReady && shipSpriteSheet?.complete &&
-    shipSpriteSheet.naturalWidth >= 512 && shipSpriteSheet.naturalHeight >= 384 &&
-    hasVisibleShipFrame(shipFrame);
+  const sourceRect = getSpaceRouteShipSpriteSourceRect(shipFrame);
+  const spriteReady = !forceProceduralShip && shipSpritesReady && shipSpriteAsset?.isReady() &&
+    shipSpriteSheet?.naturalWidth >= 512 && shipSpriteSheet?.naturalHeight >= 384 && !!sourceRect;
+  const useShipSprite = spriteReady && shipSpriteAsset.draw(g, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height, -48, -48, 96, 96);
   if (useShipSprite) {
-    const sourceX = (shipFrame % 4) * 128, sourceY = Math.floor(shipFrame / 4) * 128;
     g.globalAlpha = 1;
-    g.drawImage(shipSpriteSheet, sourceX, sourceY, 128, 128, -48, -48, 96, 96);
     if (damaged) {
-      g.globalAlpha = .28 + Math.sin(time * 18) * .08;
-      g.strokeStyle = '#bafaff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 43, 48, 0, 0, TAU); g.stroke();
+      g.globalAlpha = 1;
+      g.save(); g.globalAlpha = .52; g.strokeStyle = '#bafaff'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, 43, 48, 0, 0, TAU); g.stroke(); g.restore();
     }
   } else {
     const bankAngle = bank * .22;
@@ -1037,77 +1083,77 @@ function drawHud(g, state, segment) {
   g.beginPath(); g.moveTo(282, 9); g.lineTo(282, 63); g.moveTo(678, 9); g.lineTo(678, 63); g.stroke();
 
   // LEFT — hull, armor, lives, bombs and vector energy.
-  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 13px system-ui';
   g.fillText('CASCO', left.x, 15);
   if (p.infiniteHealth && state.testMode) {
-    g.fillStyle = '#baffec'; g.font = '900 11px system-ui'; g.fillText('INF', left.x + 42, 15);
+    g.fillStyle = '#baffec'; g.font = '900 16px system-ui'; g.fillText('INF', left.x + 42, 15);
   } else {
     for (let i = 0; i < p.maxHealth; i++) {
       g.fillStyle = i < p.health ? '#ff8c9a' : '#26384b';
-      g.fillRect(left.x + 43 + i * 13, 8, 9, 7);
+      g.fillRect(left.x + 43 + i * 13, 8, 11, 10);
     }
   }
-  g.fillStyle = '#d5e5ec'; g.font = '700 8px system-ui';
+  g.fillStyle = '#d5e5ec'; g.font = '700 13px system-ui';
   g.fillText(`VIDAS ${p.lives} · BOMBAS ${p.bombs}`, left.x + 120, 15);
   g.fillStyle = '#9bb5c5'; g.fillText(`BLINDAGEM ${p.armor}/${p.maxArmor}`, left.x, 31);
-  g.fillStyle = '#152b3c'; g.fillRect(left.x + 91, 25, 68, 6);
+  g.fillStyle = '#152b3c'; g.fillRect(left.x + 91, 25, 68, 9);
   g.fillStyle = '#6caed0'; g.fillRect(left.x + 91, 25, 68 * (p.maxArmor ? p.armor / p.maxArmor : 0), 6);
   g.fillStyle = '#9bb5c5'; g.fillText('VETOR', left.x, 49);
   const vectorX = left.x + 43, vectorY = 43, vectorW = 150;
-  g.fillStyle = '#152b3c'; g.fillRect(vectorX, vectorY, vectorW, 7);
+  g.fillStyle = '#152b3c'; g.fillRect(vectorX, vectorY, vectorW, 10);
   g.fillStyle = p.vectorEnergy >= p.vectorMax ? '#b7fff3' : '#72d9d5';
   g.fillRect(vectorX, vectorY, vectorW * clamp(p.vectorEnergy / p.vectorMax, 0, 1), 7);
   g.strokeStyle = '#83c8c4'; g.strokeRect(vectorX, vectorY, vectorW, 7);
-  g.fillStyle = '#e1f5f2'; g.font = '700 8px system-ui'; g.fillText(`${Math.floor(p.vectorEnergy)}%`, vectorX + vectorW + 7, 50);
+  g.fillStyle = '#e1f5f2'; g.font = '700 13px system-ui'; g.fillText(`${Math.floor(p.vectorEnergy)}%`, vectorX + vectorW + 7, 50);
 
   // CENTER — phase, current sector and boss health.
-  g.textAlign = 'center'; g.fillStyle = '#a5d5dd'; g.font = '800 10px system-ui';
+  g.textAlign = 'center'; g.fillStyle = '#a5d5dd'; g.font = '800 15px system-ui';
   g.fillText('TRAVESSIA VETORIAL', center.x + center.width / 2, 17);
-  g.fillStyle = '#f1dfb5'; g.font = '700 9px system-ui';
+  g.fillStyle = '#f1dfb5'; g.font = '700 14px system-ui';
   g.fillText(segment.label, center.x + center.width / 2, 32);
   const progress = Math.min(100, Math.round(state.cameraY / state.routeLength * 100));
   if (state.boss && !state.boss.defeated) {
     g.fillStyle = state.boss.vulnerability > 0 ? '#c8fff2' : '#b9cbd5';
-    g.font = '700 8px system-ui';
+    g.font = '700 13px system-ui';
     const phaseLabel = state.boss.phase === 1 ? 'FASE 1 · BRAÇOS' : state.boss.phase === 2 ? 'FASE 2 · NÚCLEO' : 'FASE 3 · NÚCLEO INSTÁVEL';
     const targetLabel = state.boss.phase === 1
       ? `BRAÇO E ${state.boss.arms.left.destroyed ? '✓' : Math.ceil(state.boss.arms.left.health)}  ·  BRAÇO D ${state.boss.arms.right.destroyed ? '✓' : Math.ceil(state.boss.arms.right.health)}`
       : `${phaseLabel} · ${state.boss.vulnerability > 0 ? 'EXPOSTO' : 'PROTEGIDO'}`;
     g.fillText(targetLabel, center.x + center.width / 2, 46);
     const barW = 236, barX = center.x + (center.width - barW) / 2, barY = 54;
-    g.fillStyle = '#1b2a37'; g.fillRect(barX, barY, barW, 8);
+    g.fillStyle = '#1b2a37'; g.fillRect(barX, barY, barW, 11);
     g.fillStyle = '#83d6c7'; g.fillRect(barX, barY, barW * clamp(state.boss.health / state.boss.maxHealth, 0, 1), 8);
     g.strokeStyle = '#aee7df'; g.strokeRect(barX, barY, barW, 8);
   } else {
-    g.fillStyle = '#92aebe'; g.font = '8px system-ui';
+    g.fillStyle = '#92aebe'; g.font = '13px system-ui';
     g.fillText(`TERRA → FÄNG · ${progress}%`, center.x + center.width / 2, 49);
   }
 
   // RIGHT — equipped weapon, level, ammunition and switch hint.
-  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#9bb5c5'; g.font = '700 13px system-ui';
   g.fillText('ARMAMENTO', right.x, 15);
   const weaponLabel = ({
     'vector-cannon': 'CANHÃO VETORIAL', 'wide-array': 'MATRIZ DISPERSORA',
     'phase-lance': 'LANÇA DE FASE', 'guided-missile': 'MÍSSIL GUIADO',
     'relay-chain': 'CADEIA DE RELÉ',
   })[p.weapon] || p.weapon;
-  g.fillStyle = '#f1d99f'; g.font = '800 10px system-ui';
+  g.fillStyle = '#f1d99f'; g.font = '800 15px system-ui';
   g.fillText(weaponLabel, right.x, 32);
   const ammo = p.weapon === 'vector-cannon' ? '∞' : (p.ammo[p.weapon] || 0);
-  g.fillStyle = '#d5e5ec'; g.font = '700 8px system-ui';
+  g.fillStyle = '#d5e5ec'; g.font = '700 13px system-ui';
   g.fillText(`NÍVEL ${p.weaponLevels?.[p.weapon] || 1} · MUNIÇÃO ${ammo}`, right.x, 47);
   g.fillStyle = '#a8c4d5';
   g.fillText(`ARMA ${Math.max(1, p.unlockedWeapons.indexOf(p.weapon) + 1)}/${p.unlockedWeapons.length} · TROCAR [L]`, right.x, 61);
   if (state.testMode) {
     g.textAlign = 'right'; g.fillStyle = p.infiniteHealth ? '#baffec' : '#e7cf93';
-    g.font = '900 8px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
+    g.font = '900 13px system-ui'; g.fillText(p.infiniteHealth ? 'TESTE · INF' : 'MODO DE TESTE', right.x + right.width, 61);
   }
   const escorts = getSpaceEscortStatus(state.escorts);
   const escortLabel = escorts.map(slot => slot.alive ? `E${slot.slot} ${slot.integrity}/2` : slot.unlocked ? `E${slot.slot} ×` : `E${slot.slot} —`).join('  ');
   const secretLabel = state.secrets?.length
     ? ` · SEGREDOS ${state.secrets.filter(secret => secret.completed).length}/${state.secrets.length} · RELÉS ${state.relayFragments}`
     : '';
-  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '8px system-ui';
+  g.textAlign = 'left'; g.fillStyle = '#a9f1d5'; g.font = '13px system-ui';
   g.fillText(`ESCOLTAS ${escortLabel} · VETOR ${Math.round(state.player.vectorEnergy)}/100${secretLabel}`, 12, 530);
   g.restore();
 }

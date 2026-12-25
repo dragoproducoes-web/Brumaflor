@@ -23,6 +23,7 @@ let sfxVolume = Number.isFinite(presentationSettings.sfxVolume) ? Math.max(0, Ma
 audio.setSfxVolume(sfxVolume);
 const byId = id => document.getElementById(id);
 const intro = byId('intro'), pauseOverlay = byId('pause-overlay'), endOverlay = byId('end-overlay');
+const pauseButton = byId('pause-button');
 const controlsPanel = byId('controls-panel'), controlsList = byId('controls-list');
 const pauseNavigation = byId('space-pause-navigation'), pauseContent = byId('space-pause-content');
 const sfxVolumeControl = byId('sfx-volume'), reducedFlashesControl = byId('reduced-flashes');
@@ -76,6 +77,7 @@ window.addEventListener('keydown', () => audio.unlock(), { once: true, capture: 
 function setPause(value) {
   if (!started || !state || state.status !== 'running') return;
   paused = !!value; pauseOverlay.hidden = !paused;
+  if (pauseButton) pauseButton.hidden = paused;
   if (paused) { releaseSpaceTouchControls(); input.releaseAll(); renderSpacePausePage(activePausePage); }
 }
 function renderSpacePausePage(page = activePausePage) {
@@ -180,7 +182,7 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
     catch { /* continue with the default ship loadout if storage is unavailable */ }
   }
   const seed = testMode ? 8303 : (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked });
+  state = createSpaceRoute02({ seed, profile, difficulty: routeDifficulty, testMode, infiniteHealth: testMode && !!testInfiniteStart?.checked, resetSpecialAmmo: !testMode && !resumeCheckpoint });
   if (!testMode && resumeCheckpoint) {
     const record = refreshCheckpointButtons();
     if (!record || !applySpaceRouteCheckpoint(state, record)) resumeCheckpoint = false;
@@ -189,6 +191,7 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
     try { clearSpaceRouteCheckpoint(globalThis.localStorage); } catch {}
   }
   started = true; paused = false; endSaved = false; previous = 0;
+  if (pauseButton) pauseButton.hidden = false;
   intro.hidden = true; pauseOverlay.hidden = true; endOverlay.hidden = true; controlsPanel.hidden = true;
   testTools.hidden = !testMode;
   testDiagnostics.hidden = !testMode;
@@ -268,6 +271,7 @@ function persistLocalResult() {
     const summary = metrics ? `FPS médio aproximado: ${Math.round(1000 / Math.max(1, metrics.averageFrameMs))}. Pico de quadro: ${metrics.maxFrameMs.toFixed(1)} ms.` : '';
     byId('end-copy').textContent = `${state.boss?.defeated ? 'A batalha final foi concluída.' : 'A sessão terminou antes da derrota de Lari.'} Nenhum progresso, inventário ou recompensa foi gravado. ${summary} Reinicie para repetir a última formação.`;
     endOverlay.hidden = false;
+    if (pauseButton) pauseButton.hidden = true;
     return;
   }
   endSaved = true;
@@ -286,6 +290,7 @@ function persistLocalResult() {
     ? `O Fragmento de Lari foi desfeito. Fragmentos de relé recuperados: ${result.relayFragments}. Segredos encontrados: ${result.secrets.length}. Pontuação: ${result.score}. A nave alcançou a aproximação de Fäng. ${persistence.rewardsApplied ? 'Recompensas da primeira conclusão integradas à campanha.' : persistence.campaignUpdated ? 'Progresso da rota atualizado; recompensas permanentes já haviam sido recebidas.' : localOnlyMessage}`
     : `A nave não completou a travessia. Pontuação: ${result.score}. Fragmentos de relé recuperados: ${result.relayFragments}. A tentativa foi registrada sem conceder recompensas de conclusão.`;
   endOverlay.hidden = false;
+  if (pauseButton) pauseButton.hidden = true;
 }
 
 function releaseSpaceTouchControls() {
@@ -376,12 +381,10 @@ checkpointResumeButton?.addEventListener('click', () => startMission('campaign',
 endResumeButton?.addEventListener('click', () => startMission('campaign', true));
 byId('test-start-button').addEventListener('click', () => startMission('test'));
 testInfiniteButton?.addEventListener('click', toggleTestInfiniteHealth);
-byId('pause-button').addEventListener('click', () => setPause(!paused));
+pauseButton?.addEventListener('click', () => setPause(!paused));
 byId('resume-button').addEventListener('click', () => setPause(false));
 byId('restart-button').addEventListener('click', () => startMission(currentRunMode));
 byId('end-restart').addEventListener('click', () => startMission(currentRunMode));
-byId('exit-button').addEventListener('click', () => { window.location.href = './index.html?hub=1'; });
-byId('controls-button').addEventListener('click', openControls);
 pauseNavigation?.addEventListener('click', event => { const button = event.target.closest('[data-space-page]'); if (button) renderSpacePausePage(button.dataset.spacePage); });
 byId('controls-close').addEventListener('click', () => { controlsPanel.hidden = true; setPause(false); });
 byId('end-overlay').addEventListener('pointerdown', event => { if (event.target === endOverlay) return; });

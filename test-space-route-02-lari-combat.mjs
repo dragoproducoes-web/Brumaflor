@@ -25,9 +25,11 @@ assert.equal(boss.phase, 2);
 assert.equal(damageBossCore(bossState, 200), true);
 assert.equal(boss.health, maxHealth - boss.arms.left.maxHealth - boss.arms.right.maxHealth - 200);
 assert.equal(damageBossCore(bossState, 999), true);
+assert.equal(boss.phase, 3, 'crossing the core threshold exposes the unstable core');
+assert.equal(damageBossCore(bossState, 999), true);
 assert.equal(boss.phase, 4, 'the unstable core reveals a fourth humanoid head stage');
 assert.equal(boss.defeated, false, 'the body collapse does not finish the encounter');
-assert.equal(damageBossHead(bossState, 999), true);
+assert.equal(damageBossHead(bossState, 9999), true);
 assert.equal(boss.defeated, true, 'the head is the final weak point');
 assert.equal(bossState.routeExitOpened, true);
 
