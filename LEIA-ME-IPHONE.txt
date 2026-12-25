@@ -1,0 +1,20 @@
+BRUMAFLOR 8.5 — IPHONE / SAFARI
+
+ESTA É UMA VERSÃO WEB INSTALÁVEL (PWA), NÃO UM APP NATIVO .IPA.
+
+COMO COLOCAR NO IPHONE
+1. Publique o conteúdo desta pasta em um serviço de hospedagem estática com HTTPS (por exemplo, GitHub Pages, Netlify ou servidor próprio). Não publique apenas o ZIP.
+2. No iPhone, abra o endereço HTTPS no Safari.
+3. Aguarde o jogo carregar uma vez com internet. Isso instala o cache offline básico e os arquivos usados durante a partida são armazenados conforme forem acessados.
+4. Toque em Compartilhar > Adicionar à Tela de Início. Se aparecer a opção para abrir como app, mantenha-a ativada.
+5. Abra Brumaflor pelo ícone criado. Para atualizar uma versão, abra o endereço no Safari com internet e recarregue.
+
+CONTROLES
+A interface inclui controles táteis na tela: mover, mirar, tiro, pulo, dash, interação, armas e especiais. Use o iPhone na horizontal para aproveitar a área de jogo.
+
+IMPORTANTE
+- O Safari exige HTTPS para instalar service workers e permitir o modo offline. Abrir index.html diretamente pelo app Arquivos não funciona corretamente porque o jogo carrega módulos JavaScript.
+- A primeira abertura exige internet. O cache offline é progressivo: áreas/recursos que ainda não foram carregados podem precisar de conexão na primeira visita.
+- O progresso fica armazenado no navegador/dispositivo e não sincroniza automaticamente com Windows ou Linux.
+- Para compartilhar progresso entre sistemas, será necessário implementar sincronização própria de saves.
+- Recomendado: iOS/iPadOS recente e Safari atualizado.

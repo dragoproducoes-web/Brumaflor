@@ -1,0 +1,21 @@
+import {Input,CONTROL_DEFS,DEFAULT_CONTROL_BINDINGS} from './src/input.js';
+const listeners={};const store=new Map();const dialog={open:false};globalThis.localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};globalThis.addEventListener=(type,fn)=>{listeners[type]=fn;};globalThis.document={addEventListener(){},querySelectorAll(){return[]},querySelector(s){return s==='#controls-dialog'?dialog:null;}};
+const input=new Input();
+if(CONTROL_DEFS.length!==26)throw new Error('Expected the complete remappable action list, including EMP, grenade and object manipulation actions');
+if(input.bindings.jump!=='KeyK'||input.bindings.fire!=='KeyJ'||input.bindings.interact!=='KeyI'||input.bindings.weapon6!=='Digit6')throw new Error('Default bindings are not grouped as documented');
+if(!input.setBinding('fire','KeyU').ok)throw new Error('Custom binding was rejected');
+listeners.keydown({code:'KeyU',preventDefault(){},stopImmediatePropagation(){}});
+if(!input.held('fire')||!input.edge('fire'))throw new Error('Custom fire key does not work');
+if(input.setBinding('jump','KeyU').ok)throw new Error('Duplicate key conflict was not detected');
+input.endFrame();listeners.keyup({code:'KeyU'});
+input.resetBindings();if(input.bindings.fire!==DEFAULT_CONTROL_BINDINGS.fire)throw new Error('Reset to defaults failed');
+dialog.open=true;listeners.keydown({code:'KeyA',preventDefault(){},stopImmediatePropagation(){}});if(input.held('left'))throw new Error('Gameplay key leaked while the controls dialog was open');dialog.open=false;
+console.log('PASS: all 26 actions are remappable, duplicates blocked, preferences persist, defaults restore, and gameplay input locks during remapping');
+
+const mapInput=new Input();let mapOpen=false;
+listeners.keydown({code:mapInput.bindings.map,preventDefault(){},stopImmediatePropagation(){}});
+mapOpen=mapInput.consumeMapToggle(mapOpen);if(!mapOpen)throw new Error('Configured map key must open the map');
+mapInput.endFrame();listeners.keyup({code:mapInput.bindings.map});
+listeners.keydown({code:mapInput.bindings.map,preventDefault(){},stopImmediatePropagation(){}});
+mapOpen=mapInput.consumeMapToggle(mapOpen);if(mapOpen)throw new Error('Configured map key must close the map');
+console.log('PASS: configured map key toggles open and closed through real keydown handling');

@@ -1,0 +1,13 @@
+import {readFile} from 'node:fs/promises';
+const renderer=await readFile('./src/renderer.js','utf8');
+const main=await readFile('./src/main.js','utf8');
+const html=await readFile('./index.html','utf8');
+if(!renderer.includes("this.rr(10,8,166,52")||!renderer.includes("this.rr(10,66,166,52"))throw new Error('Compact status HUD is missing');
+if(!renderer.includes("fillText('ARMA'")||!renderer.includes("MUN. ${ammo}")||!renderer.includes("CONT. ${p.continues??0}")||!renderer.includes("VIDAS ${p.lives??5}")||!renderer.includes("GRANADAS ${p.grenades??0}/5"))throw new Error('HUD must restore selected weapon, ammunition, continues and lives');
+if(!renderer.includes("fillText('HP'")||!renderer.includes("fillText('ENERGIA'")||!renderer.includes('createLinearGradient(60,0,163,0)')||!renderer.includes('g.fillRect(17+i*(cell+gap),24,cell,cell)'))throw new Error('Square HP and vector energy bar are required');
+if(!renderer.includes('g.globalAlpha=.72;g.fillStyle=\'#06101b44\'')||!renderer.includes('x=830,y=466,w=122,h=64')||!renderer.includes('ui.showMinimap!==false'))throw new Error('Minimap must be compact, transparent and hideable');
+if(renderer.includes("this.rr(12,86,452,66")||renderer.includes("this.rr(474,86,474,66"))throw new Error('Large mission/clue panels must not obscure gameplay');
+if(!main.includes('renderPauseMenu()')||!main.includes('getVisiblePuzzleHint(world,targetRoom,puzzle.id)') && main.includes('biome-pager')||!html.includes('id="pause-screen"'))throw new Error('Mission, gated clues and contextual information must be available in the hierarchical pause menu');
+if(!main.includes('renderer.rr(125,VIEW.h-72,710,60')||!main.includes('lines.slice(0,2)'))throw new Error('Long mission/loot notifications are not wrapped into a bounded toast');
+if(!html.includes('width="960" height="540"'))throw new Error('Logical canvas viewport changed unexpectedly');
+console.log('PASS: corner HUD clusters, biome clue navigation, hierarchical pause, bounded notices and stable canvas viewport');

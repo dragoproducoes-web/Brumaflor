@@ -1,0 +1,12 @@
+import {Input} from './src/input.js';
+const listeners=new Map();
+globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+globalThis.document={addEventListener(){},querySelectorAll(){return[]},querySelector(){return null;}};
+const dispatch=event=>{for(const fn of listeners.get('keydown')||[])fn(event);};
+const input=new Input();
+dispatch({code:'Escape',repeat:false,preventDefault(){},stopImmediatePropagation(){}});
+if(!input.pause||!input.edge('pause'))throw new Error('Initial Escape keydown must trigger pause');
+input.pause=false;input.pressed.clear();
+dispatch({code:'Escape',repeat:true,preventDefault(){},stopImmediatePropagation(){}});
+if(input.pause||input.edge('pause'))throw new Error('Escape auto-repeat must not navigate back through multiple pause submenus');
+console.log('PASS: Escape opens pause once per physical key press and ignores browser auto-repeat');

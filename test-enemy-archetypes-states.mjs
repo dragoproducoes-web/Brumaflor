@@ -1,0 +1,17 @@
+import {Combat} from './src/combat.js';
+import {ENEMY_ARCHETYPES,ENEMY_STATES} from './src/enemy-ai.js';
+const types=['crawler','stalker','spitter','turret','skitter','burster','burrower','brute','sentinel','drone','moth','lantern','warden'];
+const roles=new Set(types.map(type=>ENEMY_ARCHETYPES[type]?.id));
+if(roles.size!==6)throw new Error(`All six requested archetypes must be assigned to actual enemy types: ${[...roles]}`);
+for(const state of ['patrol','suspicion','pursuit','attack','reposition','retreat','return','stunned'])if(!ENEMY_STATES.includes(state))throw new Error(`Missing AI state ${state}`);
+const enemy={id:'ranged',room:'test',x:100,y:100,w:44,h:46,type:'spitter',hp:4,maxHp:4,alive:true,dir:1,t:0,fire:100,origin:100,yBase:100};
+const world={enemies:[enemy],platforms:[],movers:[],barriers:[],gates:[],destroyables:[],enemyBarriers:[],hazards:[],pickups:[],solids:()=>[],projectileSolids:()=>[],enemySolids:()=>[]};
+const combat=new Combat(world),player={room:'test',x:210,y:100,w:36,h:56,hp:6,inv:1,dash:0,vx:0,vy:0};
+for(let i=0;i<20;i++)combat.update(.02,player,[]);
+if(!enemy.alert||enemy.aiState!=='attack')throw new Error(`Visible shooter must react and enter attack state (alert=${enemy.alert}, state=${enemy.aiState})`);
+world.barriers.push({room:'test',x:160,y:80,w:20,h:100,kind:'wall'});
+for(let i=0;i<5;i++)combat.update(.02,player,[]);
+if(!enemy.searching||enemy.aiState!=='reposition')throw new Error('After losing line of sight, alerted enemy must search its last confirmed position');
+for(let i=0;i<110;i++)combat.update(.02,player,[]);
+if(enemy.aiState!=='return'&&enemy.aiState!=='patrol')throw new Error(`Enemy must eventually abandon stale player memory (state=${enemy.aiState})`);
+console.log('PASS: actual enemy types map to six archetypes and combat updates traverse attack/search/return states without wall vision');

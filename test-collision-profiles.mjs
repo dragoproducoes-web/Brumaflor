@@ -1,0 +1,14 @@
+import {World} from './src/world.js';
+const world=new World();
+const thin=world.platforms.find(item=>item.room==='foundry'&&item.x===900&&item.y===260&&item.w===20&&item.h===500);
+if(thin?.collisionProfile!=='traversable-column'||thin.blocksPlayer!==false||thin.blocksEnemies!==false||thin.blocksProjectiles!==false)throw new Error('Thin columns need an explicit traversable collision profile');
+const ledge=world.platforms.find(item=>item.room==='foundry'&&item.x===520&&item.y===420&&item.w===340);
+const finalLedge=world.platforms.find(item=>item.id==='vault-final-door-ledge');
+const puzzleShelf=world.platforms.find(item=>item.puzzleShelf);
+if(!ledge||ledge.collisionProfile!=='solid-platform'||!ledge.blocksPlayer||!ledge.blocksEnemies||!ledge.blocksProjectiles)throw new Error('Regular platforms must remain solid platform colliders');
+if(finalLedge?.collisionProfile!=='one-way-platform'||!finalLedge.oneWay||puzzleShelf?.collisionProfile!=='one-way-platform')throw new Error('Authored one-way ledges and puzzle shelves need their own collision class');
+const decorative=world.add('hub',600,300,80,80,'flora',{decorative:true});
+if(decorative.collisionProfile!=='decorative'||decorative.blocksPlayer||decorative.blocksEnemies||decorative.blocksProjectiles||decorative.supportsPlayer)throw new Error('Decorative geometry must not enter collision');
+const shotOnly=world.add('hub',700,300,16,120,'screen',{blocksPlayer:false,blocksEnemies:false,blocksProjectiles:true,blocksVision:false});
+if(shotOnly.collisionProfile!=='projectile-blocker'||world.solids('hub',{abilities:{}}).some(item=>item.id===shotOnly.id)||!world.projectileSolids('hub',{abilities:{}}).some(item=>item.id===shotOnly.id))throw new Error('Projectile-only geometry must block shots without blocking the player');
+console.log('PASS: geometry is explicitly classified as solid, one-way, projectile-only, decorative or traversable, with independent collision channels');

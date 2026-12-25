@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { createSpaceRoute02, updateSpaceRoute02, damageSpaceRoutePlayer } from './src/space/space-route-02-engine.js';
+
+const state = createSpaceRoute02({ seed: 77 });
+assert.equal(state.status, 'running');
+assert.equal(state.cameraY, 0);
+const startY = state.player.y;
+for (let i = 0; i < 30; i++) updateSpaceRoute02(state, {}, 0.25);
+assert.ok(state.cameraY > 80, 'camera must scroll vertically down the route');
+assert.ok(state.player.y > startY, 'ship world position must advance with the vertical camera');
+assert.ok(Math.abs((state.player.y - state.cameraY) - state.player.screenY) < 1e-6);
+const before = state.player.x;
+updateSpaceRoute02(state, { moveRight: true }, 0.1);
+assert.ok(state.player.x > before, 'ship must strafe independently of vertical scrolling');
+assert.ok(state.player.x <= 960 - state.player.w);
+assert.ok(state.waves.length >= 18);
+for (let i = 0; i < 330; i++) updateSpaceRoute02(state, {}, 0.25);
+assert.equal(state.lastSegmentId, 'asteroid-belt');
+assert.ok(state.cameraEvents.some(event => event.type === 'segment-enter' && event.segmentId === 'asteroid-belt'), 'segment transitions should emit a cinematic cue');
+for (let i = 0; i < 8; i++) updateSpaceRoute02(state, {}, 0.1);
+assert.ok(state.spawnedWaves.length > 0, 'waves must spawn during the extended route');
+const damageState = createSpaceRoute02({ seed: 2 });
+const hp = damageState.player.health;
+const armor = damageState.player.armor;
+// Isolate hull armor damage; initial guardian interception has its own dedicated coverage.
+damageState.escorts.units = [null, null];
+damageSpaceRoutePlayer(damageState, 1, 'test');
+assert.equal(damageState.player.armor, Math.max(0, armor - 1));
+if (armor === 0) assert.equal(damageState.player.health, hp - 1);
+const longFrame = state.cameraY;
+updateSpaceRoute02(state, {}, 8);
+assert.ok(state.cameraY - longFrame <= state.scrollSpeed * 0.25 + 1, 'long frames must be clamped and not skip the route');
+console.log('PASS: vertical scroll, independent ship steering, wave spawning, armor damage and bounded frame time');

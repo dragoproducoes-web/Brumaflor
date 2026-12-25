@@ -1,0 +1,20 @@
+BRUMAFLOR 7.1 — ECOS DA ÚLTIMA CIDADE
+
+LINUX:
+1. Extraia o ZIP.
+2. Entre na pasta BRUMAFLOR_7_1.
+3. Execute ./INICIAR_BRUMAFLOR.sh
+4. Mantenha o terminal aberto durante a partida.
+
+O script inicia um servidor HTTP local e abre o navegador. Não abra index.html diretamente pelo sistema de arquivos.
+
+CONTROLES NOVOS:
+S + J: descer através de uma plataforma quando estiver apoiado nela.
+H: mostrar/esconder o minimapa.
+M: abrir/fechar o mapa global.
+I: interagir com a Computaflor.
+
+Os controles são remapeáveis nas configurações.
+
+TESTES:
+node --test test-*.mjs

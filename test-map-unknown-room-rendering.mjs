@@ -1,0 +1,13 @@
+import {Renderer} from './src/renderer.js';
+import {World} from './src/world.js';
+import {Player} from './src/player.js';
+const texts=[];
+const g=new Proxy({globalAlpha:1,measureText(text){return{width:String(text).length*6};}}, {get(t,k){if(k in t)return t[k];if(k==='fillText')return(text)=>texts.push(String(text));return()=>{};},set(t,k,v){t[k]=v;return true;}});
+const renderer=Object.create(Renderer.prototype);renderer.g=g;renderer.lastBindings={map:'KeyM'};
+const world=new World(),player=new Player();
+renderer.map(world,'hub',player);
+const unknown=(texts.join('|').match(/DESCONHECIDA/g)||[]).length;
+if(unknown!==9)throw new Error(`Map must show nine anonymous unknown-room markers without revealing their floorplans or names; saw ${unknown}`);
+if(texts.includes('SANTUÁRIO DA VOZ')||texts.includes('✦'))throw new Error('The final boss arena must remain concealed before the final access is discovered');
+if(texts.includes('LINHA MORTA')||texts.includes('CISTERNAS'))throw new Error('Unknown biome names must not be exposed before discovery');
+console.log('PASS: map distinguishes nine unknown public rooms with anonymous markers, while hiding their names/layouts and the final arena');

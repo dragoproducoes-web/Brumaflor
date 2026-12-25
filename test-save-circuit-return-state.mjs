@@ -1,0 +1,13 @@
+import {World} from './src/world.js';
+import {Player} from './src/player.js';
+import {saveGame,loadGame} from './src/save.js';
+const values=new Map();globalThis.localStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+const world=new World();world.room('metro').visited=true;const metro=world.checkpoints.find(c=>c.room==='metro');
+const player=new Player();player.spawn={room:'metro',x:metro.x,y:metro.y-player.h};player.returnCheckpointLocked=true;
+const circuit=world.puzzles.find(q=>q.kind==='circuit');circuit.target=[0,1,1];circuit.states=[0,1,0];
+if(!saveGame(player,world))throw new Error('Save failed');
+const restoredWorld=new World(),restoredPlayer=new Player();if(!loadGame(restoredPlayer,restoredWorld))throw new Error('Load failed');
+const restoredCircuit=restoredWorld.puzzles.find(q=>q.id===circuit.id);
+if(restoredCircuit.target.join('')!=='011'||restoredCircuit.clue!==`A sequência luminosa indica quais linhas devem conduzir energia. Ative B e C; mantenha A em repouso. Depois valide no último terminal.`)throw new Error('Randomized puzzle target and matching clue must survive save/load');
+if(restoredPlayer.spawn.room!=='metro'||!restoredPlayer.returnCheckpointLocked)throw new Error('Explicit return location and lock must survive save/load');
+console.log('PASS: randomized circuit targets, matching clues and manually selected Computaflor return location survive save/load');

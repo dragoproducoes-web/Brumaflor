@@ -1,0 +1,12 @@
+import {advanceDoorFade,DOOR_FADE_DURATION} from './src/door-transition.js';
+let switched=0;
+let fade={portal:{to:'metro'},destination:{room:'metro'},elapsed:0,switched:false};
+let a=advanceDoorFade(fade,.08,()=>switched++);
+if(a.finished||a.switched||a.alpha<=0)throw new Error('Door fade should begin before room transfer');
+fade=a.fade;
+a=advanceDoorFade(fade,DOOR_FADE_DURATION*.65,()=>switched++);
+if(!a.switched||switched!==1||!a.fade?.switched)throw new Error('Room transfer must occur once at the middle of the passage fade');
+fade=a.fade;
+a=advanceDoorFade(fade,DOOR_FADE_DURATION,()=>switched++);
+if(!a.finished||a.fade!==null||switched!==1)throw new Error('Door passage fade must finish without repeating the transition');
+console.log('PASS: connected doors transition through a paced entry animation, switch rooms once at the midpoint and resume without teleport-like pop');

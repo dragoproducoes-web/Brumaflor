@@ -1,0 +1,27 @@
+BRUMAFLOR 7.1 — RELATÓRIO DE VERIFICAÇÃO
+
+Base 7.0: 104/104 testes aprovados antes das alterações.
+Versão 7.1: 110/110 testes aprovados, 0 falhas.
+
+Novos testes incluídos:
+- test-drop-through-platforms.mjs
+- test-minimap-toggle.mjs
+- test-circuit-randomization.mjs
+- test-computaflor-travel.mjs
+- test-timing-device-state.mjs
+- test-save-circuit-return-state.mjs
+
+Testes existentes atualizados:
+- test-hud-layout.mjs
+- test-explosives-integration.mjs
+- test-menu-upgrade.mjs
+- test-save.mjs
+
+Verificações adicionais:
+- `node --check` em todos os módulos `.js` da pasta `src`: aprovado.
+- Parser HTML do Python: documento lido, nenhum ID duplicado.
+- Teste do renderer: cobre as dez áreas e a arena final.
+- Chromium headless: tentativa feita, mas o processo travou na inicialização; sem captura e sem alegação de playtest visual.
+
+Comando de reprodução:
+`node --test test-*.mjs`

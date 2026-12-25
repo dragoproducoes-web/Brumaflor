@@ -1,0 +1,16 @@
+import {buildPlatformNavigationGraph} from './src/navigation.js';
+const from={id:'from',x:0,y:300,w:100,h:18,kind:'platform',collisionProfile:'solid-platform'};
+const reachable={id:'reachable',x:80,y:200,w:100,h:18,kind:'platform',collisionProfile:'solid-platform'};
+const tooHigh={id:'too-high',x:80,y:120,w:100,h:18,kind:'platform',collisionProfile:'solid-platform'};
+const tooFar={id:'too-far',x:260,y:200,w:100,h:18,kind:'platform',collisionProfile:'solid-platform'};
+const options={canJump:true,jumpVelocity:-500,gravity:1000,horizontalSpeed:180,entityWidth:36};
+const graph=buildPlatformNavigationGraph([from,reachable,tooHigh,tooFar],options);
+const edges=graph.byId.get('from').edges;
+if(!edges.some(edge=>edge.to==='reachable'&&edge.type==='jump'))throw new Error('A physically reachable jump should create an upward edge');
+if(edges.some(edge=>edge.to==='too-high'&&edge.type==='jump'))throw new Error('A platform above ballistic jump height must not be connected');
+if(edges.some(edge=>edge.to==='too-far'&&edge.type==='jump'))throw new Error('A target outside horizontal ballistic range must not be connected');
+const noJump=buildPlatformNavigationGraph([from,reachable],{...options,canJump:false});
+if(noJump.byId.get('from').edges.some(edge=>edge.type==='jump'))throw new Error('An archetype without jump ability must never receive jump edges');
+const blocked=buildPlatformNavigationGraph([from,reachable],{...options,blockers:[{x:60,y:180,w:12,h:140,blocksEnemies:true}]});
+if(blocked.byId.get('from').edges.some(edge=>edge.to==='reachable'))throw new Error('Solid obstacle intersecting jump corridor must block the route');
+console.log('PASS: platform jump edges follow ballistic height, horizontal reach, movement capability and blockers');

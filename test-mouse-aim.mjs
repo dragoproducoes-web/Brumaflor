@@ -1,0 +1,11 @@
+import {Player} from './src/player.js';
+const p=new Player();p.x=240;p.y=300;p.room='hub';p.grounded=true;
+const camera={x:120,y:70};
+const origin={x:p.x+p.w/2-camera.x,y:p.y+p.h/2-camera.y};
+const angle=37*Math.PI/180,dist=180;
+const input={pointerActive:true,pointerAim:{x:origin.x+Math.cos(angle)*dist,y:origin.y+Math.sin(angle)*dist},held:k=>k==='fire',edge:()=>false};
+const world={solids:()=>[]},shots=[],fx={burst(){}};
+p.update(1/60,input,world,shots,fx,camera);
+if(Math.abs(p.aimAngle-angle)>1e-6)throw new Error('Mouse aim must preserve arbitrary 360-degree angle');
+const b=shots.at(-1);if(!b||Math.abs(Math.atan2(b.vy,b.vx)-angle)>1e-6)throw new Error('Projectile direction must match mouse aim exactly');
+console.log('PASS: analog mouse aim supports arbitrary 360-degree angles with camera offset and fires along exact aim vector');

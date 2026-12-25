@@ -1,0 +1,10 @@
+import {readFile} from 'node:fs/promises';
+import {PAUSE_MENU_ITEMS,PAUSE_PAGES} from './src/pause-menu.js';
+const main=await readFile('./src/main.js','utf8'),renderer=await readFile('./src/renderer.js','utf8'),html=await readFile('./index.html','utf8');
+for(const page of ['hints','secrets','totals','inventory','controls'])if(!PAUSE_MENU_ITEMS.some(x=>x.page===page)||!PAUSE_PAGES[page])throw new Error(`Missing pause section ${page}`);
+if(!main.includes('biome-pager')||!main.includes('targetRoom')||!main.includes('selectedSecrets'))throw new Error('Biome-specific hint/secret navigation is incomplete');
+if(!main.includes('BIOMAS VISITADOS')||!main.includes('CHEFES DERROTADOS'))throw new Error('Journey totals are missing key progress metrics');
+if(!main.includes('qwerty-board')||!html.includes('.qwerty-key small:before'))throw new Error('QWERTY keyboard action connectors are missing');
+if(!renderer.includes('miniMap(world,room.id,p)')||!renderer.includes('room.name||room.id')||!renderer.includes('GRANADAS ${p.grenades??0}/5')||!main.includes('input.bindings.aimDown')||!main.includes('input.bindings.fire'))throw new Error('HUD, platform-drop instructions, minimap and weapon/explosive status are incomplete');
+if(main.includes('PAUSA INICIAL')||!main.includes('← VOLTAR'))throw new Error('Pause navigation must have one contextual back action without duplicate return-to-root buttons');
+console.log('PASS: biome browsing, journey totals, QWERTY action connectors, compact HUD, platform-drop instruction and non-duplicated pause navigation are present');

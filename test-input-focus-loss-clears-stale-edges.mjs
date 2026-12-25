@@ -1,0 +1,12 @@
+import {Input} from './src/input.js';
+const listeners=new Map();
+globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+globalThis.document={hidden:false,addEventListener(){},querySelectorAll(){return[]},querySelector(){return null;}};
+const dispatch=(type,event={})=>{for(const fn of listeners.get(type)||[])fn(event);};
+const input=new Input();
+dispatch('keydown',{code:'KeyJ',repeat:false,preventDefault(){}});
+if(!input.edge('fire')||!input.held('fire'))throw new Error('Fixture must start with a real pending fire edge and held state');
+dispatch('blur');
+if(input.edge('fire')||input.held('fire'))throw new Error('Focus loss must discard stale pressed edges and release held gameplay actions');
+if(!input.pause)throw new Error('Focus loss during gameplay must still request pause after clearing stale inputs');
+console.log('PASS: focus loss clears stale gameplay edges and held keys before requesting pause');

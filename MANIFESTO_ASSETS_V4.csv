@@ -1,0 +1,10 @@
+﻿asset_or_implementation,dimensions_or_space,format,alpha,runtime_function,status
+assets/art_v4/enemy_animations/README.md,—,MD,—,documentation,included
+assets/art_v4/enemy_animations/burrower_4frame.png,1536x256,PNG,real,runtime enemy animation,integrated
+assets/art_v4/enemy_animations/crawler_4frame.png,1536x256,PNG,real,runtime enemy animation,integrated
+assets/art_v4/enemy_animations/skitter_4frame.png,1536x256,PNG,real,runtime enemy animation,integrated
+assets/art_v4/enemy_animations/stalker_4frame.png,1536x256,PNG,real,runtime enemy animation,integrated
+assets/art_v4/source/enemy_sprite_sheet_master.png,1536x1024,PNG,real,preserved master; source only,preserved
+src/renderer.js::tile(),Canvas logical geometry,Canvas 2D,n/a,organic mineral platforms + structural roots,integrated
+src/renderer.js::foregroundFrame(),960x540 viewport coordinates,Canvas 2D,n/a,"fixed floor, ceiling, side walls and corners; no camera scroll",integrated
+src/renderer.js::drawEnemyRig(),entity-relative,Canvas 2D,n/a,articulated motion for non-spritesheet enemies and bosses,integrated

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const app=fs.readFileSync(new URL('./src/space/space-route-02.js',import.meta.url),'utf8');
+const controls=fs.readFileSync(new URL('./src/stages/control-profiles.js',import.meta.url),'utf8');
+assert.match(app,/createSpaceKeyboardGestureState/,'app creates keyboard gesture state');
+assert.match(app,/registerSpaceFocusTap\(keyboardGestureState, performance\.now\(\), event\.repeat\)/,'app keydown listener calls the tested K double-press recognizer');
+assert.match(app,/event\.code === 'KeyK'/,'the second physical K press is wired');
+assert.match(controls,/special:\s*'KeyB'/,'B remains the direct shield/special button');
+assert.match(controls,/focus:\s*'KeyK'/,'single K remains precision focus');
+assert.match(app,/pendingVectorShield/,'K×2 feeds the same Vector Shield input consumed by B');
+console.log('PASS: actual route app wires K×2 to B special without stealing held-K focus');

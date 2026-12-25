@@ -1,0 +1,22 @@
+import {World} from './src/world.js';
+import {Player} from './src/player.js';
+const world=new World();
+const ledge=world.add('hub',220,500,260,18,'stone');
+const input={held:key=>key==='aimDown'||key==='fire',edge:()=>false};
+const fx={burst(){}};
+const rising=new Player();rising.x=250;rising.y=ledge.y+ledge.h+2;rising.vy=-320;
+const before=rising.y;rising.update(.05,{held:()=>false,edge:()=>false},world,[],fx);
+if(!(rising.y<before))throw new Error('Player must pass upward through the underside of a normal support platform');
+const falling=new Player();falling.x=250;falling.y=ledge.y-falling.h-6;falling.vy=180;
+falling.update(.05,{held:()=>false,edge:()=>false},world,[],fx);
+if(!falling.grounded||Math.abs(falling.y+falling.h-ledge.y)>.01)throw new Error('Normal platform must still support a player landing from above');
+const drop=new Player();drop.x=250;drop.y=ledge.y-drop.h;drop.grounded=true;drop.supportId=ledge.id;
+drop.update(.016,input,world,[],fx);
+if(drop.dropThroughId!==ledge.id||drop.grounded)throw new Error('S+J must initiate contextual drop-through from an actual support platform');
+let crossed=false;
+for(let i=0;i<50;i++){drop.update(.05,input,world,[],fx);if(drop.y>ledge.y+ledge.h)crossed=true;}
+if(!crossed||!drop.grounded||Math.abs(drop.y+drop.h-820)>.01)throw new Error('Drop-through must clear the origin and land safely on the lower floor');
+const floorOnly=new Player();floorOnly.x=300;floorOnly.y=820-floorOnly.h;floorOnly.grounded=true;floorOnly.supportId=null;
+floorOnly.update(.016,input,world,[],fx);
+if(floorOnly.dropThroughId)throw new Error('S+J must not trigger drop-through from the solid ground');
+console.log('PASS: normal platforms are passable from underneath, retain top landing support, and S+J drops to the lower floor only from a supported platform');

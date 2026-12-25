@@ -1,0 +1,16 @@
+import {World} from './src/world.js';
+import {Player} from './src/player.js';
+import {saveGame,loadGame} from './src/save.js';
+const store=new Map();
+globalThis.localStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)||null,removeItem:k=>store.delete(k)};
+const world=new World(),player=new Player();player.empCharges=3;player.grenades=4;
+if(!saveGame(player,world))throw new Error('Could not save explosive inventory');
+const raw=JSON.parse(store.get('brumaflor-stage3-save'));
+if(raw.empCharges!==3||raw.grenades!==4)throw new Error('Save did not write both independent explosive stocks');
+const restored=new Player(),restoredWorld=new World();if(!loadGame(restored,restoredWorld))throw new Error('Could not reload save with explosive inventory');
+if(restored.empCharges!==3||restored.grenades!==4)throw new Error('Load did not restore explosive stock exactly');
+raw.empCharges=99;raw.grenades=-5;store.set('brumaflor-stage3-save',JSON.stringify(raw));
+const bounded=new Player();if(!loadGame(bounded,new World())||bounded.empCharges!==4||bounded.grenades!==0)throw new Error('Corrupt stock values must clamp to safe finite bounds');
+raw.version=7;delete raw.empCharges;delete raw.grenades;store.set('brumaflor-stage3-save',JSON.stringify(raw));
+const legacy=new Player();if(!loadGame(legacy,new World())||legacy.empCharges!==2||legacy.grenades!==0)throw new Error('Legacy save must safely initialize new resources to two EMP charges and zero grenades');
+console.log('PASS: EMP and grenade stocks persist, clamp to finite limits, and migrate safely from schema 7');

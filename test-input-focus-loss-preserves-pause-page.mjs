@@ -1,0 +1,12 @@
+import {Input} from './src/input.js';
+const listeners=new Map();
+globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+globalThis.document={addEventListener(){},querySelectorAll(){return[]},querySelector(){return null;}};
+const dispatch=type=>{for(const fn of listeners.get(type)||[])fn({});};
+const input=new Input();
+if(typeof input.setPauseMenuOpen!=='function')throw new Error('Input must receive pause-menu state to distinguish safe pause from menu navigation');
+input.setPauseMenuOpen(true);dispatch('blur');
+if(input.pause)throw new Error('Losing focus while a pause submenu is open must not act like Escape and pop the submenu');
+input.setPauseMenuOpen(false);dispatch('blur');
+if(!input.pause)throw new Error('Losing focus during active gameplay must still request pause');
+console.log('PASS: focus loss pauses active gameplay but never navigates backward through an already-open pause menu');
