@@ -193,6 +193,10 @@ function spawnRouteAsteroids(state) {
         entryMode:candidate.entryMode,cameraY:state.cameraY,scrollSpeed:state.scrollSpeed,straightTrajectory:true,
         safeLane,formationId,formationShape,slot:candidate.slot,
       });
+      const visualRadius = getRouteAsteroidVisualRadius(asteroid);
+      if (candidate.entryMode === 'top') asteroid.y = state.cameraY + SPACE_ROUTE_02.playfield.y - visualRadius - 48;
+      if (candidate.entryMode === 'bottom') asteroid.y = state.cameraY + SPACE_ROUTE_02.playfield.y + SPACE_ROUTE_02.playfield.height + visualRadius + 48;
+      asteroid.entryStart = { x: asteroid.x, y: asteroid.y };
       if (candidate.id === 85) {
         const scale = 46 / asteroid.radius;
         Object.assign(asteroid,{radius:46,w:92,h:92,massClass:'colossal',health:96,maxHealth:96,loot:true,lootKind:'space-elemental',lootAmount:1,weapon:'phase-lance',secret:true,depthScale:1.55});

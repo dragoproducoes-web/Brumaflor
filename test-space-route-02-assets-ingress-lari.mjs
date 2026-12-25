@@ -27,23 +27,22 @@ check('ship atlas returns only intact body-frame rectangles', () => {
     assert.equal(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(frame), null, 'effect/invalid frame must not be selected as ship body');
   }
 });
-check('real campaign asteroid spawns always ingress from left or right outside the visible edge', () => {
+check('real campaign asteroids enter from all four viewport edges on straight inertial paths', () => {
   const state = createSpaceRoute02({ seed: 14502 });
   state.cameraY = 14500;
   state.waves = [];
   state.patrols = [];
   updateSpaceRoute02(state, {}, 0.016);
   assert.ok(state.asteroids.length > 0, 'asteroid belt must create moving objects');
+  const edges = new Set(state.asteroids.map(rock => rock.entryMode));
+  for (const edge of ['left','right','top','bottom']) assert.ok(edges.has(edge), 'missing asteroid entry edge ' + edge);
   for (const rock of state.asteroids) {
-    assert.ok(['left', 'right'].includes(rock.entryMode), 'campaign asteroid ' + rock.id + ' used ' + rock.entryMode);
+    assert.equal(rock.flightMode, 'inertial', rock.id + ' must not use curved ingress');
     const radius = getRouteAsteroidVisualRadius(rock);
-    if (rock.entryMode === 'left') {
-      assert.ok(rock.entryStart.x + radius <= SPACE_ROUTE_02.playfield.x - 48,
-        rock.id + ' body/halo begins inside the left visual boundary');
-    } else {
-      assert.ok(rock.entryStart.x - radius >= SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width + 48,
-        rock.id + ' body/halo begins inside the right visual boundary');
-    }
+    if (rock.entryMode === 'left') assert.ok(rock.entryStart.x + radius <= SPACE_ROUTE_02.playfield.x - 48);
+    if (rock.entryMode === 'right') assert.ok(rock.entryStart.x - radius >= SPACE_ROUTE_02.playfield.x + SPACE_ROUTE_02.playfield.width + 48);
+    if (rock.entryMode === 'top') assert.ok(rock.entryStart.y + radius <= state.cameraY + SPACE_ROUTE_02.playfield.y - 48);
+    if (rock.entryMode === 'bottom') assert.ok(rock.entryStart.y - radius >= state.cameraY + SPACE_ROUTE_02.playfield.y + SPACE_ROUTE_02.playfield.height + 48);
   }
 });
 check('the guaranteed colossal asteroid 85 is also kept fully outside its lateral entry edge', () => {
@@ -69,18 +68,18 @@ check('asteroid visual radius includes the actual renderer halo', () => {
   assert.ok(Math.abs(getRouteAsteroidVisualRadius(rock) - expected) < 1e-9,
     'visual radius must include 1.68x halo outside the depth-scaled body');
 });
-check('Lari preserves four stages with a harder 2,060 HP profile and final face reserve', () => {
+check('Lari preserves four stages with a doubled 4,120 HP profile and final face reserve', () => {
   const state = createSpaceRoute02({ seed: 26025 });
   state.cameraY = state.waves.at(-1).worldY;
   state.waves = state.waves.slice(-1);
   updateSpaceRoute02(state, {}, 0.01);
   const boss = state.boss;
   assert.ok(boss, 'Lari must spawn');
-  assert.equal(boss.maxHealth, 2060);
-  assert.equal(boss.arms.left.maxHealth, 260);
-  assert.equal(boss.arms.right.maxHealth, 260);
-  assert.equal(boss.coreMaxHealth, 720);
-  assert.equal(boss.head.maxHealth, 820, 'final face must have the highest individual health reserve');
+  assert.equal(boss.maxHealth, 4120);
+  assert.equal(boss.arms.left.maxHealth, 520);
+  assert.equal(boss.arms.right.maxHealth, 520);
+  assert.equal(boss.coreMaxHealth, 1440);
+  assert.equal(boss.head.maxHealth, 1640, 'final face must have the highest individual health reserve');
   assert.equal(boss.phase, 1);
   assert.equal(boss.maxHealth, boss.arms.left.maxHealth + boss.arms.right.maxHealth + boss.coreMaxHealth + boss.head.maxHealth,
     'boss reserve must equal the sum of its four destructible phases');
