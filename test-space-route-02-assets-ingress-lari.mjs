@@ -92,7 +92,7 @@ check('Lari preserves four stages with a harder 2,060 HP profile and final face 
   assert.equal(damageBossCore(state, 432), true);
   assert.equal(boss.phase, 3);
   boss.vulnerability = 3;
-  assert.equal(damageBossCore(state, 288), true);
+  assert.equal(damageBossCore(state, 999), true);
   assert.equal(boss.phase, 4);
   assert.equal(boss.defeated, false, 'revealing the face must not auto-defeat Lari');
   boss.vulnerability = 3;

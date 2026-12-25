@@ -838,7 +838,11 @@ export function damageBossCore(state, amount = 1) {
   const boss = state?.boss;
   if (!boss || boss.defeated || boss.phase < 2 || boss.vulnerability <= 0 || !boss.core || !finite(amount) || amount <= 0) return false;
   const previousPhase=boss.phase;
-  const applied=Math.min(boss.coreHealth,amount);
+  // Stop the phase-two hit at the instability threshold so the third stage is always playable.
+  const unstableThreshold = Math.floor(boss.coreMaxHealth * .42);
+  const phaseAllowance = boss.phase === 2 ? Math.max(0, boss.coreHealth - unstableThreshold) : boss.coreHealth;
+  const applied=Math.min(phaseAllowance,amount);
+  if (applied <= 0) return false;
   boss.coreHealth=Math.max(0,boss.coreHealth-applied);
   boss.health=Math.max(0,boss.health-applied);
   refreshBossPhase(boss);

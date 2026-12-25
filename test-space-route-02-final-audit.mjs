@@ -54,6 +54,8 @@ assert.equal(damageBossCore(state, 50), true);
 assert.equal(state.boss.health, healthBefore - state.boss.arms.left.maxHealth - state.boss.arms.right.maxHealth - 50);
 state.boss.vulnerability = 1;
 assert.equal(damageBossCore(state, 999), true);
+assert.equal(state.boss.phase, 3, 'crossing the core threshold must expose the unstable stage');
+assert.equal(damageBossCore(state, 999), true);
 assert.equal(state.boss.phase, 4, 'the unstable core must reveal the final humanoid head');
 assert.equal(state.boss.defeated, false);
 state.boss.vulnerability = 1;
