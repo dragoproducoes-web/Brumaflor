@@ -10,6 +10,8 @@ function check(name, run) {
   catch (error) { failures.push({ name, message: error.message }); console.error('FAIL:', name, '-', error.message); }
 }
 const rendererSource = readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
+const spaceRendererModule = await import('./src/space/space-route-02-renderer.js');
+const engineModule = await import('./src/space/space-route-02-engine.js');
 
 check('ship atlas selection does not depend on canvas pixel readback', () => {
   assert.doesNotMatch(rendererSource, /getImageData\s*\(/, 'ship frame visibility must not call getImageData');
@@ -17,13 +19,12 @@ check('ship atlas selection does not depend on canvas pixel readback', () => {
     'renderer must expose metadata-based source-cell selection');
 });
 check('ship atlas returns only intact body-frame rectangles', async () => {
-  const module = await import('./src/space/space-route-02-renderer.js');
-  assert.equal(typeof module.getSpaceRouteShipSpriteSourceRect, 'function');
-  assert.deepEqual(module.getSpaceRouteShipSpriteSourceRect(0), { x: 0, y: 0, width: 128, height: 128 });
-  assert.deepEqual(module.getSpaceRouteShipSpriteSourceRect(1), { x: 128, y: 0, width: 128, height: 128 });
-  assert.deepEqual(module.getSpaceRouteShipSpriteSourceRect(3), { x: 384, y: 0, width: 128, height: 128 });
+  assert.equal(typeof spaceRendererModule.getSpaceRouteShipSpriteSourceRect, 'function');
+  assert.deepEqual(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(0), { x: 0, y: 0, width: 128, height: 128 });
+  assert.deepEqual(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(1), { x: 128, y: 0, width: 128, height: 128 });
+  assert.deepEqual(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(3), { x: 384, y: 0, width: 128, height: 128 });
   for (const frame of [2,4,5,6,7,8,9,10,11,-1,12]) {
-    assert.equal(module.getSpaceRouteShipSpriteSourceRect(frame), null, 'effect/invalid frame must not be selected as ship body');
+    assert.equal(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(frame), null, 'effect/invalid frame must not be selected as ship body');
   }
 });
 check('real campaign asteroid spawns always ingress from left or right outside the visible edge', () => {
@@ -82,8 +83,7 @@ check('Lari preserves four stages with a harder 2,060 HP profile and final face 
   assert.equal(boss.defeated, true, 'only the final face hit completes the encounter');
 });
 check('Lari difficulty profile shortens openings and speeds attacks without removing warning', async () => {
-  const module = await import('./src/space/space-route-02-engine.js');
-  const profile = module.LARI_COMBAT_PROFILE;
+  const profile = engineModule.LARI_COMBAT_PROFILE;
   assert.ok(profile, 'a single explicit Lari combat profile must govern the phase windows');
   assert.ok(profile.phases.arms.vulnerability <= 1.35);
   assert.ok(profile.phases.core.vulnerability <= 1.2);
@@ -93,8 +93,7 @@ check('Lari difficulty profile shortens openings and speeds attacks without remo
   assert.ok(profile.phases.head.projectileSpeed > 1, 'later attacks are faster than the current baseline');
 });
 check('Lari final face uses an Anunnaki-inspired procedural head profile', async () => {
-  const module = await import('./src/space/space-route-02-renderer.js');
-  const art = module.LARI_HEAD_ART_PROFILE;
+  const art = spaceRendererModule.LARI_HEAD_ART_PROFILE;
   assert.ok(art, 'final face needs a dedicated art profile');
   assert.equal(art.style, 'anunnaki-inspired');
   assert.ok(Array.isArray(art.crownPoints) && art.crownPoints.length >= 10);
