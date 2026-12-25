@@ -378,6 +378,7 @@ export class Renderer{
    g.restore();
   }
   if(!spriteKey||!this.drawImageSafe(spriteKey,-31,-69,62,69))this.drawPlayerFallback();
+  // Rifle is integrated into each approved player pose; do not draw a second weapon layer.
   g.restore();
  }
  drawPlayerFallback(){
