@@ -36,7 +36,7 @@ function createEnemy(spec, wave, index, cameraY) {
   const spawnY = sideIngress ? field.y + field.height * .34
     : anchored ? field.y + field.height + archetype.size + 52
       : field.y - archetype.size - 52;
-  const x = sideIngress ? (spawnEdge === 'left' ? field.x - archetype.size - 52 : field.x + field.width + 52) : targetX;
+  const x = sideIngress ? (spawnEdge === 'left' ? -archetype.size - 52 : 960 + 52) : targetX;
   return {
     id:spec.id,type:archetype.id,label:archetype.label,x,
     y:cameraY+spawnY+spec.offsetY,w:archetype.size,h:archetype.size,

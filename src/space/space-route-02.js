@@ -77,6 +77,7 @@ window.addEventListener('keydown', () => audio.unlock(), { once: true, capture: 
 function setPause(value) {
   if (!started || !state || state.status !== 'running') return;
   paused = !!value; pauseOverlay.hidden = !paused;
+  if (pauseButton) pauseButton.hidden = paused;
   if (paused) { releaseSpaceTouchControls(); input.releaseAll(); renderSpacePausePage(activePausePage); }
 }
 function renderSpacePausePage(page = activePausePage) {
