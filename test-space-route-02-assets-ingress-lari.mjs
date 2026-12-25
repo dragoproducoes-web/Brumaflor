@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead } from './src/space/space-route-02-engine.js';
+import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead, LARI_COMBAT_PROFILE } from './src/space/space-route-02-engine.js';
 import { getRouteAsteroidVisualRadius } from './src/space/space-route-02-hazards.js';
 import { SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
 
@@ -11,14 +11,14 @@ function check(name, run) {
 }
 const rendererSource = readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
 const spaceRendererModule = await import('./src/space/space-route-02-renderer.js');
-const engineModule = await import('./src/space/space-route-02-engine.js');
+
 
 check('ship atlas selection does not depend on canvas pixel readback', () => {
   assert.doesNotMatch(rendererSource, /getImageData\s*\(/, 'ship frame visibility must not call getImageData');
   assert.match(rendererSource, /export function getSpaceRouteShipSpriteSourceRect/,
     'renderer must expose metadata-based source-cell selection');
 });
-check('ship atlas returns only intact body-frame rectangles', async () => {
+check('ship atlas returns only intact body-frame rectangles', () => {
   assert.equal(typeof spaceRendererModule.getSpaceRouteShipSpriteSourceRect, 'function');
   assert.deepEqual(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(0), { x: 0, y: 0, width: 128, height: 128 });
   assert.deepEqual(spaceRendererModule.getSpaceRouteShipSpriteSourceRect(1), { x: 128, y: 0, width: 128, height: 128 });
@@ -82,8 +82,8 @@ check('Lari preserves four stages with a harder 2,060 HP profile and final face 
   assert.equal(damageBossHead(state, 1), true);
   assert.equal(boss.defeated, true, 'only the final face hit completes the encounter');
 });
-check('Lari difficulty profile shortens openings and speeds attacks without removing warning', async () => {
-  const profile = engineModule.LARI_COMBAT_PROFILE;
+check('Lari difficulty profile shortens openings and speeds attacks without removing warning', () => {
+  const profile = LARI_COMBAT_PROFILE;
   assert.ok(profile, 'a single explicit Lari combat profile must govern the phase windows');
   assert.ok(profile.phases.arms.vulnerability <= 1.35);
   assert.ok(profile.phases.core.vulnerability <= 1.2);
@@ -92,7 +92,7 @@ check('Lari difficulty profile shortens openings and speeds attacks without remo
   assert.ok(profile.phases.head.telegraph >= 0.35, 'final attack telegraph remains readable');
   assert.ok(profile.phases.head.projectileSpeed > 1, 'later attacks are faster than the current baseline');
 });
-check('Lari final face uses an Anunnaki-inspired procedural head profile', async () => {
+check('Lari final face uses an Anunnaki-inspired procedural head profile', () => {
   const art = spaceRendererModule.LARI_HEAD_ART_PROFILE;
   assert.ok(art, 'final face needs a dedicated art profile');
   assert.equal(art.style, 'anunnaki-inspired');

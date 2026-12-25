@@ -48,20 +48,35 @@ function createEnemy(spec, wave, index, cameraY) {
   };
 }
 
+export const LARI_COMBAT_PROFILE = Object.freeze({
+  totalHealth: 2060,
+  initialAttackCooldown: .88,
+  phases: Object.freeze({
+    arms: Object.freeze({ vulnerability: 1.30, telegraph: .56, recovery: .92, projectileSpeed: 1.12 }),
+    core: Object.freeze({ vulnerability: 1.14, telegraph: .50, recovery: .84, projectileSpeed: 1.16 }),
+    unstable: Object.freeze({ vulnerability: .92, telegraph: .42, recovery: .78, projectileSpeed: 1.20 }),
+    head: Object.freeze({ vulnerability: 1.00, telegraph: .44, recovery: .72, projectileSpeed: 1.25 }),
+  }),
+});
+const getLariPhaseProfile = boss => boss.phase === 1 ? LARI_COMBAT_PROFILE.phases.arms
+  : boss.phase === 2 ? LARI_COMBAT_PROFILE.phases.core
+    : boss.phase === 3 ? LARI_COMBAT_PROFILE.phases.unstable
+      : LARI_COMBAT_PROFILE.phases.head;
+
 function createBoss(cameraY) {
   return {
     id: 'lari-harbinger', type: 'lari-harbinger', label: 'FRAGMENTO DE LARI',
     x: SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - 280) / 2,
     y: cameraY + 42, w: 280, h: 210,
     // Four-step encounter: arms, exposed body, unstable core and final humanoid head.
-    health: 1160, maxHealth: 1160, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
+    health: LARI_COMBAT_PROFILE.totalHealth, maxHealth: LARI_COMBAT_PROFILE.totalHealth, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
     arms: {
-      left: { id: 'left-arm', label: 'BRAÇO ESQUERDO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
-      right: { id: 'right-arm', label: 'BRAÇO DIREITO', health: 190, maxHealth: 190, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
+      left: { id: 'left-arm', label: 'BRAÇO ESQUERDO', health: 260, maxHealth: 260, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
+      right: { id: 'right-arm', label: 'BRAÇO DIREITO', health: 260, maxHealth: 260, destroyed: false, hitbox: { x: 0, y: 0, w: 86, h: 92 } },
     },
-    coreHealth: 520, coreMaxHealth: 520,
-    head: {id:'lari-humanoid-head',label:'CABEÇA DE LARI',health:260,maxHealth:260,hitbox:{x:0,y:0,w:92,h:92}},
-    age: 0, attackCooldown: 1.15, vulnerability: 0,
+    coreHealth: 720, coreMaxHealth: 720,
+    head: {id:'lari-humanoid-head',label:'ROSTO DE LARI',health:820,maxHealth:820,hitbox:{x:0,y:0,w:112,h:122}},
+    age: 0, attackCooldown: LARI_COMBAT_PROFILE.initialAttackCooldown, vulnerability: 0,
     pendingAttack: null, telegraphTimer: 0, attackIndex: 0,
     state: 'MANIFESTATION',
     core: { id: 'singularity-core', label: 'NÚCLEO DE LARI', x: 0, y: 0, w: 88, h: 88 },
@@ -156,11 +171,11 @@ function spawnRouteAsteroids(state) {
     const formationShape = shapes[index % shapes.length];
     const baseY = ASTEROID_BELT_START + 220 + index * ASTEROID_WORLD_STEP;
     const candidates = [
-      { id:index, worldY:baseY, entryMode:index===85?'lateral':(index%2?'right':'left'), slot:0, spawnY:baseY },
-      { id:index+1000, worldY:baseY+210, entryMode:index%2?'left':'right', slot:1, spawnY:baseY+210 },
-      { id:index+2000, worldY:baseY-100, entryMode:'top', slot:2 },
-      { id:index+3000, worldY:baseY+110, entryMode:'bottom', slot:3 },
-      { id:index+4000, worldY:baseY+340, entryMode:'spiral', slot:4 },
+      { id:index, worldY:baseY, entryMode:index%2?'right':'left', slot:0, spawnY:baseY },
+      { id:index+1000, worldY:baseY+210, entryMode:(index+1)%2?'right':'left', slot:1, spawnY:baseY+210 },
+      { id:index+2000, worldY:baseY-100, entryMode:(index+2)%2?'right':'left', slot:2 },
+      { id:index+3000, worldY:baseY+110, entryMode:(index+3)%2?'right':'left', slot:3 },
+      { id:index+4000, worldY:baseY+340, entryMode:(index+4)%2?'right':'left', slot:4 },
     ];
     for (const candidate of candidates) {
       if (state.spawnedAsteroids.includes(candidate.id)) continue;
@@ -786,14 +801,20 @@ function spawnBossIfNeeded(state) {
 
 function refreshBossPhase(boss) {
   if (!boss || boss.defeated) return;
+  let changed = false;
   if (boss.phase === 1 && boss.arms.left.destroyed && boss.arms.right.destroyed) {
-    boss.phase=2;boss.phaseLabel='NÚCLEO EXPOSTO';boss.vulnerability=Math.max(boss.vulnerability,1.1);
+    boss.phase=2;boss.phaseLabel='NÚCLEO EXPOSTO';changed=true;
   }
   if (boss.phase === 2 && boss.coreHealth <= boss.coreMaxHealth * .42) {
-    boss.phase=3;boss.phaseLabel='NÚCLEO INSTÁVEL';boss.attackCooldown=Math.min(boss.attackCooldown,.55);
+    boss.phase=3;boss.phaseLabel='NÚCLEO INSTÁVEL';changed=true;
   }
   if (boss.phase === 3 && boss.coreHealth <= 0) {
-    boss.phase=4;boss.phaseLabel='CABEÇA HUMANOIDE';boss.vulnerability=Math.max(boss.vulnerability,1.25);boss.attackCooldown=Math.max(.7,boss.attackCooldown);
+    boss.phase=4;boss.phaseLabel='ROSTO ANUNNAKI';changed=true;
+  }
+  if (changed) {
+    const profile=getLariPhaseProfile(boss);
+    boss.vulnerability=Math.max(boss.vulnerability,profile.vulnerability);
+    boss.attackCooldown=Math.min(boss.attackCooldown,profile.recovery);
   }
 }
 
@@ -884,10 +905,10 @@ function updateBoss(state, dt) {
   if (!boss.pendingAttack && boss.vulnerability <= 0) {
     boss.attackCooldown -= dt;
     if (boss.attackCooldown <= 0) {
-      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : boss.phase === 3 ? ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'] : ['HUMANOID-CROWN', 'VOID-GAZE', 'NEURAL-ARC'];
+      const patterns = boss.phase === 1 ? ['DUAL-ARM-SWEEP', 'HEX-WEAVE', 'SERPENT-LANCE'] : boss.phase === 2 ? ['HEX-WEAVE', 'SERPENT-LANCE', 'AVIAN-SWEEP'] : boss.phase === 3 ? ['CORE-BURST', 'AVIAN-SWEEP', 'SERPENT-LANCE'] : ['ANUNNAKI-CROWN', 'VOID-GAZE', 'NEURAL-ARC'];
       boss.pendingAttack = patterns[boss.attackIndex % patterns.length];
       boss.attackIndex += 1;
-      boss.telegraphTimer = boss.phase === 4 ? .78 : boss.phase === 3 ? .56 : .68;
+      boss.telegraphTimer = getLariPhaseProfile(boss).telegraph;
       boss.attackCooldown = 999;
       boss.state = 'ATTACK_TELEGRAPH';
       state.cameraEvents.push({ type: 'boss-telegraph', pattern: boss.pendingAttack, at: state.elapsed });
@@ -897,6 +918,7 @@ function updateBoss(state, dt) {
     boss.telegraphTimer -= dt;
     if (boss.telegraphTimer <= 0) {
       const c = { x: boss.x + boss.w / 2, y: boss.y + boss.h - 10 };
+      const attackProjectileStart = state.enemyProjectiles.length;
       if (boss.pendingAttack === 'DUAL-ARM-SWEEP') {
         for (const side of ['left', 'right']) {
           const arm = boss.arms[side];
@@ -910,7 +932,7 @@ function updateBoss(state, dt) {
         for (let i = -3; i <= 3; i++) state.enemyProjectiles.push({ x: c.x + i * 25, y: c.y, w: 11, h: 16, vx: i * 26, vy: 215, damage: 1, life: 3.4, color: '#84b7bd', pattern: 'hex' });
       } else if (boss.pendingAttack === 'SERPENT-LANCE') {
         for (let i = -1; i <= 1; i++) state.enemyProjectiles.push({ x: c.x + i * 38, y: c.y, w: 13, h: 24, vx: i * 45, vy: 275, damage: 1, life: 3.2, color: '#8e9fb1', pattern: 'lance' });
-      } else if (boss.pendingAttack === 'HUMANOID-CROWN') {
+      } else if (boss.pendingAttack === 'ANUNNAKI-CROWN') {
         for(let i=-4;i<=4;i++)state.enemyProjectiles.push({x:boss.head.hitbox.x+boss.head.hitbox.w/2+i*8,y:boss.head.hitbox.y+boss.head.hitbox.h,w:11,h:18,vx:i*52,vy:250,damage:1,life:3.4,color:'#c7a8e8',pattern:'lari-crown'});
       } else if (boss.pendingAttack === 'VOID-GAZE') {
         for(let i=-1;i<=1;i++)state.enemyProjectiles.push({x:c.x+i*24,y:boss.head.hitbox.y+boss.head.hitbox.h*.6,w:14,h:24,vx:i*38,vy:335,damage:1,life:3.1,color:'#dba5e7',pattern:'void-gaze'});
@@ -919,9 +941,11 @@ function updateBoss(state, dt) {
       } else {
         for (let i = -2; i <= 2; i++) state.enemyProjectiles.push({ x: c.x, y: c.y, w: 10, h: 16, vx: i * 48, vy: 230 + Math.abs(i) * 10, damage: 1, life: 3.2, color: '#9b8fc4', pattern: 'wing' });
       }
+      const phaseProfile=getLariPhaseProfile(boss);
+      for(const projectile of state.enemyProjectiles.slice(attackProjectileStart)){projectile.vx=(projectile.vx||0)*phaseProfile.projectileSpeed;projectile.vy=(projectile.vy||0)*phaseProfile.projectileSpeed;}
       boss.pendingAttack = null;
-      boss.vulnerability = boss.phase === 4 ? 1.45 : boss.phase === 3 ? 1.2 : boss.phase === 2 ? 1.75 : 1.85;
-      boss.attackCooldown = 1.25;
+      boss.vulnerability = phaseProfile.vulnerability;
+      boss.attackCooldown = phaseProfile.recovery;
       boss.state = 'CORE_EXPOSED';
     }
   }

@@ -8,8 +8,9 @@ const finite = value => typeof value === 'number' && Number.isFinite(value);
 export function getRouteAsteroidVisualRadius(asteroid) {
   if (!asteroid || !finite(asteroid.radius)) return 0;
   const scale = finite(asteroid.depthScale) && asteroid.depthScale > 0 ? asteroid.depthScale : 1;
-  const bodyExtent = Math.max(0, asteroid.radius) * scale * scale;
-  return bodyExtent * (asteroid.massClass === 'colossal' || asteroid.secret ? 1.6 : 1);
+  const bodyExtent = Math.max(0, asteroid.radius) * scale;
+  const hasHalo = !!(asteroid.loot || asteroid.secret || asteroid.massClass === 'heavy' || asteroid.massClass === 'colossal');
+  return bodyExtent * (hasHalo ? 1.68 : 1);
 }
 
 export function positionRouteAsteroidAtEntryEdge(asteroid, playfieldWidth = PLAYFIELD_WIDTH, playfieldLeft = 0) {
