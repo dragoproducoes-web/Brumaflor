@@ -27,9 +27,11 @@ for (const [direction, code] of [['left','KeyA'],['right','KeyD'],['up','KeyW'],
 Date.now = originalNow;
 
 // The ship must be rendered in stable screen space after the zoomed world layer.
-const worldLayerClose = renderer.indexOf('    } finally {\n      ctx.restore();\n    }\n    // The player is a fixed screen-space anchor');
+const worldLayerClose = renderer.indexOf('    } finally {\n      ctx.restore();\n    }\n    // The player and HUD live in logical screen space');
+const screenSpaceReset = renderer.indexOf('ctx.setTransform(1, 0, 0, 1, 0, 0)');
 const shipDraw = renderer.indexOf('drawShip(ctx, state.player, time, state, reducedFlashes)');
-assert.ok(worldLayerClose >= 0 && shipDraw > worldLayerClose, 'ship must render after the zoomed/clipped world layer so segment effects cannot hide it');
+assert.ok(worldLayerClose >= 0 && screenSpaceReset > worldLayerClose && shipDraw > screenSpaceReset,
+  'ship must render after the world layer and explicit screen-space reset so segment effects cannot hide it');
 const shipRenderer = renderer.match(/function drawShip\([\s\S]*?\n}\n\nfunction drawProjectiles/)?.[0] || '';
 assert.ok(shipRenderer.includes('else {') && shipRenderer.includes('polygon('), 'ship renderer must retain a visible procedural fallback if the atlas is unavailable');
 
