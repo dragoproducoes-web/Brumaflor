@@ -109,9 +109,7 @@ assert.match(serviceWorker, /network\.catch[\s\S]*caches\.match/,
 assert.match(html, /updateViaCache:\s*'none'/,
   'the browser must check the service-worker script rather than reuse its old HTTP cache entry');
 assert.ok(html.includes("addEventListener('controllerchange'"), 'the old page must notice when the new service worker takes control');
-  'the old page must notice when the new service worker takes control');
 assert.ok(html.includes('window.location.reload()'), 'the active page must reload so stale in-memory game modules are replaced');
-  'the active page must reload so stale in-memory game modules are replaced');
 
 
 // Exercise Cache API/network precedence in a service-worker harness, including the offline fallback.
