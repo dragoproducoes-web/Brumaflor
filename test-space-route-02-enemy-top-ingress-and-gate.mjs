@@ -85,8 +85,10 @@ check('stationary patrol enemies enter from above and settle in the visible lane
     'the anchor body must begin completely above the playfield');
   anchor.fireCooldown = 999;
 
-  for (let frame = 0; frame < 150; frame++) updateSpaceRoute02(state, {}, 1 / 60);
+  for (let frame = 0; frame < 60; frame++) updateSpaceRoute02(state, {}, 1 / 60);
   const screenY = anchor.y - state.cameraY;
+  assert.equal(anchor.anchorEntryComplete, true,
+    'the stationary patrol must finish its bounded top-entry approach');
   assert.ok(screenY >= field.y && screenY <= field.y + field.height * .45,
     'a stationary patrol enemy must enter from above and settle in the visible upper combat lane');
   assert.equal(anchor.ingressEdge, undefined);
