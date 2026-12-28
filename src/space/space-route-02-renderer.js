@@ -817,8 +817,10 @@ function drawBoss(g, boss, cameraY, time) {
   const exposed = boss.vulnerability > 0;
   g.save();
   g.translate(x + boss.w / 2, y + boss.h / 2);
-  const hitOutline = (boss.hitFlash || 0) > 0 ? '#c8fff4' : '#647282';
-  polygon(g, [[-138,-12],[-116,-72],[-50,-50],[-18,-86],[0,-66],[30,-88],[66,-50],[126,-68],[144,-8],[88,36],[42,28],[18,94],[-12,74],[-42,38],[-94,52]], '#03060b', hitOutline, (boss.hitFlash || 0) > 0 ? 3.2 : 2);
+  const flashElapsed = Math.max(0, time - (boss.hitFlashStartedAt ?? time));
+  const hitBlink = (boss.hitFlash || 0) > 0 && Math.floor(flashElapsed * 20) % 2 === 0;
+  const hitOutline = hitBlink ? '#f5ffff' : '#647282';
+  polygon(g, [[-138,-12],[-116,-72],[-50,-50],[-18,-86],[0,-66],[30,-88],[66,-50],[126,-68],[144,-8],[88,36],[42,28],[18,94],[-12,74],[-42,38],[-94,52]], '#03060b', hitOutline, hitBlink ? 5 : 2);
   // Both arms are restored as readable, independently damageable boss parts.
   for (const side of ['left', 'right']) {
     const arm = boss.arms?.[side];
@@ -889,6 +891,35 @@ function drawBoss(g, boss, cameraY, time) {
     g.fillStyle=exposed?'#edd5ff':'#acb7c5';g.beginPath();g.moveTo(0,6);g.lineTo(6,20);g.lineTo(0,27);g.lineTo(-6,20);g.closePath();g.fill();
     g.strokeStyle=exposed?'#e7d8ff':'#8e9db0';g.lineWidth=1.3;
     g.beginPath();g.moveTo(-19,42);g.lineTo(0,48);g.lineTo(19,42);g.stroke();
+    g.restore();
+  }
+  if (hitBlink) {
+    // Clip the flash to Lari's actual artwork silhouette, including both arms and the head.
+    // This gives a strong white blink without painting an oversized bounding rectangle.
+    g.save();
+    g.beginPath();
+    g.moveTo(-138, -12);
+    for (const [px, py] of [[-116,-72],[-50,-50],[-18,-86],[0,-66],[30,-88],[66,-50],[126,-68],[144,-8],[88,36],[42,28],[18,94],[-12,74],[-42,38],[-94,52]]) g.lineTo(px, py);
+    g.closePath();
+    g.ellipse(0, -32, 62, 70, 0, 0, TAU);
+    for (const side of ['left', 'right']) {
+      const sign = side === 'left' ? -1 : 1;
+      const armX = sign * 142;
+      const armY = -28 + Math.sin(time * .8 + (side === 'left' ? 0 : 1.2)) * 4;
+      for (const points of [
+        [[-38,-38],[-65,-64],[-88,-32],[-72,12],[-38,28],[-12,4]],
+        [[-60,-24],[-92,-50],[-100,-8],[-72,30],[-42,18]],
+      ]) {
+        g.moveTo(armX + points[0][0], armY + points[0][1]);
+        for (const [px, py] of points.slice(1)) g.lineTo(armX + px, armY + py);
+        g.closePath();
+      }
+    }
+    g.clip();
+    g.globalCompositeOperation = 'screen';
+    g.globalAlpha = .96;
+    g.fillStyle = '#f4ffff';
+    g.fillRect(-260, -120, 520, 240);
     g.restore();
   }
   g.restore();
