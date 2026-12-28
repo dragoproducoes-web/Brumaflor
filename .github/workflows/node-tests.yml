@@ -12,6 +12,7 @@ on:
       - fix/route02-final-gate-top-entry
       - fix/route02-final-boss-recovery
       - fix/route02-screen-space-visibility-hitboxes
+      - fix/route02-keep-ship-hud-on-scene-error
       - feat/space-route-02-tuning
   pull_request:
     branches:
