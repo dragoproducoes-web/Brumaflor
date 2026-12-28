@@ -73,7 +73,9 @@ asteroidState.asteroids = Array.from({ length: 12 }, (_, index) => ({
 updateSpaceRoute02(asteroidState, {}, 1 / 60);
 assert.ok(asteroidState.asteroids.length <= 4, 'Lari encounter must keep no more than four remnant asteroids');
 const countBeforeVictory = asteroidState.asteroids.length;
-resolveBossVictory(asteroidState);
+asteroidState.boss.phase = 4;
+asteroidState.boss.head.health = 0;
+assert.equal(resolveBossVictory(asteroidState), true, 'the final head must permit boss victory');
 assert.equal(asteroidState.asteroids.length, 0, 'boss victory must clear the remaining asteroid field');
 const countAfterVictory = asteroidState.asteroids.length;
 asteroidState.cameraY = 92000;
@@ -97,13 +99,13 @@ assert.match(app, /state\.testMetrics/, 'test telemetry metrics must remain avai
 // An installed older PWA must fetch current JavaScript and images instead of serving stale cache-first assets.
 assert.match(serviceWorker, /brumaflor-8-5-pwa-v7-route02-final-recovery/,
   'service worker cache version must be bumped to invalidate v6');
-assert.match(serviceWorker, /const network = fetch\(req\)/,
+assert.match(serviceWorker, /const network = fetch\\(request\\)/,
   'same-origin resources must use network-first delivery');
 assert.doesNotMatch(serviceWorker, /return hit \|\| network/,
   'cached stale content must not win over a successful network response');
 assert.match(serviceWorker, /network\.catch[\s\S]*caches\.match/,
   'offline requests must retain a cache fallback');
-assert.match(app, /updateViaCache:\s*'none'/,
+assert.match(html, /updateViaCache:\s*'none'/,
   'the browser must check the service-worker script rather than reuse its old HTTP cache entry');
 
 console.log(`PASS: ten-seed Lari approach, bounded final asteroids (${countBeforeVictory} before victory/${countAfterVictory} after), no boss hitbox rectangle, silent test HUD and current-first PWA cache`);
