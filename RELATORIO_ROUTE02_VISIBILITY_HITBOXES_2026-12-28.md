@@ -31,3 +31,17 @@ O renderer desenhava cenário/parallax e objetos de combate antes de desenhar os
 ## Limite de validação
 
 O CI automatizado pode provar que as chamadas de desenho, a transformação e o estado Canvas estão preservados nos pontos de teste. Isso não substitui o playtest visual no Safari/iPhone. A confirmação final da aparência no aparelho continua sendo necessária.
+
+
+## Verificação automatizada — revisão `a58bf62df3bfef2586545888f8630c22391be1b4`
+
+- Node.js 22.24.0: suíte completa executada pelo GitHub Actions.
+- **249 linhas `PASS`, zero marcadores de falha.**
+- Sintaxe dos módulos JavaScript: aprovada.
+- `git diff --check`: aprovado.
+- Teste de hitboxes de Lari: braços esquerdo/direito, núcleo e cabeça alinhados à geometria renderizada.
+- Teste de renderização final: nave e HUD desenhados após o reset screen-space em dez posições da rota (70.001 a 86.000), com opacidade/composição normal e pilha Canvas equilibrada.
+- Testes existentes da nave, entrada de inimigos, portão pré-Lari, aproximação do chefe e simulação completa de dez seeds: aprovados.
+- GitHub Pages: deploy bem-sucedido no SHA `a58bf62df3bfef2586545888f8630c22391be1b4` (run `52354850004`).
+
+**Limite:** a validação é de CI com contexto Canvas simulado e publicação do Pages. Não houve inspeção visual real em Safari/iPhone nesta sessão; esse teste físico continua necessário para confirmar a correção do desaparecimento no aparelho.
