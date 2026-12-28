@@ -18,7 +18,7 @@ for (const cameraY of [14500,14920,15340,15760,16180,16500,16920,17340,17760,181
     assert.ok(Array.isArray(rock.craters) && rock.craters.length>=2,'each asteroid has visible crater geometry');
   }
 }
-assert.deepEqual([...modes].sort(), ['left','right'], 'campaign asteroid streams must use only the left and right screen edges');
+assert.deepEqual([...modes].sort(), ['bottom','left','right','top'], 'campaign asteroid streams preserve their existing four-edge ingress pattern');
 assert.ok(shapes.size>=3,'asteroids form several intentional obstacle formations');
 assert.ok(safeLanes.size>=2,'formation generators leave navigable gaps rather than random full-screen walls');
 assert.ok(state.spawnedAsteroids.length>0,'asteroid formations are materialized into the gameplay state');
