@@ -15,7 +15,7 @@ for (const id of requiredIds) {
   assert.ok(html.includes(`id="${id}"`), `menu keeps required control #${id}`);
 }
 assert.match(html, /data-space-page="controls"/, 'pause navigation exposes remappable controls inside the menu');
-assert.match(html, /id="pause-overlay"[\\s\\S]*?href="\\.\\/index\\.html\\?hub=1"/,
+assert.match(html, /id="pause-overlay"[\s\S]*?href="\.\/index\.html\?hub=1"/,
   'pause menu exposes a direct return-to-hub link');
 assert.doesNotMatch(html, /id="controls-button"|id="exit-button"/,
   'duplicate controls and exit buttons do not remain on the gameplay screen');
