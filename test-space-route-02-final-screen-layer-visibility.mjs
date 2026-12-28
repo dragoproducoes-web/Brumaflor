@@ -29,7 +29,8 @@ function createRecordingContext({ failOnWorldLayer = false } = {}) {
   };
   const context = new Proxy(state, {
     get(target, key) {
-      if (key === 'canvas') return canvas;\n      if (key in target) return target[key];
+      if (key === 'canvas') return canvas;
+      if (key in target) return target[key];
       if (key === 'save') return () => stack.push({ ...target });
       if (key === 'restore') return () => {
         const previous = stack.pop();
