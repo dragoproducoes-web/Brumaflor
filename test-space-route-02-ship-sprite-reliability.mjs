@@ -37,6 +37,7 @@ class FakeImage {
     this.decodeCalls++;
     return Promise.reject(new Error('simulated decode() rejection after successful load'));
   }
+  fail() { this.onerror?.(); }
   load(width = 512, height = 384) {
     this.complete = true;
     this.naturalWidth = width;
@@ -110,6 +111,22 @@ await checkAsync('decode() rejection after a successful image load does not perm
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(image.decodeCalls > 0, 'test must exercise the browser decode() rejection path');
   assert.equal(asset.isReady(), true, 'a loaded image with valid dimensions remains drawable when decode() rejects');
+});
+
+await checkAsync('a failed ship asset gets exactly one cache-busted network retry and can recover', async () => {
+  if (typeof renderer.createDecodedImageAsset !== 'function') return;
+  const asset = renderer.createDecodedImageAsset('./assets/space-route-02/ship-spritesheet-v2.png', null, { retryOnError: true });
+  const image = FakeImage.instances.at(-1);
+  const originalSource = image.src;
+  image.fail();
+  assert.match(image.src, /brumaflor-retry=1/, 'first load error must request one cache-busted retry');
+  assert.notEqual(image.src, originalSource);
+  assert.equal(asset.isReady(), false, 'an asset remains unavailable while its retry is loading');
+  image.load(512, 384);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(asset.isReady(), true, 'the retried valid atlas becomes drawable');
+  image.fail();
+  assert.equal(asset.isReady(), false, 'a second network failure is terminal and cannot loop forever');
 });
 
 await checkAsync('one transient drawImage exception never makes the loaded ship atlas permanently unavailable', async () => {
