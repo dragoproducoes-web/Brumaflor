@@ -18,6 +18,6 @@ assert.match(touch, /FOCUS_THRESHOLD = 35/);
 assert.match(renderer, /return state \? 1 : 1/, 'camera zoom must remain fixed at 1x');
 assert.match(pages, /ref: \$\{\{ github\.ref_name \}\}/, 'preview must deploy the branch that triggered the workflow');
 assert.match(worker, /brumaflor-8-5-pwa-v7-route02-final-recovery/, 'service worker cache version must invalidate stale preview assets');
-assert.match(worker, /const network = fetch\\(request\\)/, 'preview assets must prefer the live network over a stale cached response');
-assert.match(html, /updateViaCache:\\s*'none'/, 'service worker updates must bypass the browser HTTP cache');
+assert.ok(worker.includes('const network = fetch(request)'), 'preview assets must prefer the live network over a stale cached response');
+assert.ok(html.includes("updateViaCache: 'none'"), 'service worker updates must bypass the browser HTTP cache');
 console.log('PASS: iPhone viewport, pause HUD clearance, no-zoom gestures, right-thumb tuning, fixed camera scale and branch-correct preview');
