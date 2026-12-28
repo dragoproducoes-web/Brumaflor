@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { createSpaceRoute02 } from './src/space/space-route-02-engine.js';
+import { getRouteSegmentAt } from './src/space/space-route-02-data.js';
+import { renderSpaceRoute02 } from './src/space/space-route-02-renderer.js';
+
+function createRecordingContext() {
+  const state = {
+    globalAlpha: 0.61,
+    globalCompositeOperation: 'lighter',
+    filter: 'blur(2px)',
+    shadowBlur: 20,
+    shadowColor: '#ff00ff',
+    lineWidth: 1,
+  };
+  const stack = [];
+  const calls = [];
+  const context = new Proxy(state, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === 'save') return () => stack.push({ ...target });
+      if (key === 'restore') return () => {
+        const previous = stack.pop();
+        if (previous) {
+          for (const property of Object.keys(target)) delete target[property];
+          Object.assign(target, previous);
+        }
+      };
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') {
+        return () => ({ addColorStop() {} });
+      }
+      if (key === 'measureText') return () => ({ width: 0 });
+      if (key === 'getLineDash') return () => [];
+      if (key === 'setLineDash') return () => {};
+      if (key === 'setTransform') return (...args) => calls.push({ type: 'setTransform', args });
+      if (key === 'translate') return (...args) => {
+        if (args[0] === 483 && args[1] === 439) {
+          calls.push({ type: 'ship-anchor', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
+        }
+      };
+      if (key === 'fillText') return (value, ...args) => {
+        if (value === 'TRAVESSIA VETORIAL') {
+          calls.push({ type: 'hud-title', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
+        }
+      };
+      return () => {};
+    },
+    set(target, key, value) { target[key] = value; return true; },
+  });
+  return { context, state, stack, calls };
+}
+
+const progressSamples = [70001, 76999, 77001, 83919, 83920, 84419, 84420, 84999, 85000, 86000];
+const finalEnemies = [
+  ['nano-diamond-flock', 94], ['nano-bird', 76], ['nano-serpent', 72],
+  ['flock-anchor', 48], ['server-drone', 34],
+];
+for (const progress of progressSamples) {
+  const state = createSpaceRoute02({ seed: 8303, testMode: true });
+  state.cameraY = progress;
+  state.segment = getRouteSegmentAt(progress);
+  state.player.x = 468;
+  state.player.screenY = 420;
+  state.player.y = progress + 420;
+  state.enemies = finalEnemies.map(([type, size], index) => ({
+    id: `screen-test-${type}-${index}`, type,
+    x: 105 + index * 145, y: progress + 150 + index * 28,
+    w: size, h: size, health: 20, maxHealth: 30,
+    hitFlash: 0, fireTelegraph: 0, neutralUntilProvoked: false, provoked: false,
+  }));
+  state.boss = progress >= 84420 ? {
+    id: 'lari-screen-test', x: 340, y: progress - 274, w: 280, h: 210,
+    core: { x: 436, y: progress - 212, w: 88, h: 88 },
+    arms: { left: { destroyed: false }, right: { destroyed: false } },
+    phase: 1, vulnerability: 0, pendingAttack: null, hitFlash: 0,
+    health: 4120, maxHealth: 4120, defeated: false,
+  } : null;
+
+  const recording = createRecordingContext();
+  assert.equal(renderSpaceRoute02(recording.context, state), true,
+    `rendering must complete at route position ${progress}`);
+  const resetIndex = recording.calls.findIndex(call =>
+    call.type === 'setTransform' &&
+    call.args.length === 6 &&
+    call.args.every((value, index) => value === [1, 0, 0, 1, 0, 0][index])
+  );
+  const shipIndex = recording.calls.findIndex(call => call.type === 'ship-anchor');
+  const hudIndex = recording.calls.findIndex(call => call.type === 'hud-title');
+  assert.ok(resetIndex >= 0, `screen-space layer must restore a clean 960×540 transform at ${progress}`);
+  assert.ok(shipIndex > resetIndex, `ship must render after the transform reset at ${progress}`);
+  assert.ok(hudIndex > shipIndex, `HUD must render after the ship at ${progress}`);
+  assert.equal(recording.calls[shipIndex].alpha, 1, `ship must render at full opacity at ${progress}`);
+  assert.equal(recording.calls[shipIndex].composite, 'source-over',
+    `ship must use normal compositing at ${progress}`);
+  assert.equal(recording.calls[hudIndex].alpha, 1, `HUD must render at full opacity at ${progress}`);
+  assert.equal(recording.calls[hudIndex].composite, 'source-over',
+    `HUD must use normal compositing at ${progress}`);
+  assert.equal(recording.stack.length, 0, `canvas save/restore stack must balance at ${progress}`);
+  assert.deepEqual(recording.state, {
+    globalAlpha: 0.61, globalCompositeOperation: 'lighter', filter: 'blur(2px)',
+    shadowBlur: 20, shadowColor: '#ff00ff', lineWidth: 1,
+  }, `renderer must restore its caller's Canvas state at ${progress}`);
+}
+
+console.log('PASS: ship and HUD stay in screen space, fully visible and isolated across the final route and Lari encounter');

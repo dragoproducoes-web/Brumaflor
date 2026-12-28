@@ -807,6 +807,7 @@ export const LARI_HEAD_ART_PROFILE = Object.freeze({
   crownPoints: Object.freeze([[-42,-34],[-54,-62],[-35,-48],[-28,-88],[-12,-66],[0,-112],[12,-66],[28,-88],[35,-48],[54,-62],[42,-34],[30,-18],[0,-28],[-30,-18]]),
   facePoints: Object.freeze([[-38,-26],[-28,-48],[0,-58],[28,-48],[38,-26],[34,14],[18,47],[0,55],[-18,47],[-34,14]]),
   eyeOffset: 15,
+  anchorOffsetY: -32,
 });
 
 function drawBoss(g, boss, cameraY, time) {
@@ -863,8 +864,8 @@ function drawBoss(g, boss, cameraY, time) {
   }
   g.restore();
   if(boss.phase>=4&&boss.head){
-    const hx=boss.head.hitbox.x+boss.head.hitbox.w/2-(boss.x+boss.w/2);
-    const hy=boss.head.hitbox.y+boss.head.hitbox.h/2-(boss.y+boss.h/2);
+    const hx=0;
+    const hy=LARI_HEAD_ART_PROFILE.anchorOffsetY;
     const crown=LARI_HEAD_ART_PROFILE.crownPoints,face=LARI_HEAD_ART_PROFILE.facePoints;
     g.save();g.translate(hx,hy);
     g.globalAlpha=exposed?1:.82;
@@ -1296,8 +1297,17 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
     } finally {
       ctx.restore();
     }
-    // The player is a fixed screen-space anchor: never let parallax zoom, clipped world layers,
-    // foreground enemies or segment transitions scale/clip the ship out of view.
+    // The player and HUD live in logical screen space, independent of world/parallax state.
+    // Re-establish the intrinsic 960×540 canvas transform and neutral paint state before drawing
+    // the fixed layers so scene effects cannot carry transforms, opacity or compositing into them.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    if ('filter' in ctx) ctx.filter = 'none';
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+
     drawSpaceEscorts(ctx, state, time, reducedFlashes);
     drawShip(ctx, state.player, time, state, reducedFlashes);
     drawHud(ctx, state, segment); drawNotice(ctx, state);

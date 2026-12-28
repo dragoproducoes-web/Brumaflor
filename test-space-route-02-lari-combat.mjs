@@ -14,8 +14,8 @@ function createBossState(seed = 1) {
 // Lari restores two visible arm hitboxes and advances through staged weak points.
 const bossState = createBossState(31);
 const boss = bossState.boss;
-assert.deepEqual([boss.core.w, boss.core.h], [88, 88]);
-assert.deepEqual([boss.core.x, boss.core.y], [boss.x + (boss.w - boss.core.w) / 2, boss.y + 62]);
+assert.deepEqual([boss.core.w, boss.core.h], [98, 98]);
+assert.deepEqual([boss.core.x, boss.core.y], [boss.x + 91, boss.y + 57]);
 assert.ok(boss.arms.left.hitbox && boss.arms.right.hitbox);
 const maxHealth = boss.maxHealth;
 boss.vulnerability = 3;

@@ -71,18 +71,35 @@ const getLariPhaseProfile = boss => boss.phase === 1 ? LARI_COMBAT_PROFILE.phase
     : boss.phase === 3 ? LARI_COMBAT_PROFILE.phases.unstable
       : LARI_COMBAT_PROFILE.phases.head;
 
-function syncBossParts(boss) {
+function syncBossParts(boss, time = 0) {
   if (!boss) return;
-  boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
-  boss.core.y = boss.y + 62;
-  boss.head.hitbox.x = boss.x + (boss.w - boss.head.hitbox.w) / 2;
-  boss.head.hitbox.y = boss.y + 12;
-  boss.arms.left.hitbox.x = boss.x - 45;
-  boss.arms.right.hitbox.x = boss.x + 239;
-  boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
+
+  // Collision follows the visible artwork, not the old rectangular placeholder parts.
+  // The core ring is centered on the boss pivot and has a 49px outer radius.
+  boss.core.x = boss.x + (boss.w - 98) / 2;
+  boss.core.y = boss.y + 57;
+  boss.core.w = 98;
+  boss.core.h = 98;
+
+  // Arms are mirrored polygons around pivots ±142px. Keep collision in the same
+  // position as the renderer's 4px vertical sway so shots never hit empty space.
+  for (const side of ['left', 'right']) {
+    const arm = boss.arms[side];
+    arm.hitbox.x = boss.x + (side === 'left' ? -102 : 182);
+    arm.hitbox.y = boss.y + 13 + Math.sin(time * 0.8 + (side === 'left' ? 0 : 1.2)) * 4;
+    arm.hitbox.w = 88;
+    arm.hitbox.h = 94;
+  }
+
+  // The head collision box includes the full crown and lower face. Its render
+  // pivot stays independent of this asymmetrical box (see LARI_HEAD_ART_PROFILE).
+  boss.head.hitbox.x = boss.x + 86;
+  boss.head.hitbox.y = boss.y - 39;
+  boss.head.hitbox.w = 108;
+  boss.head.hitbox.h = 167;
 }
 
-function createBoss(cameraY) {
+function createBoss(cameraY, time = 0) {
   const width = 280, height = 210;
   const field = SPACE_ROUTE_02.playfield;
   const approachStartY = cameraY + field.y - height - 64;
@@ -106,7 +123,7 @@ function createBoss(cameraY) {
     core: { id: 'singularity-core', label: 'NÚCLEO DE LARI', x: 0, y: 0, w: 88, h: 88 },
     defeated: false, rewardGranted: false, hitFlash: 0,
   };
-  syncBossParts(boss);
+  syncBossParts(boss, time);
   return boss;
 }
 
@@ -842,7 +859,7 @@ function spawnBossIfNeeded(state) {
   state.bossIntroStarted = true;
   state.bossEncounterState = 'BOSS_INTRO';
   state.bossApproachActive = true;
-  state.boss = createBoss(state.cameraY);
+  state.boss = createBoss(state.cameraY, state.elapsed);
   const ship = center(state.player);
   state.asteroids = state.asteroids
     .filter(asteroid => asteroid && !asteroid.destroyed)
@@ -969,7 +986,7 @@ function updateBoss(state, dt) {
     boss.pendingAttack = null;
     boss.telegraphTimer = 0;
     boss.state = 'APPROACH';
-    syncBossParts(boss);
+    syncBossParts(boss, state.elapsed);
     if (progress >= 1) {
       state.bossApproachActive = false;
       state.bossEncounterState = 'BOSS_ACTIVE';
@@ -983,7 +1000,7 @@ function updateBoss(state, dt) {
   boss.age += dt;
   boss.y = state.cameraY + 108 + Math.sin(boss.age * 1.05) * 17;
   boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2 + Math.sin(boss.age * 0.48) * 34;
-  syncBossParts(boss);
+  syncBossParts(boss, state.elapsed);
   boss.vulnerability = Math.max(0, boss.vulnerability - dt);
   refreshBossPhase(boss);
   if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : boss.phase === 4 ? 'HEAD_EXPOSED' : 'CORE_EXPOSED';
