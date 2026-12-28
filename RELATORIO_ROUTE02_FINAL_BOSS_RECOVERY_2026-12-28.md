@@ -1,9 +1,9 @@
 # Relatório técnico — Recuperação final da Travessia Vetorial
 
-**Data:** 28 de dezembro de 2026  
-**Repositório:** `dragoproducoes-web/Brumaflor`  
-**Branch:** `fix/route02-final-boss-recovery`  
-**Base:** `fix/route02-final-gate-top-entry`  
+**Data:** 28 de dezembro de 2026
+**Repositório:** `dragoproducoes-web/Brumaflor`
+**Branch:** `fix/route02-final-boss-recovery`
+**Base:** `fix/route02-final-gate-top-entry`
 **Commit validado e publicado:** `899567cdfd118cab16bd559af526a74d4eaff4bc`
 
 ## Resultado
@@ -53,3 +53,4 @@ A suíte e a simulação automatizada passaram; isso não substitui a inspeção
 ## Integração
 
 A recuperação está isolada em `fix/route02-final-boss-recovery`, empilhada sobre `fix/route02-final-gate-top-entry`. Não houve merge para `main`, nem alterações nos asteroides comuns, spritesheet da nave, controles, armas, física, 13 segmentos ou quatro estágios de Lari.
+
