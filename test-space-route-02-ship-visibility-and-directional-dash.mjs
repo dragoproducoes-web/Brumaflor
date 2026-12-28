@@ -26,12 +26,15 @@ for (const [direction, code] of [['left','KeyA'],['right','KeyD'],['up','KeyW'],
 }
 Date.now = originalNow;
 
-// The ship must be rendered in stable screen space after the zoomed world layer.
-const worldLayerClose = renderer.indexOf('    } finally {\n      ctx.restore();\n    }\n    // The player and HUD live in logical screen space');
+// The scene pass is isolated: failures reset the real Canvas before player/HUD rendering.
+const sceneRecovery = renderer.indexOf('function resetCanvasForEssentialLayers');
+const sceneCatch = renderer.indexOf('} catch (sceneError)', renderer.indexOf('export function renderSpaceRoute02'));
+const canvasHardReset = renderer.indexOf('canvas.width = canvas.width', sceneRecovery);
 const screenSpaceReset = renderer.indexOf('ctx.setTransform(1, 0, 0, 1, 0, 0)');
 const shipDraw = renderer.indexOf('drawShip(ctx, state.player, time, state, reducedFlashes)');
-assert.ok(worldLayerClose >= 0 && screenSpaceReset > worldLayerClose && shipDraw > screenSpaceReset,
-  'ship must render after the world layer and explicit screen-space reset so segment effects cannot hide it');
+assert.ok(sceneRecovery >= 0 && sceneCatch > sceneRecovery && canvasHardReset > sceneRecovery &&
+    screenSpaceReset > sceneCatch && shipDraw > screenSpaceReset,
+  'ship must render after scene-error recovery and a clean screen-space reset');
 const shipRenderer = renderer.match(/function drawShip\([\s\S]*?\n}\n\nfunction drawProjectiles/)?.[0] || '';
 assert.ok(shipRenderer.includes('else {') && shipRenderer.includes('polygon('), 'ship renderer must retain a visible procedural fallback if the atlas is unavailable');
 
