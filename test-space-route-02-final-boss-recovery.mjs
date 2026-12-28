@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { createSpaceRoute02, updateSpaceRoute02, resolveBossVictory } from './src/space/space-route-02-engine.js';
 import { SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
 
@@ -107,5 +108,65 @@ assert.match(serviceWorker, /network\.catch[\s\S]*caches\.match/,
   'offline requests must retain a cache fallback');
 assert.match(html, /updateViaCache:\s*'none'/,
   'the browser must check the service-worker script rather than reuse its old HTTP cache entry');
+assert.match(html, /addEventListener\\('controllerchange'/,
+  'the old page must notice when the new service worker takes control');
+assert.match(html, /window\\.location\\.reload\\(\\)/,
+  'the active page must reload so stale in-memory game modules are replaced');
+
+
+// Exercise Cache API/network precedence in a service-worker harness, including the offline fallback.
+const workerListeners = new Map();
+const cacheRecords = new Map([['brumaflor-old-cache', new Map()]]);
+const cacheUrl = request => new URL(typeof request === 'string' ? request : request.url, 'https://brumaflor.test/').href;
+const cachesHarness = {
+  async open(name) {
+    if (!cacheRecords.has(name)) cacheRecords.set(name, new Map());
+    const entries = cacheRecords.get(name);
+    return {
+      async addAll(paths) { for (const path of paths) entries.set(cacheUrl(path), new Response(`precache:${path}`)); },
+      async put(request, response) { entries.set(cacheUrl(request), response.clone()); },
+    };
+  },
+  async keys() { return [...cacheRecords.keys()]; },
+  async delete(name) { return cacheRecords.delete(name); },
+  async match(request) {
+    const key = cacheUrl(request);
+    for (const entries of [...cacheRecords.values()].reverse()) {
+      const match = entries.get(key);
+      if (match) return match.clone();
+    }
+    return undefined;
+  },
+};
+const workerSelf = {
+  location: { origin: 'https://brumaflor.test' },
+  addEventListener(type, callback) { workerListeners.set(type, callback); },
+  skipWaiting() { return Promise.resolve(); },
+  clients: { claim() { return Promise.resolve(); } },
+};
+let networkOnline = true;
+const workerFetch = async request => {
+  if (!networkOnline) throw new Error('simulated offline mode');
+  return new Response(`fresh-network:${request.url}`, { status: 200 });
+};
+runInNewContext(serviceWorker, { self: workerSelf, caches: cachesHarness, fetch: workerFetch, URL, Response, Promise });
+let lifecycle;
+workerListeners.get('install')({ waitUntil(promise) { lifecycle = promise; } });
+await lifecycle;
+assert.ok(cacheRecords.has('brumaflor-8-5-pwa-v7-route02-final-recovery'), 'v7 cache must install');
+lifecycle = null;
+workerListeners.get('activate')({ waitUntil(promise) { lifecycle = promise; } });
+await lifecycle;
+assert.equal(cacheRecords.has('brumaflor-old-cache'), false, 'activation must delete the stale v6 cache');
+const resourceRequest = { method: 'GET', url: 'https://brumaflor.test/src/space/space-route-02-renderer.js', mode: 'cors' };
+let responsePromise;
+workerListeners.get('fetch')({ request: resourceRequest, respondWith(promise) { responsePromise = promise; } });
+let resourceResponse = await responsePromise;
+assert.equal(await resourceResponse.text(), `fresh-network:${resourceRequest.url}`, 'successful network responses must replace stale cache entries');
+networkOnline = false;
+responsePromise = null;
+workerListeners.get('fetch')({ request: resourceRequest, respondWith(promise) { responsePromise = promise; } });
+resourceResponse = await responsePromise;
+assert.equal(await resourceResponse.text(), `fresh-network:${resourceRequest.url}`, 'offline requests must return the last known-good cached response');
 
 console.log(`PASS: ten-seed Lari approach, bounded final asteroids (${countBeforeVictory} before victory/${countAfterVictory} after), no boss hitbox rectangle, silent test HUD and current-first PWA cache`);
