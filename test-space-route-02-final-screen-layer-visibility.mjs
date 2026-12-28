@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createSpaceRoute02 } from './src/space/space-route-02-engine.js';
-import { getRouteSegmentAt, SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
+import { getRouteSegmentAt } from './src/space/space-route-02-data.js';
 import { renderSpaceRoute02 } from './src/space/space-route-02-renderer.js';
 
 function createRecordingContext({ failOnWorldLayer = false } = {}) {
