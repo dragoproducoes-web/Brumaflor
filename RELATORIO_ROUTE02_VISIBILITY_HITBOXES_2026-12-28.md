@@ -1,8 +1,8 @@
 # Relatório — visibilidade da nave/HUD e hitboxes de Lari
 
-**Data:** 28 de dezembro de 2026  
-**Repositório:** `dragoproducoes-web/Brumaflor`  
-**Branch:** `fix/route02-screen-space-visibility-hitboxes`  
+**Data:** 28 de dezembro de 2026
+**Repositório:** `dragoproducoes-web/Brumaflor`
+**Branch:** `fix/route02-screen-space-visibility-hitboxes`
 **Base auditada:** `821277f14eeb2252fecf4b5d65a47f90a409f86b`
 
 ## Causas confirmadas
