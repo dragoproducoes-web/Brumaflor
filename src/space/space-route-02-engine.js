@@ -875,6 +875,11 @@ function refreshBossPhase(boss) {
   }
 }
 
+function triggerBossHitFlash(state, boss) {
+  if (!(boss.hitFlash > 0)) boss.hitFlashStartedAt = state.elapsed;
+  boss.hitFlash = 0.42;
+}
+
 export function damageBossArm(state, side, amount = 1) {
   const boss = state?.boss;
   const arm = boss?.arms?.[side];
@@ -882,7 +887,7 @@ export function damageBossArm(state, side, amount = 1) {
   const applied = Math.min(arm.health, amount);
   arm.health = Math.max(0, arm.health - applied);
   boss.health = Math.max(0, boss.health - applied);
-  boss.hitFlash = 0.18; arm.hitFlash = 0.18;
+  triggerBossHitFlash(state, boss); arm.hitFlash = 0.42;
   if (arm.health <= 0) {
     arm.destroyed = true;
     state.cameraEvents.push({ type: 'boss-arm-destroyed', side, at: state.elapsed });
@@ -903,7 +908,7 @@ export function damageBossCore(state, amount = 1) {
   if (applied <= 0) return false;
   boss.coreHealth=Math.max(0,boss.coreHealth-applied);
   boss.health=Math.max(0,boss.health-applied);
-  boss.hitFlash = 0.18; boss.core.hitFlash = 0.18;
+  triggerBossHitFlash(state, boss); boss.core.hitFlash = 0.42;
   refreshBossPhase(boss);
   if(previousPhase<4&&boss.phase===4){
     state.cameraEvents.push({type:'boss-head-revealed',at:state.elapsed});
@@ -917,7 +922,7 @@ export function damageBossHead(state,amount=1){
   if(!boss||boss.defeated||boss.phase!==4||boss.vulnerability<=0||!head||head.health<=0||!finite(amount)||amount<=0)return false;
   const applied=Math.min(head.health,amount);
   head.health=Math.max(0,head.health-applied);boss.health=Math.max(0,boss.health-applied);
-  boss.hitFlash = 0.18; head.hitFlash = 0.18;
+  triggerBossHitFlash(state, boss); head.hitFlash = 0.42;
   if(head.health<=0)resolveBossVictory(state);
   return true;
 }
