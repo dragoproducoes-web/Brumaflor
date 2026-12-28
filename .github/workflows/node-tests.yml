@@ -9,6 +9,7 @@ on:
       - fix/route02-assets-asteroid-lari
       - fix/route02-playtest-ship-targeting-ui
       - fix/route02-ship-sprite-reliability
+      - fix/route02-final-gate-top-entry
       - feat/space-route-02-tuning
   pull_request:
     branches:
@@ -41,6 +42,8 @@ jobs:
         run: git diff --check HEAD^ HEAD
       - name: Run focused ship sprite reliability regression first
         run: node test-space-route-02-ship-sprite-reliability.mjs
+      - name: Run focused top-only enemy entry and final gate regressions
+        run: node test-space-route-02-enemy-top-ingress-and-gate.mjs
       - name: Run complete native Node test suite
         run: |
           set -e
