@@ -159,6 +159,7 @@ workerListeners.get('activate')({ waitUntil(promise) { lifecycle = promise; } })
 await lifecycle;
 assert.equal(cacheRecords.has('brumaflor-old-cache'), false, 'activation must delete the stale v6 cache');
 const resourceRequest = { method: 'GET', url: 'https://brumaflor.test/src/space/space-route-02-renderer.js', mode: 'cors' };
+cacheRecords.get('brumaflor-8-5-pwa-v7-route02-final-recovery').set(cacheUrl(resourceRequest), new Response('stale-cache-renderer'));
 let responsePromise;
 workerListeners.get('fetch')({ request: resourceRequest, respondWith(promise) { responsePromise = promise; } });
 let resourceResponse = await responsePromise;
