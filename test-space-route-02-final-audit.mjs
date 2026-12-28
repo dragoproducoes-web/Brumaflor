@@ -114,7 +114,7 @@ assert.ok(layout.center.x + layout.center.width < layout.right.x, 'center and ri
 assert.ok(layout.height <= 76, 'the HUD must preserve most of the combat viewport');
 
 const rendererSource = fs.readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
-const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*function drawShip/);
+const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*(?:export\s+)?function drawShip/);
 assert.ok(bossRenderer, 'the boss renderer must remain available');
 assert.doesNotMatch(bossRenderer[0], /createRadialGradient|\bglow\s*\(/, 'the boss cannot allocate screen-scale radial pink washes');
 assert.doesNotMatch(bossRenderer[0], /boss\.parts/, 'the renderer cannot depend on multi-part boss entities');
