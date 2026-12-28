@@ -51,13 +51,8 @@ function createRecordingContext({ failOnWorldLayer = false } = {}) {
           calls.push({ type: 'ship-anchor', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
         }
       };
-      if (key === 'fillRect') return (...args) => {
-        const field = SPACE_ROUTE_02.playfield;
-        if (failOnWorldLayer && args.length === 4 &&
-            args[0] === field.x && args[1] === field.y &&
-            args[2] === field.width && args[3] === field.height) {
-          throw new Error('synthetic world-layer draw failure');
-        }
+      if (key === 'roundRect') return () => {
+        if (failOnWorldLayer) throw new Error('synthetic world-layer draw failure');
       };
       if (key === 'fillText') return (value, ...args) => {
         if (value === 'TRAVESSIA VETORIAL') {
@@ -135,6 +130,7 @@ console.log('PASS: ship and HUD stay in screen space, fully visible and isolated
   state.player.x = 468;
   state.player.screenY = 420;
   state.player.y = progress + 420;
+  state.playerProjectiles.push({ x: 472, y: progress + 390, w: 8, h: 18, pattern: 'basic', color: '#8ceeff' });
   const recording = createRecordingContext({ failOnWorldLayer: true });
   const loggedErrors = [];
   const originalConsoleError = console.error;
