@@ -87,7 +87,7 @@ assert.match(progression, /Number\(campaign\.score\)/, 'journey totals must mirr
 assert.match(renderer, /nano-diamond-corridor/);
 assert.doesNotMatch(renderer, /forceProceduralShip/, 'every vector-route sector must allow the authored ship sprite');
 assert.match(renderer, /export function drawShip/);
-assert.match(renderer, /shipSpriteAsset\\.draw/, 'the route renderer must retain the decoded atlas draw path');
+assert.match(renderer, /shipSpriteAsset\.draw/, 'the route renderer must retain the decoded atlas draw path');
 assert.match(routePage, /campaign-interface\.css/);
 assert.match(mainPage, /campaign-interface\.css/);
 
