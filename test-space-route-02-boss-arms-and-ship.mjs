@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {
   createSpaceRoute02, updateSpaceRoute02, damageBossArm, damageBossCore, damageBossHead,
 } from './src/space/space-route-02-engine.js';
-import { getSpaceRouteShipSpriteFrame } from './src/space/space-route-02-renderer.js';
+import { getSpaceRouteShipSpriteFrame, LARI_HEAD_ART_PROFILE } from './src/space/space-route-02-renderer.js';
 
 function createBossState(seed = 91) {
   const state = createSpaceRoute02({ seed });
@@ -51,6 +51,24 @@ assert.deepEqual(boss.arms.left.hitbox, {
 assert.deepEqual(Object.keys(boss.arms).sort(), ['left', 'right']);
 assert.ok(boss.arms.left.hitbox && boss.arms.right.hitbox, 'both arms need independent damage boxes');
 assert.equal(boss.phase, 1, 'fight begins in arm phase');
+
+assert.equal(LARI_HEAD_ART_PROFILE.anchorOffsetY, -32,
+  'the visible crown/face must keep the same boss-relative render pivot after hitbox expansion');
+assert.deepEqual(boss.arms.left.hitbox, {
+  x: boss.x - 102, y: boss.y + 13 + Math.sin(state.elapsed * 0.8) * 4, w: 88, h: 94,
+}, 'left arm hitbox must match the drawn polygon and its vertical sway');
+assert.deepEqual(boss.arms.right.hitbox, {
+  x: boss.x + 182, y: boss.y + 13 + Math.sin(state.elapsed * 0.8 + 1.2) * 4, w: 88, h: 94,
+}, 'right arm hitbox must match the mirrored drawn polygon and its vertical sway');
+assert.deepEqual(
+  { x: boss.core.x, y: boss.core.y, w: boss.core.w, h: boss.core.h },
+  { x: boss.x + 91, y: boss.y + 57, w: 98, h: 98 },
+  'core hitbox must cover the visible ring without sitting low/right of it',
+);
+assert.deepEqual(boss.head.hitbox, {
+  x: boss.x + 86, y: boss.y - 39, w: 108, h: 167,
+}, 'head hitbox must include the crown tip and lower face');
+
 assert.equal(damageBossCore(state, 20), false, 'core remains protected until both arms are destroyed');
 state.boss.vulnerability = 0;
 assert.equal(damageBossArm(state, 'left', 20), false, 'arms cannot be damaged outside the announced vulnerability window');
