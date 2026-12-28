@@ -142,10 +142,33 @@ check('the final pre-Lari formation enters fully into view before the 88% gate h
   updateSpaceRoute02(state, {}, 1 / 60);
   assert.equal(state.preBossGateActive, false,
     'destroying every visible formation member must release the 88% gate');
-  assert.ok(state.boss, 'clearing the last formation must spawn Lari immediately');
+  assert.ok(state.boss, 'clearing the last formation must begin Lari introduction');
+  assert.equal(state.bossApproachActive, true);
+  assert.equal(state.boss.state, 'APPROACH');
+  assert.equal(state.bossEncounterState, 'BOSS_INTRO');
+  assert.ok(state.boss.y + state.boss.h < state.cameraY + field.y,
+    'Lari must start fully above the visible playfield');
+  assert.equal(state.boss.vulnerability, 0);
+  assert.equal(state.boss.pendingAttack, null);
+  assert.equal(state.enemyProjectiles.length, 0);
+  const bossCameraY = state.cameraY;
+  for (let frame = 0; frame < 11; frame++) updateSpaceRoute02(state, {}, 0.25);
+  assert.equal(state.bossApproachActive, true, 'Lari entrance lasts 2.8 seconds');
+  assert.equal(state.cameraY, bossCameraY, 'camera remains still throughout the entrance');
+  assert.equal(state.boss.pendingAttack, null);
+  assert.equal(state.enemyProjectiles.length, 0);
+  updateSpaceRoute02(state, {}, 0.1);
+  assert.equal(state.bossApproachActive, false);
+  assert.equal(state.boss.state, 'MANIFESTATION');
   assert.equal(state.bossEncounterState, 'BOSS_ACTIVE');
+  assert.ok(state.boss.y >= state.cameraY + field.y,
+    'Lari is visible before combat starts');
+  assert.equal(state.cameraEvents.filter(event => event.type === 'boss-approach-complete').length, 1);
   assert.equal(state.cameraEvents.filter(event => event.type === 'boss-intro').length, 1,
     'the gate must start exactly one boss introduction');
+  for (let frame = 0; frame < 12; frame++) updateSpaceRoute02(state, {}, 0.1);
+  assert.equal(state.boss.pendingAttack, null,
+    'Lari must wait through the post-entry attack cooldown');
 });
 
 check('Flock Anchor pulse-ring emits twelve projectiles without stopping the game loop', () => {
