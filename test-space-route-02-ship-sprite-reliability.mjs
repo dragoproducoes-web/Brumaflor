@@ -49,7 +49,7 @@ globalThis.Image = FakeImage;
 
 const renderer = await import('./src/space/space-route-02-renderer.js');
 const rendererSource = readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
-const drawShipSource = rendererSource.match(/function drawShip\\([\\s\\S]*?\\n}\\n\\nfunction drawSpaceEscorts/)?.[0] || '';
+const drawShipSource = rendererSource.match(/function drawShip\([\s\S]*?\n}\n\nfunction drawSpaceEscorts/)?.[0] || '';
 
 check('renderer exposes the ship asset loader for direct lifecycle regression coverage', () => {
   assert.equal(typeof renderer.createDecodedImageAsset, 'function');
