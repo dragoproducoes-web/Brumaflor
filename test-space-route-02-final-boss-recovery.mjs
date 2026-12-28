@@ -99,7 +99,7 @@ assert.match(app, /state\.testMetrics/, 'test telemetry metrics must remain avai
 // An installed older PWA must fetch current JavaScript and images instead of serving stale cache-first assets.
 assert.match(serviceWorker, /brumaflor-8-5-pwa-v7-route02-final-recovery/,
   'service worker cache version must be bumped to invalidate v6');
-assert.match(serviceWorker, /const network = fetch\\(request\\)/,
+assert.match(serviceWorker, /const network = fetch\(request\)/,
   'same-origin resources must use network-first delivery');
 assert.doesNotMatch(serviceWorker, /return hit \|\| network/,
   'cached stale content must not win over a successful network response');
