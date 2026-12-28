@@ -71,11 +71,27 @@ const getLariPhaseProfile = boss => boss.phase === 1 ? LARI_COMBAT_PROFILE.phase
     : boss.phase === 3 ? LARI_COMBAT_PROFILE.phases.unstable
       : LARI_COMBAT_PROFILE.phases.head;
 
+function syncBossParts(boss) {
+  if (!boss) return;
+  boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
+  boss.core.y = boss.y + 62;
+  boss.head.hitbox.x = boss.x + (boss.w - boss.head.hitbox.w) / 2;
+  boss.head.hitbox.y = boss.y + 12;
+  boss.arms.left.hitbox.x = boss.x - 45;
+  boss.arms.right.hitbox.x = boss.x + 239;
+  boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
+}
+
 function createBoss(cameraY) {
-  return {
+  const width = 280, height = 210;
+  const field = SPACE_ROUTE_02.playfield;
+  const approachStartY = cameraY + field.y - height - 64;
+  const approachTargetY = cameraY + field.y + 108;
+  const boss = {
     id: 'lari-harbinger', type: 'lari-harbinger', label: 'FRAGMENTO DE LARI',
-    x: SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - 280) / 2,
-    y: cameraY + 42, w: 280, h: 210,
+    x: field.x + (field.width - width) / 2,
+    y: approachStartY, w: width, h: height,
+    approachElapsed: 0, approachDuration: 2.8, approachStartY, approachTargetY,
     // Four-step encounter: arms, exposed body, unstable core and final humanoid head.
     health: LARI_COMBAT_PROFILE.totalHealth, maxHealth: LARI_COMBAT_PROFILE.totalHealth, phase: 1, phaseLabel: 'BRAÇOS DE LARI',
     arms: {
@@ -86,10 +102,12 @@ function createBoss(cameraY) {
     head: {id:'lari-humanoid-head',label:'ROSTO DE LARI',health:1640,maxHealth:1640,hitFlash:0,hitbox:{x:0,y:0,w:112,h:122}},
     age: 0, attackCooldown: LARI_COMBAT_PROFILE.initialAttackCooldown, vulnerability: 0,
     pendingAttack: null, telegraphTimer: 0, attackIndex: 0,
-    state: 'MANIFESTATION',
+    state: 'APPROACH',
     core: { id: 'singularity-core', label: 'NÚCLEO DE LARI', x: 0, y: 0, w: 88, h: 88 },
     defeated: false, rewardGranted: false, hitFlash: 0,
   };
+  syncBossParts(boss);
+  return boss;
 }
 
 export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'normal', testMode = false, infiniteHealth = false, resetSpecialAmmo = false } = {}) {
@@ -110,7 +128,7 @@ export function createSpaceRoute02({ seed = 1, profile = null, difficulty = 'nor
     elapsed: 0, cameraY: 0, routeLength: SPACE_ROUTE_02.length, scrollSpeed: SPACE_ROUTE_02.scrollSpeed, postBossRecovery: 0,
     journeyTotals: {score:Math.max(0,Number(profile?.journeyTotals?.score)||0),kills:Math.max(0,Number(profile?.journeyTotals?.kills)||0),distance:Math.max(0,Number(profile?.journeyTotals?.distance)||0),seconds:Math.max(0,Number(profile?.journeyTotals?.seconds)||0),phasesCompleted:Math.max(0,Number(profile?.journeyTotals?.phasesCompleted)||0)},
     segment: getRouteSegmentAt(0), lastSegmentId: 'earth-orbit', segmentEnteredAt: 0, waves, spawnedWaves: [], patrols, spawnedPatrols: [], enemies: [], playerProjectiles: [], enemyProjectiles: [], pickups: [], particles: [], specialEffects: [],
-    boss: null, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
+    boss: null, bossApproachActive: false, bossEncounterState: 'APPROACH', bossIntroStarted: false, preBossGateActive: false, preBossGateWaveId: null, asteroids: [], spawnedAsteroids: [], debrisBlocks: [], spawnedDebrisBlocks: [], score: 0, kills: 0, combo: 0, comboTimer: 0, relayNodesDestroyedByWave: {},
     escorts: createSpaceEscortState(), elementalsSpawned: [],
     checkpointProgress: [], pendingCheckpoint: null, lastCheckpointId: null,
     routeShortcut: createSpaceRouteShortcutState(),
@@ -168,6 +186,7 @@ const ASTEROID_BELT_END = ASTEROID_BELT_WINDOWS.at(-1)[1];
 const ASTEROID_WORLD_STEP = 420;
 
 function spawnRouteAsteroids(state) {
+  if (state.boss) return;
   if (state.cameraY < ASTEROID_BELT_START - 420 || state.cameraY > ASTEROID_BELT_END + 140) return;
   const first = Math.max(0, Math.floor((state.cameraY - ASTEROID_BELT_START - 180) / ASTEROID_WORLD_STEP));
   const last = Math.min(190, Math.ceil((state.cameraY + 600 - ASTEROID_BELT_START) / ASTEROID_WORLD_STEP));
@@ -266,7 +285,15 @@ function updateDebrisBlocks(state, dt) {
 }
 
 function updateAsteroids(state, dt) {
-  spawnRouteAsteroids(state);
+  if (state.boss?.defeated) {
+    state.asteroids = [];
+    return;
+  }
+  if (state.boss) {
+    state.asteroids = state.asteroids.filter(asteroid => asteroid && !asteroid.destroyed).slice(0, 4);
+  } else {
+    spawnRouteAsteroids(state);
+  }
   const active = state.asteroids.filter(asteroid => !asteroid.destroyed);
   for (const asteroid of active) advanceAsteroidTrajectory(asteroid, dt, state.scrollSpeed);
   for (let i = 0; i < active.length; i++) for (let j = i + 1; j < active.length; j++) {
@@ -814,9 +841,18 @@ function spawnBossIfNeeded(state) {
   if (state.boss || state.bossIntroStarted || state.bossEncounterState === 'BOSS_DEFEATED') return false;
   state.bossIntroStarted = true;
   state.bossEncounterState = 'BOSS_INTRO';
-  state.boss = createBoss(state.cameraY + 80);
+  state.bossApproachActive = true;
+  state.boss = createBoss(state.cameraY);
+  const ship = center(state.player);
+  state.asteroids = state.asteroids
+    .filter(asteroid => asteroid && !asteroid.destroyed)
+    .sort((a, b) => {
+      const distanceA = Math.hypot(a.x + (a.w || 0) / 2 - ship.x, a.y + (a.h || 0) / 2 - ship.y);
+      const distanceB = Math.hypot(b.x + (b.w || 0) / 2 - ship.x, b.y + (b.h || 0) / 2 - ship.y);
+      return distanceB - distanceA;
+    })
+    .slice(0, 4);
   state.cameraEvents.push({ type: 'boss-intro', at: state.elapsed });
-  state.bossEncounterState = 'BOSS_ACTIVE';
   return true;
 }
 
@@ -898,6 +934,8 @@ export function damageBossPart(state, partId, amount = 1) {
 export function resolveBossVictory(state) {
   const boss = state?.boss;
   if (!boss || boss.defeated || boss.phase !== 4 || boss.head?.health > 0 || boss.rewardGranted) return false;
+  state.bossApproachActive = false;
+  state.asteroids = [];
   boss.defeated = true; boss.health = 0; boss.coreHealth = 0; boss.rewardGranted = true;
   boss.vulnerability = 0; boss.pendingAttack = null; boss.state = 'DEFEATED';
   state.enemyProjectiles = [];
@@ -915,16 +953,31 @@ export function resolveBossVictory(state) {
 function updateBoss(state, dt) {
   const boss = state.boss;
   if (!boss || boss.defeated) return;
+  if (state.bossApproachActive) {
+    boss.approachElapsed = Math.min(boss.approachDuration, boss.approachElapsed + dt);
+    const progress = boss.approachElapsed / Math.max(0.01, boss.approachDuration);
+    const eased = progress * progress * (3 - 2 * progress);
+    boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2;
+    boss.y = boss.approachStartY + (boss.approachTargetY - boss.approachStartY) * eased;
+    boss.vulnerability = 0;
+    boss.pendingAttack = null;
+    boss.telegraphTimer = 0;
+    boss.state = 'APPROACH';
+    syncBossParts(boss);
+    if (progress >= 1) {
+      state.bossApproachActive = false;
+      state.bossEncounterState = 'BOSS_ACTIVE';
+      boss.state = 'MANIFESTATION';
+      boss.age = 0;
+      boss.attackCooldown = 1.25;
+      state.cameraEvents.push({ type: 'boss-approach-complete', at: state.elapsed });
+    }
+    return;
+  }
   boss.age += dt;
-  boss.hitFlash = Math.max(0, (boss.hitFlash || 0) - dt);
   boss.y = state.cameraY + 108 + Math.sin(boss.age * 1.05) * 17;
   boss.x = SPACE_ROUTE_02.playfield.x + (SPACE_ROUTE_02.playfield.width - boss.w) / 2 + Math.sin(boss.age * 0.48) * 34;
-  boss.core.x = boss.x + (boss.w - boss.core.w) / 2;
-  boss.core.y = boss.y + 62;
-  boss.head.hitbox.x=boss.x+(boss.w-boss.head.hitbox.w)/2;boss.head.hitbox.y=boss.y+12;
-  boss.arms.left.hitbox.x = boss.x - 45;
-  boss.arms.right.hitbox.x = boss.x + 239;
-  boss.arms.left.hitbox.y = boss.arms.right.hitbox.y = boss.y + 28;
+  syncBossParts(boss);
   boss.vulnerability = Math.max(0, boss.vulnerability - dt);
   refreshBossPhase(boss);
   if (boss.vulnerability > 0) boss.state = boss.phase === 1 ? 'ARMS_EXPOSED' : boss.phase === 4 ? 'HEAD_EXPOSED' : 'CORE_EXPOSED';
@@ -1172,7 +1225,7 @@ export function updateSpaceRoute02(state, input = {}, dt = 1 / 60) {
       spawnBossIfNeeded(state);
     }
   }
-  if (!state.preBossGateActive) {
+  if (!state.preBossGateActive && !state.bossApproachActive) {
     state.cameraY = Math.min(state.routeLength, state.cameraY + state.scrollSpeed * elapsed);
   }
   activateSpaceRouteShortcut(state);
