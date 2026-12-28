@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { createSpaceRoute02, updateSpaceRoute02, resolveBossVictory } from './src/space/space-route-02-engine.js';
+import { createSpaceRoute02, updateSpaceRoute02, damageBossArm, resolveBossVictory } from './src/space/space-route-02-engine.js';
 import { SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -59,6 +59,11 @@ for (let seed = 1; seed <= 10; seed++) {
   updateSpaceRoute02(state, {}, 0.1);
   assert.ok(boss.pendingAttack, `seed ${seed}: combat should begin after the readable cooldown`);
   assert.equal(state.cameraEvents.filter(event => event.type === 'boss-approach-complete').length, 1);
+  boss.vulnerability = 1;
+  assert.equal(damageBossArm(state, 'left', 1), true, 'the boss silhouette must flash when a vulnerable part is hit');
+  assert.ok(boss.hitFlash > 0, 'hit feedback starts with a finite duration');
+  updateSpaceRoute02(state, {}, 0.2);
+  assert.equal(boss.hitFlash, 0, 'the silhouette highlight must fade instead of remaining stuck on');
 }
 
 // Active Lari encounter caps existing asteroids and suppresses new belt spawns;
