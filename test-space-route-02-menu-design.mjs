@@ -9,11 +9,16 @@ const sharedCss = await readFile(new URL('./assets/css/campaign-interface.css', 
 const requiredIds = [
   'start-button','checkpoint-resume-button','pause-button','resume-button',
   'restart-button','end-restart','end-resume','space-pause-navigation',
-  'space-pause-content','controls-button','controls-close','exit-button',
+  'space-pause-content','controls-close',
 ];
 for (const id of requiredIds) {
   assert.ok(html.includes(`id="${id}"`), `menu keeps required control #${id}`);
 }
+assert.match(html, /data-space-page="controls"/, 'pause navigation exposes remappable controls inside the menu');
+assert.match(html, /id="pause-overlay"[\\s\\S]*?href="\\.\\/index\\.html\\?hub=1"/,
+  'pause menu exposes a direct return-to-hub link');
+assert.doesNotMatch(html, /id="controls-button"|id="exit-button"/,
+  'duplicate controls and exit buttons do not remain on the gameplay screen');
 assert.match(html, /class="mission-character"/, 'intro includes an original pilot/ship identity illustration');
 assert.match(html, /aria-label="Piloto da Travessia Vetorial"/, 'decorative pilot illustration has meaningful accessible labeling');
 assert.match(html, /data-space-page="escorts"/, 'pause menu exposes elemental escort status');
