@@ -32,8 +32,12 @@ self.addEventListener('fetch', event => {
 
   const network = fetch(request).then(async response => {
     if (response && response.ok && (response.type === 'basic' || response.type === 'default')) {
-      const cache = await caches.open(CACHE);
-      await cache.put(request, response.clone());
+      try {
+        const cache = await caches.open(CACHE);
+        await cache.put(request, response.clone());
+      } catch {
+        // A cache write failure must not discard a valid live network response.
+      }
     }
     return response;
   });
