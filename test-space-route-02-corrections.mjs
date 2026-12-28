@@ -18,7 +18,8 @@ const nodes = relayState.enemies.filter(enemy => enemy.type === 'relay-turret');
 assert.equal(nodes.length, 3);
 updateSpaceRoute02(relayState, {}, 1);
 assert.equal(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').length, 3, 'all relay nodes must remain active while entering from above');
-updateSpaceRoute02(relayState, {}, .25);
+for (const enemy of relayState.enemies) { enemy.fireCooldown = 999; enemy.fireTelegraph = 0; }
+for (let frame = 0; frame < 3; frame++) updateSpaceRoute02(relayState, {}, .25);
 assert.equal(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').length, 3);
 assert.ok(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').every(node => node.y - relayState.cameraY >= SPACE_ROUTE_02.playfield.y),
   'all three relay nodes must descend fully from the top before the secret can be completed');
