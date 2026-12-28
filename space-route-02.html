@@ -205,7 +205,14 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
+    let refreshingForServiceWorker = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshingForServiceWorker || !navigator.serviceWorker.controller) return;
+      refreshingForServiceWorker = true;
+      window.location.reload();
+    });
     navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+      .then(registration => registration.update())
       .catch(error => console.warn('Brumaflor service worker:', error));
   });
 }
