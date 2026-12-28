@@ -24,9 +24,9 @@ body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,17
 #mission-help{position:absolute;left:12px;bottom:10px;z-index:3;color:#a8c2d0;font-size:10px;text-shadow:0 2px 4px #000;pointer-events:none}#mission-help strong{color:#e4f6f2}
 #pause-button{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;width:58px;height:58px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#071827a8;border:1px solid #83eee5bb;color:#eaffff;backdrop-filter:blur(9px);box-shadow:0 5px 22px #0009;font-size:18px;font-weight:900;opacity:.86;touch-action:manipulation}#pause-button:active{opacity:1;transform:translateX(-50%) scale(.96)}#pause-button[hidden]{display:none}
 #test-tools{position:absolute;z-index:7;top:78px;right:10px;display:flex;gap:6px;align-items:center}
-#test-tools[hidden],#test-diagnostics[hidden]{display:none}
+#test-tools[hidden]{display:none}
 #test-tools button{padding:6px 9px;font-size:9px;background:#102c35dd;border-color:#77cfc4}
-#test-diagnostics{position:absolute;z-index:7;left:10px;right:10px;bottom:40px;padding:5px 8px;background:#020812d9;border:1px solid #54738488;border-radius:6px;color:#c0e4df;font:9px ui-monospace,monospace;pointer-events:none}
+
 .test-mode-options{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #46617388}
 .test-mode-options label{display:flex;gap:8px;align-items:center;color:#bcd0d8;font-size:11px}
 .test-mode-options input{accent-color:#83eee5;width:15px;height:15px}
@@ -35,7 +35,7 @@ body{display:grid;place-items:center}#shell{position:relative;width:min(100vw,17
 #controls-panel{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:12px;background:#020711d9}#controls-panel[hidden]{display:none}.mission-settings{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px auto 4px;color:#a9c3ce;font-size:10px}.mission-settings label{display:flex;align-items:center;gap:8px}.mission-settings input[type=range]{width:120px;accent-color:#83eee5}.mission-settings input[type=checkbox]{accent-color:#83eee5;width:16px;height:16px}#controls-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:16px 0}#controls-list label{font-size:11px;color:#a9c3ce;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px;background:#102437;border-radius:7px}#controls-list button{padding:7px 10px;min-width:72px}
 @media(max-width:760px),(pointer:coarse){#touch-controls{display:flex}#mission-help{display:none}.panel{padding:20px}.copy{font-size:12px}}
 @media(max-height:540px){.panel{padding:16px}.copy{margin-bottom:8px}.title{font-size:25px}}
-@media(max-width:760px),(pointer:coarse){#test-diagnostics{bottom:110px}}
+
 
 .space-pause-panel{width:min(850px,96%);text-align:left}.space-pause-layout{display:grid;grid-template-columns:185px minmax(0,1fr);gap:14px;margin-top:14px;min-height:210px}.space-pause-nav{display:flex;flex-direction:column;gap:6px}.space-pause-nav button{text-align:left;padding:10px 12px;font-size:10px}.space-pause-nav button.active{border-color:#83eee5;background:#16414b;color:#fff}.space-pause-content{min-height:200px;padding:14px;background:#06121e;border:1px solid #34546a;border-radius:10px;color:#dceaf1;font-size:12px;line-height:1.55}.space-pause-content h3{margin:0 0 10px;color:#e9d29a;font-size:14px}.space-pause-content p{margin:7px 0;color:#b9cbd5}.space-pause-content ul{margin:8px 0;padding-left:18px}.space-pause-content li{margin:5px 0}.space-progress{height:8px;border-radius:8px;background:#102a39;overflow:hidden;margin:12px 0}.space-progress span{display:block;height:100%;background:linear-gradient(90deg,#4aa6a1,#8ce9dc)}.space-pause-content .space-setting{display:flex;align-items:center;gap:10px;margin:10px 0;color:#adc3cf}.space-pause-content input[type=range]{accent-color:#83eee5;width:160px}.space-pause-content input[type=checkbox]{accent-color:#83eee5;width:16px;height:16px}
 @media(max-width:650px){.space-pause-layout{grid-template-columns:1fr;gap:8px}.space-pause-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.space-pause-content{min-height:170px}.space-pause-panel{padding:16px}}
@@ -111,7 +111,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
  <canvas id="game" width="960" height="540" aria-label="Brumaflor: Travessia Vetorial, missão espacial vertical"></canvas>
  <button id="pause-button" type="button" aria-label="Pausar missão" title="Pausar" hidden>Ⅱ</button>
  <div id="test-tools" hidden><button id="test-infinite-toggle" type="button" aria-pressed="false">VIDA INF: OFF [I]</button></div>
- <output id="test-diagnostics" hidden aria-live="off"></output>
+
  <div id="mission-help"><strong>WASD</strong> mover · <strong>K</strong> foco · <strong>K×2</strong> escudo · <strong>1–5</strong> arsenal · <strong>J</strong> disparar · <strong>G</strong> bomba/EMP · <strong>B</strong> escudo · <strong>SHIFT</strong> dash · <strong>L</strong> próxima arma · <strong>ESC</strong> pausa</div>
  <div id="touch-controls" aria-label="Controles da nave por dois polegares">
   <div id="space-touch-left-zone" class="space-touch-zone" aria-label="Polegar esquerdo: pilotar e executar dash direcional por dois flicks"></div>
@@ -205,7 +205,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overscroll
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' })
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
       .catch(error => console.warn('Brumaflor service worker:', error));
   });
 }
