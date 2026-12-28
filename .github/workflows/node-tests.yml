@@ -8,6 +8,7 @@ on:
       - integrate/space-route-02-asteroid-ship-fix
       - fix/route02-assets-asteroid-lari
       - fix/route02-playtest-ship-targeting-ui
+      - fix/route02-ship-sprite-reliability
       - feat/space-route-02-tuning
   pull_request:
     branches:
@@ -38,6 +39,8 @@ jobs:
           node --check src/space/space-route-02-engine.js
       - name: Check patch whitespace
         run: git diff --check HEAD^ HEAD
+      - name: Run focused ship sprite reliability regression first
+        run: node test-space-route-02-ship-sprite-reliability.mjs
       - name: Run complete native Node test suite
         run: |
           set -e
