@@ -101,7 +101,7 @@ assert.match(frameSource, /const processingStart = performance\.now\(\)/, 'diagn
 assert.match(frameSource, /const renderStart = performance\.now\(\)/, 'diagnostics must measure renderer duration independently');
 assert.match(frameSource, /updateTestDiagnostics\(frameMs,\s*performance\.now\(\) - processingStart,\s*renderMs\)/, 'test diagnostics must receive frame cadence, total processing and render durations');
 assert.match(appSource, /usedJSHeapSize/, 'test diagnostics should sample JS heap size when the browser exposes it');
-const testPersistenceBranch = appSource.match(/if \(state\.testMode\) \{[\s\S]*?endOverlay\.hidden = false;\s*return;\s*\}/);
+const testPersistenceBranch = appSource.match(/if \(state\.testMode\) \{[\s\S]*?endOverlay\.hidden = false;[\s\S]*?return;\s*\}/);
 assert.ok(testPersistenceBranch, 'test completion must branch before campaign reward persistence');
 assert.doesNotMatch(testPersistenceBranch[0], /applySpaceRoute02Result|localStorage\.setItem/, 'test completion cannot write campaign progress or rewards');
 assert.equal(setSpaceRouteTestInfiniteHealth(campaign, true), false, 'infinite health must be unavailable in normal campaign mode');
@@ -114,7 +114,7 @@ assert.ok(layout.center.x + layout.center.width < layout.right.x, 'center and ri
 assert.ok(layout.height <= 76, 'the HUD must preserve most of the combat viewport');
 
 const rendererSource = fs.readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
-const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*function drawShip/);
+const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*(?:export\s+)?function drawShip/);
 assert.ok(bossRenderer, 'the boss renderer must remain available');
 assert.doesNotMatch(bossRenderer[0], /createRadialGradient|\bglow\s*\(/, 'the boss cannot allocate screen-scale radial pink washes');
 assert.doesNotMatch(bossRenderer[0], /boss\.parts/, 'the renderer cannot depend on multi-part boss entities');

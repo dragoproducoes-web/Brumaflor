@@ -17,8 +17,12 @@ updateSpaceRoute02(relayState, {}, 0.01);
 const nodes = relayState.enemies.filter(enemy => enemy.type === 'relay-turret');
 assert.equal(nodes.length, 3);
 updateSpaceRoute02(relayState, {}, 1);
-assert.equal(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').length, 3, 'all relay nodes must remain within the combat viewport long enough to complete the encounter');
-assert.ok(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').every(node => node.y - relayState.cameraY >= SPACE_ROUTE_02.playfield.y));
+assert.equal(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').length, 3, 'all relay nodes must remain active while entering from above');
+for (const enemy of relayState.enemies) { enemy.fireCooldown = 999; enemy.fireTelegraph = 0; }
+for (let frame = 0; frame < 3; frame++) updateSpaceRoute02(relayState, {}, .25);
+assert.equal(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').length, 3);
+assert.ok(relayState.enemies.filter(enemy => enemy.type === 'relay-turret').every(node => node.y - relayState.cameraY >= SPACE_ROUTE_02.playfield.y),
+  'all three relay nodes must descend fully from the top before the secret can be completed');
 relayState.enemies.filter(enemy => enemy.type === 'relay-turret').forEach(node => { node.health = 0; });
 updateSpaceRoute02(relayState, {}, 0.01);
 assert.equal(relayState.secrets.find(secret => secret.trigger === 'destroy-three-relay-nodes').completed, true,

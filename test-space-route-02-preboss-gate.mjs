@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createSpaceRoute02, updateSpaceRoute02 } from './src/space/space-route-02-engine.js';
-import { createRouteWaves } from './src/space/space-route-02-data.js';
+import { createRouteWaves, SPACE_ROUTE_02 } from './src/space/space-route-02-data.js';
 
 for (let seed = 1; seed <= 10; seed++) {
   const state = createSpaceRoute02({ seed });
@@ -15,10 +15,22 @@ for (let seed = 1; seed <= 10; seed++) {
   assert.equal(state.bossEncounterState, 'CLEAR_PRE_BOSS_WAVE');
   assert.ok(state.enemies.some(enemy => enemy.waveId === preBoss.id && enemy.health > 0), 'black formation must spawn as a real enemy wave');
   const heldCamera = state.cameraY;
-  const heldYs = state.enemies.filter(enemy => enemy.waveId === preBoss.id).map(enemy => enemy.y);
-  for (let frame = 0; frame < 120; frame++) updateSpaceRoute02(state, {}, 1 / 60);
+  const spawnYs = state.enemies.filter(enemy => enemy.waveId === preBoss.id).map(enemy => enemy.y);
+  for (let frame = 0; frame < 180; frame++) updateSpaceRoute02(state, {}, 1 / 60);
   assert.equal(state.cameraY, heldCamera, 'camera must hold while the black formation remains');
-  assert.deepEqual(state.enemies.filter(enemy => enemy.waveId === preBoss.id).map(enemy => enemy.y), heldYs, 'black formation must remain in the combat lane while the gate is active');
+  const formation = state.enemies.filter(enemy => enemy.waveId === preBoss.id);
+  assert.ok(formation.some((enemy, index) => enemy.y !== spawnYs[index]),
+    'the final formation must descend from above into the visible lane while the camera is held');
+  for (const enemy of formation) {
+    assert.ok(enemy.y >= state.cameraY + SPACE_ROUTE_02.playfield.y,
+      `seed ${seed}: ${enemy.type} must enter below the top edge`);
+    assert.ok(enemy.y + enemy.h <= state.cameraY + SPACE_ROUTE_02.playfield.y + SPACE_ROUTE_02.playfield.height,
+      `seed ${seed}: ${enemy.type} must fit fully inside the combat lane before the gate can be cleared`);
+  }
+  const heldYs = formation.map(enemy => enemy.y);
+  for (let frame = 0; frame < 60; frame++) updateSpaceRoute02(state, {}, 1 / 60);
+  assert.deepEqual(formation.map(enemy => enemy.y), heldYs,
+    'the visible formation must hold its positions until the player clears it');
   for (const enemy of state.enemies) if (enemy.waveId === preBoss.id) enemy.health = 0;
   updateSpaceRoute02(state, {}, 1 / 60);
   assert.equal(state.preBossGateActive, false);

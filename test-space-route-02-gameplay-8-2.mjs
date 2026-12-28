@@ -6,7 +6,7 @@ import { createRouteWaves, ENEMY_ARCHETYPES } from './src/space/space-route-02-d
 import { getSpaceRouteShipSpriteFrame, drawSingularity } from './src/space/space-route-02-renderer.js';
 
 const rendererSource = fs.readFileSync(new URL('./src/space/space-route-02-renderer.js', import.meta.url), 'utf8');
-const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*function drawShip/);
+const bossRenderer = rendererSource.match(/function drawBoss\([\s\S]*?\n}\s*(?:export\s+)?function drawShip/);
 assert.ok(bossRenderer, 'final boss renderer must remain present');
 assert.doesNotMatch(bossRenderer[0], /\bglow\s*\(|createRadialGradient/, 'the final boss must not apply a costly pink radial wash over the playfield');
 

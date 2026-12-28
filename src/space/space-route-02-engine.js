@@ -28,27 +28,29 @@ function createEnemy(spec, wave, index, cameraY) {
   if (!archetype) return null;
   const field = SPACE_ROUTE_02.playfield;
   const targetX = clamp(spec.x + spec.offsetX, field.x, field.x + field.width - archetype.size);
-  const anchored = archetype.behavior === 'sentry' || archetype.behavior === 'anchor';
   const formationShape = spec.formationShape || wave.formationShape || 'free';
   const formationSlot = spec.formationSlot ?? index;
-  const sideIngress = ['strafe','sway','serpentine','swoop'].includes(archetype.behavior) || formationShape === 'flank';
-  const spawnEdge = sideIngress ? (formationSlot % 2 ? 'left' : 'right') : (anchored ? 'bottom' : 'top');
-  const spawnY = sideIngress ? field.y + field.height * .34
-    : anchored ? field.y + field.height + archetype.size + 52
-      : field.y - archetype.size - 52;
-  const x = sideIngress ? (spawnEdge === 'left' ? -archetype.size - 52 : 960 + 52) : targetX;
+  // Every hostile begins completely above the upper edge. Preserve some
+  // authored vertical staggering without allowing a later slot to spawn in-view.
+  const spawnOffsetY = clamp(Number(spec.offsetY) || 0, 0, 44);
+  const spawnY = field.y - archetype.size - 52 + spawnOffsetY;
+  const anchorEntryTargetScreenY = clamp(
+    field.y + 88 + Math.max(0, Number(spec.offsetY) || 0),
+    field.y + 54,
+    field.y + field.height * .42,
+  );
   return {
-    id:spec.id,type:archetype.id,label:archetype.label,x,
-    y:cameraY+spawnY+spec.offsetY,w:archetype.size,h:archetype.size,
+    id:spec.id,type:archetype.id,label:archetype.label,x:targetX,
+    y:cameraY+spawnY,w:archetype.size,h:archetype.size,
+    spawnEdge:'top',anchorEntryTargetScreenY,anchorEntryComplete:false,
     health:archetype.hp,maxHealth:archetype.hp,speed:archetype.speed,behavior:archetype.behavior,
     firePattern:formationShape==='chain'&&index%2===0?'chain-three':archetype.fire,
     fireCooldown:(formationShape==='chain'?.72:.55)+formationSlot*.22,
     formationId:spec.formationId||wave.id,formationShape,formationSlot,formationCount:spec.formationCount??wave.enemies.length,
     formationLeader:formationSlot===0,formationRole:formationSlot===0?'leader':formationShape==='flank'?'flanker':formationShape==='pinch'?'pincer':'wing',
     formationBaseX:targetX,formationOffsetX:0,
-    formationStartScreenY:spawnY+(spec.offsetY||0),formationAge:0,formationReleased:false,
+    formationStartScreenY:spawnY,formationAge:0,formationReleased:false,
     formationPhase:(wave.worldY||0)*.0018,
-    ingressEdge:sideIngress?spawnEdge:null,ingressStartX:x,ingressTargetX:targetX,ingressElapsed:0,ingressDuration:.85,
     age:0,phase:index*1.7,score:archetype.score,lootChance:archetype.loot,fireTelegraph:0,
     neutralUntilProvoked:!!archetype.neutralUntilProvoked,provoked:false,destroyed:false,waveId:wave.id,hitFlash:0,
   };
@@ -344,7 +346,6 @@ function addEnemyShot(state, enemy, pattern) {
   const baseAngle = Math.atan2(target.y - from.y, target.x - from.x);
   const defaultSpeed = pattern === 'black-lance' ? 380 : pattern === 'mine-trail' ? 145 : 235;
   const color = pattern === 'black-lance' ? '#ff79d7' : pattern === 'hex-weave' ? '#b58cff' : '#ff9a79';
-  if (['radial-six','pulse-ring','fragment-burst','hex-weave'].includes(pattern)) emit(baseAngle, { speed: defaultSpeed * 1.08, size: 10 });
   const emit = (angle, options = {}) => {
     const speed = options.speed ?? defaultSpeed;
     const size = options.size ?? (pattern === 'black-lance' ? 14 : 9);
@@ -413,14 +414,16 @@ function updateEnemy(enemy,state,dt){
   const waveSpeed=state.scrollSpeed;
   const holdAtPreBossGate=state.preBossGateActive&&enemy.waveId===state.preBossGateWaveId;
   const cohesive=['vee','column','diamond','chain','pinch','flank'].includes(enemy.formationShape)&&!enemy.formationReleased;
-  const formationHolding=cohesive&&(enemy.formationAge<2.1||holdAtPreBossGate);
+  const formationHolding=cohesive&&enemy.formationAge<2.1;
   if(formationHolding){
-    if(!holdAtPreBossGate)enemy.formationAge+=dt;
+    enemy.formationAge+=dt;
     const groupDrift=Math.sin(state.elapsed*.92+enemy.formationPhase)*26;
     const targetX=enemy.formationBaseX+enemy.formationOffsetX+groupDrift;
     enemy.x+=(targetX-enemy.x)*(1-Math.exp(-8.5*dt));
-    if(!holdAtPreBossGate)enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.age*112;
-    if(!holdAtPreBossGate&&enemy.formationAge>=2.1&&['dive','ram'].includes(enemy.behavior)){
+    // The final formation must descend into the visible combat lane even
+    // while the camera is stopped at the mandatory clear gate.
+    enemy.y=state.cameraY+enemy.formationStartScreenY+enemy.formationAge*112;
+    if(enemy.formationAge>=2.1&&['dive','ram'].includes(enemy.behavior)){
       enemy.formationReleased=true;
       enemy.fireTelegraph=Math.max(enemy.fireTelegraph,.44);
     }
@@ -435,16 +438,17 @@ function updateEnemy(enemy,state,dt){
     }
     if(enemy.behavior==='serpentine'||enemy.behavior==='swoop')enemy.x+=Math.sin(enemy.age*3.2+enemy.phase)*155*dt;
     if(enemy.behavior==='reassemble')enemy.x+=Math.sin(enemy.age*1.4)*82*dt;
-    if(enemy.behavior!=='sentry'&&enemy.behavior!=='anchor'&&!holdAtPreBossGate)enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
+    if(enemy.behavior==='sentry'||enemy.behavior==='anchor'){
+      if(!holdAtPreBossGate&&!enemy.anchorEntryComplete){
+        const targetY=state.cameraY+enemy.anchorEntryTargetScreenY;
+        const approachSpeed=waveSpeed+220;
+        if(enemy.y<targetY)enemy.y=Math.min(targetY,enemy.y+approachSpeed*dt);
+        if(enemy.y>=targetY)enemy.anchorEntryComplete=true;
+      }
+    }else if(!holdAtPreBossGate)enemy.y+=(waveSpeed+enemy.speed*enemySpeedScale)*dt;
   }
   const field=SPACE_ROUTE_02.playfield;
-  if (enemy.ingressEdge) {
-    enemy.ingressElapsed = Math.min(enemy.ingressDuration, (enemy.ingressElapsed || 0) + dt);
-    const progress = clamp(enemy.ingressElapsed / Math.max(0.01, enemy.ingressDuration), 0, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    enemy.x = enemy.ingressStartX + (enemy.ingressTargetX - enemy.ingressStartX) * eased;
-    if (progress >= 1) { enemy.ingressEdge = null; enemy.x = enemy.ingressTargetX; }
-  } else enemy.x=clamp(enemy.x,field.x,field.x+field.width-enemy.w);
+  enemy.x=clamp(enemy.x,field.x,field.x+field.width-enemy.w);
   enemy.fireCooldown-=dt;
   const canFire=enemy.y>state.cameraY+field.y+8&&enemy.y<state.cameraY+field.y+field.height-8;
   if(!canFire)enemy.fireTelegraph=0;
