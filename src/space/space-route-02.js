@@ -29,7 +29,7 @@ const pauseNavigation = byId('space-pause-navigation'), pauseContent = byId('spa
 const sfxVolumeControl = byId('sfx-volume'), reducedFlashesControl = byId('reduced-flashes');
 const testTools = byId('test-tools'), testInfiniteButton = byId('test-infinite-toggle');
 const checkpointResumeButton = byId('checkpoint-resume-button'), endResumeButton = byId('end-resume');
-const testDiagnostics = byId('test-diagnostics'), testInfiniteStart = byId('test-infinite-start');
+const testInfiniteStart = byId('test-infinite-start');
 let state = null, paused = false, started = false, previous = 0, raf = 0, endSaved = false, activePausePage = 'status';
 const requestedDifficulty = new URLSearchParams(window.location.search).get('difficulty');
 const routeDifficulty = ['easy','normal','hard'].includes(requestedDifficulty) ? requestedDifficulty : 'normal';
@@ -194,8 +194,6 @@ function startMission(mode = 'campaign', resumeCheckpoint = false) {
   if (pauseButton) pauseButton.hidden = false;
   intro.hidden = true; pauseOverlay.hidden = true; endOverlay.hidden = true; controlsPanel.hidden = true;
   testTools.hidden = !testMode;
-  testDiagnostics.hidden = !testMode;
-  testDiagnostics.textContent = '';
   if (testMode && testInfiniteStart) testInfiniteStart.checked = !!state.player.infiniteHealth;
   updateTestTools();
   releaseSpaceTouchControls(); input.releaseAll();
@@ -214,8 +212,8 @@ function toggleTestInfiniteHealth() {
   updateTestTools();
   return true;
 }
-function updateTestDiagnostics(frameIntervalMs, processingMs, renderMs) {
-  if (!state?.testMode || state.status !== 'running' || !testDiagnostics || testDiagnostics.hidden) return;
+function updateTestMetrics(frameIntervalMs, processingMs, renderMs) {
+  if (!state?.testMode || state.status !== 'running') return;
   const metrics = state.testMetrics ||= {
     frames: 0, averageFrameMs: 0, maxFrameMs: 0,
     averageProcessingMs: 0, maxProcessingMs: 0,
@@ -237,8 +235,6 @@ function updateTestDiagnostics(frameIntervalMs, processingMs, renderMs) {
   metrics.enemyProjectiles = state.enemyProjectiles.length;
   metrics.particles = state.particles.length;
   metrics.bossState = state.boss?.state || state.bossEncounterState;
-  const heapLabel = metrics.heapMb == null ? 'N/D' : `${metrics.heapMb.toFixed(1)} MB`;
-  testDiagnostics.textContent = `FPS ${Math.round(metrics.fps)} · INTERVALO ${frameIntervalMs.toFixed(1)} ms · EXEC. ${processingMs.toFixed(2)} ms (méd. ${metrics.averageProcessingMs.toFixed(2)} / pico ${metrics.maxProcessingMs.toFixed(2)}) · RENDER ${renderMs.toFixed(2)} ms (chefe méd. ${(metrics.bossRenderAverageMs || 0).toFixed(3)} / pico ${(metrics.bossRenderMaxMs || 0).toFixed(3)}) · HEAP ${heapLabel} · INIMIGOS ${metrics.enemies} · PROJÉTEIS ${metrics.playerProjectiles}/${metrics.enemyProjectiles} · PARTÍCULAS ${metrics.particles} · ${metrics.bossState}`;
 }
 function savePresentationSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...presentationSettings, reducedFlashes, sfxVolume })); } catch { /* presentation settings are best-effort */ }
@@ -345,7 +341,7 @@ function frame(now) {
     renderSpaceRoute02(ctx, state, { time: state.elapsed, reducedFlashes });
     renderMs = performance.now() - renderStart;
   }
-  if (state.testMode) updateTestDiagnostics(frameMs, performance.now() - processingStart, renderMs);
+  if (state.testMode) updateTestMetrics(frameMs, performance.now() - processingStart, renderMs);
   if (state.status === 'victory' || state.status === 'defeat') persistLocalResult();
   input.endFrame();
 }
