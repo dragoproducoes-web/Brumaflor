@@ -11,6 +11,7 @@ function createBossState(seed = 91) {
   state.waves = state.waves.slice(-1);
   updateSpaceRoute02(state, {}, 0.01);
   assert.ok(state.boss, 'Lari must spawn');
+  while (state.bossApproachActive) updateSpaceRoute02(state, {}, 0.25);
   state.waves = [];
   state.boss.vulnerability = 2;
   updateSpaceRoute02(state, {}, 0.01);

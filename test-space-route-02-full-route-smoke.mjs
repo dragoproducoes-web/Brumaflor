@@ -26,7 +26,15 @@ for (let seed = 1; seed <= 10; seed++) {
     }
     if (state.boss && !bossSeen) {
       bossSeen = true;
+      assert.equal(state.bossApproachActive, true);
+      assert.equal(state.bossEncounterState, 'BOSS_INTRO');
+      assert.equal(state.boss.state, 'APPROACH');
+      const bossCamera = state.cameraY;
+      while (state.bossApproachActive) updateSpaceRoute02(state, {}, 0.25);
+      assert.equal(state.cameraY, bossCamera, 'the camera stays held throughout the complete Lari entrance');
       assert.equal(state.bossEncounterState, 'BOSS_ACTIVE');
+      assert.equal(state.boss.state, 'MANIFESTATION');
+      assert.equal(state.cameraEvents.filter(event => event.type === 'boss-approach-complete').length, 1);
       assert.equal(state.cameraEvents.filter(event => event.type === 'boss-intro').length, 1);
       state.boss.health = 0; state.boss.coreHealth = 0; state.boss.phase = 4; state.boss.head.health = 0;
       resolveBossVictory(state);

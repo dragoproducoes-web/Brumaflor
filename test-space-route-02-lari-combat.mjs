@@ -7,6 +7,7 @@ function createBossState(seed = 1) {
   state.waves = state.waves.slice(-1);
   updateSpaceRoute02(state, {}, 0.01);
   assert.ok(state.boss, 'the final wave marker must create the Fragmento de Lari');
+  while (state.bossApproachActive) updateSpaceRoute02(state, {}, 0.25);
   return state;
 }
 

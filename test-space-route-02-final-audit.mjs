@@ -39,10 +39,17 @@ assert.equal(state.preBossGateActive, true, 'the real final formation gate must 
 assert.ok(state.enemies.some(enemy => enemy.waveId === preBoss.id), 'the real final formation must be spawned');
 for (const enemy of state.enemies) if (enemy.waveId === preBoss.id) enemy.health = 0;
 updateSpaceRoute02(state, {}, 1 / 60);
-assert.ok(state.boss, 'Lari must spawn immediately after the final formation is cleared');
+assert.ok(state.boss, 'Lari must be created after the final formation is cleared');
+assert.equal(state.bossApproachActive, true);
+assert.equal(state.boss.state, 'APPROACH');
+assert.equal(state.bossEncounterState, 'BOSS_INTRO');
 assert.equal(state.cameraEvents.filter(event => event.type === 'boss-intro').length, 1);
 assert.ok(state.boss.core && state.boss.arms.left && state.boss.arms.right, 'Lari must have a core and two independently damageable arms');
+for (let frame = 0; frame < 11; frame++) updateSpaceRoute02(state, {}, 0.25);
+updateSpaceRoute02(state, {}, 0.1);
+assert.equal(state.bossApproachActive, false);
 assert.equal(state.bossEncounterState, 'BOSS_ACTIVE');
+assert.equal(state.boss.state, 'MANIFESTATION');
 
 const healthBefore = state.boss.health;
 state.boss.vulnerability = 1;
@@ -82,6 +89,10 @@ while (!campaign.boss && campaignFrames < 34000 && campaign.status === 'running'
 assert.equal(campaign.waves.length, 21, 'full campaign smoke test must retain all route waves');
 assert.ok(campaign.spawnedWaves.includes(campaign.waves.at(-2).id), 'the final formation must be spawned in its real campaign sequence');
 assert.ok(campaign.boss, 'normal campaign must transition from the final formation into Lari');
+assert.equal(campaign.bossApproachActive, true, 'the campaign must enter the Lari approach state');
+while (campaign.bossApproachActive) updateSpaceRoute02(campaign, {}, 0.25);
+assert.equal(campaign.bossEncounterState, 'BOSS_ACTIVE');
+assert.equal(campaign.cameraEvents.filter(event => event.type === 'boss-approach-complete').length, 1);
 assert.equal(campaign.cameraEvents.filter(event => event.type === 'boss-intro').length, 1, 'the boss intro must be idempotent');
 assert.equal(campaign.preBossGateActive, false, 'the pre-boss gate must clear before combat begins');
 
@@ -89,9 +100,8 @@ const html = fs.readFileSync(new URL('./space-route-02.html', import.meta.url), 
 assert.match(html, /id="test-start-button"/, 'intro must offer the direct last-formation test');
 assert.match(html, /id="test-infinite-start"/, 'infinite health must be configurable before test start');
 assert.match(html, /id="test-infinite-toggle"/, 'infinite health must be toggleable during the test');
-assert.match(html, /id="test-diagnostics"/, 'test mode must expose frame and entity diagnostics');
+assert.doesNotMatch(html, /id="test-diagnostics"/, 'test mode must not draw telemetry text over the playfield');
 assert.match(html, /#test-tools\{[^}]*top:78px/, 'in-run controls must stay below the 72px HUD');
-assert.match(html, /#test-diagnostics\{[^}]*bottom:40px/, 'desktop diagnostics must stay clear of the upper HUD');
 const appSource = fs.readFileSync(new URL('./src/space/space-route-02.js', import.meta.url), 'utf8');
 assert.match(appSource, /byId\('test-start-button'\)\.addEventListener\('click', \(\) => startMission\('test'\)\)/, 'test button must start test mode through the regular mission initializer');
 assert.match(appSource, /startMission\(currentRunMode\)/, 'restart buttons must repeat the same selected mode');
@@ -99,7 +109,7 @@ assert.match(appSource, /event\.code === 'KeyI'.*toggleTestInfiniteHealth/, 'I m
 const frameSource = appSource.match(/function frame\(now\) \{[\s\S]*?\n\}/)?.[0] || '';
 assert.match(frameSource, /const processingStart = performance\.now\(\)/, 'diagnostics must measure actual frame processing time, not only RAF interval');
 assert.match(frameSource, /const renderStart = performance\.now\(\)/, 'diagnostics must measure renderer duration independently');
-assert.match(frameSource, /updateTestDiagnostics\(frameMs,\s*performance\.now\(\) - processingStart,\s*renderMs\)/, 'test diagnostics must receive frame cadence, total processing and render durations');
+assert.match(frameSource, /updateTestMetrics\(frameMs,\s*performance\.now\(\) - processingStart,\s*renderMs\)/, 'test metrics must receive without rendering frame cadence, total processing and render durations');
 assert.match(appSource, /usedJSHeapSize/, 'test diagnostics should sample JS heap size when the browser exposes it');
 const testPersistenceBranch = appSource.match(/if \(state\.testMode\) \{[\s\S]*?endOverlay\.hidden = false;[\s\S]*?return;\s*\}/);
 assert.ok(testPersistenceBranch, 'test completion must branch before campaign reward persistence');
