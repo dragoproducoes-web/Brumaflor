@@ -10,6 +10,8 @@ function createBossState(seed = 1) {
   state.waves = state.waves.slice(-1);
   updateSpaceRoute02(state, {}, 0.01);
   assert.ok(state.boss, 'the final marker must create the Fragmento de Lari');
+  while (state.bossApproachActive) updateSpaceRoute02(state, {}, 0.25);
+  assert.equal(state.boss.state, 'MANIFESTATION', 'combat tests start only after the visible entrance completes');
   return state;
 }
 
