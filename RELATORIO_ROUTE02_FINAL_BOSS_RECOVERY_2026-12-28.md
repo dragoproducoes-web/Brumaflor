@@ -53,4 +53,3 @@ A suíte e a simulação automatizada passaram; isso não substitui a inspeção
 ## Integração
 
 A recuperação está isolada em `fix/route02-final-boss-recovery`, empilhada sobre `fix/route02-final-gate-top-entry`. Não houve merge para `main`, nem alterações nos asteroides comuns, spritesheet da nave, controles, armas, física, 13 segmentos ou quatro estágios de Lari.
-
