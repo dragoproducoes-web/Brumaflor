@@ -61,9 +61,12 @@ for (let seed = 1; seed <= 10; seed++) {
   assert.equal(state.cameraEvents.filter(event => event.type === 'boss-approach-complete').length, 1);
   boss.vulnerability = 1;
   assert.equal(damageBossArm(state, 'left', 1), true, 'the boss silhouette must flash when a vulnerable part is hit');
-  assert.ok(boss.hitFlash > 0, 'hit feedback starts with a finite duration');
+  assert.ok(boss.hitFlash >= 0.42, 'hit feedback must last long enough to show multiple visible blinks');
+  assert.ok(Number.isFinite(boss.hitFlashStartedAt), 'the blink cadence must start at the first hit');
   updateSpaceRoute02(state, {}, 0.2);
-  assert.equal(boss.hitFlash, 0, 'the silhouette highlight must fade instead of remaining stuck on');
+  assert.ok(boss.hitFlash > 0, 'the blink remains active during its visible pulse sequence');
+  updateSpaceRoute02(state, {}, 0.25);
+  assert.equal(boss.hitFlash, 0, 'the silhouette blink must fade instead of remaining stuck on');
 }
 
 // Active Lari encounter caps existing asteroids and suppresses new belt spawns;
@@ -91,6 +94,8 @@ assert.equal(asteroidState.asteroids.length, 0, 'the asteroid belt must stay sup
 // A boss hit must never paint its axis-aligned full-size bounding rectangle or collision geometry.
 const bossDraw = renderer.match(/function drawBoss\([\s\S]*?\n}\s*(?:export\s+)?function drawShip/)?.[0] || '';
 assert.ok(bossDraw, 'drawBoss must remain present');
+assert.ok(bossDraw.includes('Math.floor(flashElapsed * 20)'), 'boss hits must trigger a visible alternating blink');
+assert.ok(bossDraw.includes('g.clip()') && bossDraw.includes('g.fillRect(-260, -120, 520, 240)'), 'the bright flash must be clipped to the boss artwork silhouette');
 assert.doesNotMatch(bossDraw, /fillRect\(\s*-boss\.w\s*\/\s*2\s*,\s*-boss\.h\s*\/\s*2\s*,\s*boss\.w\s*,\s*boss\.h\s*\)/,
   'boss hit feedback must not flash a huge rectangular bounding box');
 assert.doesNotMatch(bossDraw, /strokeRect\([^)]*hitbox|stroke\w*\([^)]*hitbox/,
