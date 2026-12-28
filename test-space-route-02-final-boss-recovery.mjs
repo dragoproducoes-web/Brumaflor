@@ -108,9 +108,9 @@ assert.match(serviceWorker, /network\.catch[\s\S]*caches\.match/,
   'offline requests must retain a cache fallback');
 assert.match(html, /updateViaCache:\s*'none'/,
   'the browser must check the service-worker script rather than reuse its old HTTP cache entry');
-assert.match(html, /addEventListener\\('controllerchange'/,
+assert.match(html, /addEventListener\('controllerchange'/,
   'the old page must notice when the new service worker takes control');
-assert.match(html, /window\\.location\\.reload\\(\\)/,
+assert.match(html, /window\.location\.reload\(\)/,
   'the active page must reload so stale in-memory game modules are replaced');
 
 
