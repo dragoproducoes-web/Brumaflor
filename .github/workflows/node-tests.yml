@@ -10,6 +10,7 @@ on:
       - fix/route02-playtest-ship-targeting-ui
       - fix/route02-ship-sprite-reliability
       - fix/route02-final-gate-top-entry
+      - fix/route02-final-boss-recovery
       - feat/space-route-02-tuning
   pull_request:
     branches:
@@ -40,7 +41,9 @@ jobs:
           node --check src/space/space-route-02-engine.js
       - name: Check patch whitespace
         run: git diff --check HEAD^ HEAD
-      - name: Run focused ship sprite reliability regression first
+      - name: Run focused final boss recovery regression
+        run: node test-space-route-02-final-boss-recovery.mjs
+      - name: Run focused ship sprite reliability regression
         run: node test-space-route-02-ship-sprite-reliability.mjs
       - name: Run focused top-only enemy entry and final gate regressions
         run: node test-space-route-02-enemy-top-ingress-and-gate.mjs
