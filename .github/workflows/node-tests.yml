@@ -48,6 +48,8 @@ jobs:
         run: node test-space-route-02-ship-sprite-reliability.mjs
       - name: Run focused top-only enemy entry and final gate regressions
         run: node test-space-route-02-enemy-top-ingress-and-gate.mjs
+      - name: Run focused final screen-space visibility regression
+        run: node test-space-route-02-final-screen-layer-visibility.mjs
       - name: Run complete native Node test suite
         run: |
           set -e
