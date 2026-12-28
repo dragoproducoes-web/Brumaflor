@@ -19,39 +19,66 @@ export function getSpaceRouteParallaxY(baseY, progress, speed, period, offset = 
 }
 export const spaceWorldToScreenY = (worldY, cameraY = 0) => worldY - cameraY;
 export const spaceScreenToWorldY = (screenY, cameraY = 0) => screenY + cameraY;
-function createDecodedImageAsset(src, onState = null) {
+export function createDecodedImageAsset(src, onState = null, { retryOnError = false } = {}) {
   if (typeof Image === 'undefined') return null;
   const image = new Image();
   let status = 'loading';
   let settled = false;
   let decoding = false;
+  let retryCount = 0;
   const setStatus = next => { status = next; if (typeof onState === 'function') onState(next); };
-  const finalize = async () => {
+  const hasUsableImage = () => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0;
+  const finalize = () => {
     if (settled || decoding || !image.complete) return;
     decoding = true;
-    if (!(image.naturalWidth > 0 && image.naturalHeight > 0)) {
-      settled = true; setStatus('error'); return;
+    if (!hasUsableImage()) {
+      decoding = false;
+      settled = true;
+      setStatus('error');
+      return;
     }
-    try {
-      if (typeof image.decode === 'function') await image.decode();
-    } catch {
-      settled = true; setStatus('error'); return;
-    }
+
+    // A successful load event plus valid intrinsic dimensions is the readiness
+    // contract. decode() is only an optional warm-up: its rejection must not
+    // permanently mark a usable image as missing.
     settled = true;
-    setStatus(image.complete && image.naturalWidth > 0 && image.naturalHeight > 0 ? 'ready' : 'error');
+    setStatus('ready');
+    decoding = false;
+    try {
+      const decodeResult = typeof image.decode === 'function' ? image.decode() : null;
+      if (decodeResult && typeof decodeResult.catch === 'function') void decodeResult.catch(() => {});
+    } catch {
+      // Canvas draw attempts below remain the final authority on usability.
+    }
   };
   image.decoding = 'async';
-  image.onload = () => { void finalize(); };
-  image.onerror = () => { if (!settled) { settled = true; setStatus('error'); } };
+  image.onload = finalize;
+  image.onerror = () => {
+    if (retryOnError && retryCount === 0) {
+      retryCount = 1;
+      settled = false;
+      decoding = false;
+      setStatus('loading');
+      const separator = src.includes('?') ? '&' : '?';
+      image.src = `${src}${separator}brumaflor-retry=1`;
+      return;
+    }
+    settled = true;
+    setStatus('error');
+  };
   image.src = src;
-  if (image.complete) void finalize();
+  if (image.complete) finalize();
   return {
     image,
-    isReady: () => status === 'ready' && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0,
+    isReady: () => status === 'ready' && hasUsableImage(),
     draw(context, ...args) {
-      if (status !== 'ready' || !image.complete || image.naturalWidth <= 0 || image.naturalHeight <= 0) return false;
+      if (status !== 'ready' || !hasUsableImage()) return false;
       try { context.drawImage(image, ...args); return true; }
-      catch { settled = true; setStatus('error'); return false; }
+      catch {
+        // drawImage can fail for a transient context/state issue. Keep the
+        // decoded asset available so the next animation frame can try again.
+        return false;
+      }
     },
   };
 }
@@ -62,7 +89,7 @@ let environmentArtReady = false;
 const environmentArtAsset = createDecodedImageAsset('./assets/space-route-02/production-art-atlas.png', status => { environmentArtReady = status === 'ready'; });
 const environmentArtSheet = environmentArtAsset?.image || null;
 let shipSpritesReady = false;
-const shipSpriteAsset = createDecodedImageAsset('./assets/space-route-02/ship-spritesheet-v2.png', status => { shipSpritesReady = status === 'ready'; });
+const shipSpriteAsset = createDecodedImageAsset('./assets/space-route-02/ship-spritesheet-v2.png', status => { shipSpritesReady = status === 'ready'; }, { retryOnError: true });
 const shipSpriteSheet = shipSpriteAsset?.image || null;
 
 const ENVIRONMENT_ART = Object.freeze({
@@ -882,7 +909,7 @@ function drawBoss(g, boss, cameraY, time) {
   g.restore();
 }
 
-function drawShip(g, player, time, state, reducedFlashes = false) {
+export function drawShip(g, player, time, state, reducedFlashes = false) {
   const x = Number.isFinite(player?.x) ? player.x : 480;
   const y = Number.isFinite(player?.screenY) ? player.screenY : 410;
   const width = Number.isFinite(player?.w) && player.w > 0 ? player.w : 44;
@@ -908,10 +935,9 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     for (let i = 0; i < 3; i++) { const offset = (i - 1) * 11; g.beginPath(); g.moveTo(tx + offset, ty + offset); g.lineTo(tx * 1.8 + offset, ty * 1.8 + offset); g.stroke(); } g.restore();
   }
   if (player.dashCooldown > .5) { g.strokeStyle='#74e7f5aa';g.lineWidth=4;g.beginPath();g.moveTo(-7,20);g.lineTo(-18,56);g.moveTo(7,20);g.lineTo(18,56);g.stroke(); }
-  const forceProceduralShip = state?.segment?.id === 'nano-diamond-corridor';
   const shipFrame = getSpaceRouteShipSpriteFrame(player);
   const sourceRect = getSpaceRouteShipSpriteSourceRect(shipFrame);
-  const spriteReady = !forceProceduralShip && shipSpritesReady && shipSpriteAsset?.isReady() &&
+  const spriteReady = shipSpritesReady && shipSpriteAsset?.isReady() &&
     shipSpriteSheet?.naturalWidth >= 512 && shipSpriteSheet?.naturalHeight >= 384 && !!sourceRect;
   const useShipSprite = spriteReady && shipSpriteAsset.draw(g, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height, -48, -48, 96, 96);
   if (useShipSprite) {
@@ -930,11 +956,6 @@ function drawShip(g, player, time, state, reducedFlashes = false) {
     g.fillStyle='#f4d7a0';g.beginPath();g.ellipse(0,-5,4,10,0,0,TAU);g.fill();
     g.fillStyle='#eaffff';g.beginPath();g.arc(0,10,2.2,0,TAU);g.fill();g.strokeStyle='#83eee5';g.lineWidth=1;g.beginPath();g.arc(0,10,4.2,0,TAU);g.stroke();
     g.fillStyle='#70f5e3';g.fillRect(-7,22,5,9+Math.sin(time*26)*3);g.fillRect(2,22,5,9+Math.sin(time*26+1)*3);
-    if(forceProceduralShip){
-      g.strokeStyle='#e1ffff';g.lineWidth=2.2;g.beginPath();g.moveTo(0,-32);g.lineTo(19,11);g.lineTo(0,23);g.lineTo(-19,11);g.closePath();g.stroke();
-      g.strokeStyle='#78f8ef';g.lineWidth=1.6;g.beginPath();g.moveTo(-34,23);g.lineTo(-12,17);g.moveTo(34,23);g.lineTo(12,17);g.stroke();
-      glow(g,0,16,42,'#57eaff',reducedFlashes ? .18 : .28);
-    }
   }
   g.restore();
 }

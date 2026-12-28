@@ -85,7 +85,9 @@ assert.match(progression, /journeyTotals/);
 assert.match(progression, /applyStageResult/);
 assert.match(progression, /Number\(campaign\.score\)/, 'journey totals must mirror the score after the idempotent stage result is applied');
 assert.match(renderer, /nano-diamond-corridor/);
-assert.match(renderer, /forceProceduralShip/);
+assert.doesNotMatch(renderer, /forceProceduralShip/, 'every vector-route sector must allow the authored ship sprite');
+assert.match(renderer, /export function drawShip/);
+assert.match(renderer, /shipSpriteAsset\.draw/, 'the route renderer must retain the decoded atlas draw path');
 assert.match(routePage, /campaign-interface\.css/);
 assert.match(mainPage, /campaign-interface\.css/);
 
