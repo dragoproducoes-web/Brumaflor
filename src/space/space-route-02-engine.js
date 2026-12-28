@@ -953,6 +953,7 @@ export function resolveBossVictory(state) {
 function updateBoss(state, dt) {
   const boss = state.boss;
   if (!boss || boss.defeated) return;
+  boss.hitFlash = Math.max(0, (boss.hitFlash || 0) - dt);
   if (state.bossApproachActive) {
     boss.approachElapsed = Math.min(boss.approachDuration, boss.approachElapsed + dt);
     const progress = boss.approachElapsed / Math.max(0.01, boss.approachDuration);
