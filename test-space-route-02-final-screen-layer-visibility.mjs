@@ -54,6 +54,7 @@ function createRecordingContext({ failOnWorldLayer = false } = {}) {
       if (key === 'roundRect') return () => {
         if (failOnWorldLayer) throw new Error('synthetic world-layer draw failure');
       };
+      if (key === 'fillRect') return (...args) => calls.push({ type: 'fill-rect', args });
       if (key === 'fillText') return (value, ...args) => {
         if (value === 'TRAVESSIA VETORIAL') {
           calls.push({ type: 'hud-title', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
@@ -144,7 +145,19 @@ console.log('PASS: ship and HUD stay in screen space, fully visible and isolated
   const reset = recording.calls.findIndex(call => call.type === 'canvas-reset');
   const ship = recording.calls.findIndex(call => call.type === 'ship-anchor');
   const hud = recording.calls.findIndex(call => call.type === 'hud-title');
+  const restoredBackdrop = recording.calls.findIndex((call, index) =>
+    index > reset && call.type === 'fill-rect' &&
+    call.args.length === 4 && call.args[0] === 0 && call.args[1] === 0 &&
+    call.args[2] === 960 && call.args[3] === 540
+  );
+  const restoredBackgroundLayers = recording.calls.filter((call, index) =>
+    index > reset && call.type === 'fill-rect'
+  ).length;
   assert.ok(reset >= 0, 'a failed scene layer must reset the Canvas bitmap/state/clip');
+  assert.ok(restoredBackdrop > reset && restoredBackdrop < ship,
+    'the original route backdrop must be redrawn after the canvas reset and before the ship');
+  assert.ok(restoredBackgroundLayers > 20,
+    'the full route background layers, not only the emergency star specks, must be restored');
   assert.ok(ship > reset, 'the ship must still render after a scene-layer failure');
   assert.ok(hud > ship, 'the HUD must still render after a scene-layer failure');
   assert.ok(loggedErrors.some(args => String(args[0]).includes('Space Route 02')),

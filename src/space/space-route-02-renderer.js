@@ -1344,6 +1344,17 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
       // Reset the actual canvas, not just its transform: setTransform() cannot remove a clip path.
       if (!resetCanvasForEssentialLayers(ctx)) throw sceneError;
       reportSpaceRouteSceneFailure(sceneError, state, segment);
+      // Canvas width reset clears the complete bitmap, including the backdrop.
+      // Repaint the route's real background before restoring screen-space layers.
+      try {
+        segment = drawBackdrop(ctx, state, time);
+      } catch (backdropError) {
+        console.error('[Brumaflor][Space Route 02] Backdrop redraw failed during scene recovery.', {
+          cameraY: Number(state.cameraY) || 0,
+          segment: segment?.id || 'unknown-sector',
+          error: backdropError,
+        });
+      }
     }
     if (!sceneFailed) lastSceneFailureSignature = null;
 
