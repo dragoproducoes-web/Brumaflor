@@ -4,6 +4,7 @@ import { getSpaceRoutePlanetTransition, getSpaceRouteParallaxOffsets } from './s
 import { getRouteAsteroidVisualRadius } from './space-route-02-hazards.js';
 
 const TAU = Math.PI * 2;
+let lastSceneFailureSignature = null;
 export const SPACE_ROUTE_BACKGROUND_LAYERS = Object.freeze([
   'base-panorama','deep-nebula','far-stars','mid-stars','near-stars',
   'orbital-haze','interstellar-dust','foreground-debris','constellation-lines',
@@ -1242,64 +1243,111 @@ function drawNotice(g,state) {
 
 function drawSidePanels() { /* Full-screen flight: no decorative side columns. */ }
 
+function resetCanvasForEssentialLayers(ctx) {
+  const canvas = ctx?.canvas;
+  if (!canvas || !Number.isFinite(canvas.width) || canvas.width <= 0) return false;
+
+  // Assigning width to itself resets the bitmap, clip region, transform and Canvas save stack.
+  // This is the only reliable way to discard a clip or unbalanced save left by a failed scene draw.
+  canvas.width = canvas.width;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx) ctx.filter = 'none';
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+  ctx.fillStyle = '#02050c';
+  ctx.fillRect(0, 0, 960, 540);
+  for (let index = 0; index < 56; index++) {
+    ctx.globalAlpha = .2 + (index % 4) * .07;
+    ctx.fillStyle = '#8bb5ce';
+    ctx.fillRect((index * 173 + 37) % 960, (index * 97 + 19) % 540, 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  return true;
+}
+
+function reportSpaceRouteSceneFailure(error, state, segment) {
+  const errorName = error?.name || 'Error';
+  const errorMessage = error?.message || String(error);
+  const signature = [segment?.id || 'unknown-sector', errorName, errorMessage].join('|');
+  if (signature === lastSceneFailureSignature) return;
+  lastSceneFailureSignature = signature;
+  console.error('[Brumaflor][Space Route 02] Scene rendering failed; ship and HUD are being preserved.', {
+    cameraY: Number(state.cameraY) || 0,
+    segment: segment?.id || 'unknown-sector',
+    error,
+  });
+}
+
 export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, reducedFlashes = false } = {}) {
   if (!ctx || !state) return false;
+  let segment = getRouteSegmentAt(state.cameraY);
   ctx.save();
   try {
-    // Reset inherited Canvas state before any layer is drawn. The outer save restores the caller.
+    // Reset inherited Canvas paint state before any layer is drawn.
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     if ('filter' in ctx) ctx.filter = 'none';
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
     if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
 
-    const segment = drawBackdrop(ctx, state, time);
-    const bossActive = !!state.boss && !state.boss.defeated;
-    const zoom = getSpaceRouteCameraZoom(state, time);
-    const field = SPACE_ROUTE_02.playfield;
-
-    // Always close the clipped/transformed world layer, even if a draw call throws.
-    ctx.save();
+    let sceneFailed = false;
     try {
-      ctx.beginPath(); ctx.rect(0, 0, 960, 540); ctx.clip();
-      ctx.translate(480, 270); ctx.scale(zoom, zoom); ctx.translate(-480, -270);
-      const veil = ctx.createLinearGradient(field.x, field.y, field.x + field.width, field.y + field.height);
-      veil.addColorStop(0, 'rgba(2,7,15,.18)'); veil.addColorStop(.5, 'rgba(1,5,12,.27)'); veil.addColorStop(1, 'rgba(2,7,15,.18)');
-      ctx.fillStyle = veil; ctx.fillRect(field.x, field.y, field.width, field.height);
-      drawSpaceAsteroids(ctx, state, time);
-      drawDebrisBlocks(ctx, state);
-      state.enemies.forEach(enemy => drawEnemy(ctx, enemy, state.cameraY, time));
-      if (bossActive) {
-        const bossRenderStart = state.testMode ? performance.now() : 0;
-        drawBoss(ctx, state.boss, state.cameraY, time);
-        if (state.testMode) {
-          const metrics = state.testMetrics ||= {};
-          const bossRenderMs = performance.now() - bossRenderStart;
-          metrics.bossRenderFrames = (metrics.bossRenderFrames || 0) + 1;
-          metrics.bossRenderAverageMs = (metrics.bossRenderAverageMs || 0) + (bossRenderMs - (metrics.bossRenderAverageMs || 0)) / metrics.bossRenderFrames;
-          metrics.bossRenderMaxMs = Math.max(metrics.bossRenderMaxMs || 0, bossRenderMs);
+      segment = drawBackdrop(ctx, state, time);
+      const bossActive = !!state.boss && !state.boss.defeated;
+      const zoom = getSpaceRouteCameraZoom(state, time);
+      const field = SPACE_ROUTE_02.playfield;
+
+      // Keep the transformed, clipped scene isolated from the screen-space player/HUD.
+      ctx.save();
+      try {
+        ctx.beginPath(); ctx.rect(0, 0, 960, 540); ctx.clip();
+        ctx.translate(480, 270); ctx.scale(zoom, zoom); ctx.translate(-480, -270);
+        const veil = ctx.createLinearGradient(field.x, field.y, field.x + field.width, field.y + field.height);
+        veil.addColorStop(0, 'rgba(2,7,15,.18)'); veil.addColorStop(.5, 'rgba(1,5,12,.27)'); veil.addColorStop(1, 'rgba(2,7,15,.18)');
+        ctx.fillStyle = veil; ctx.fillRect(field.x, field.y, field.width, field.height);
+        drawSpaceAsteroids(ctx, state, time);
+        drawDebrisBlocks(ctx, state);
+        state.enemies.forEach(enemy => drawEnemy(ctx, enemy, state.cameraY, time));
+        if (bossActive) {
+          const bossRenderStart = state.testMode ? performance.now() : 0;
+          drawBoss(ctx, state.boss, state.cameraY, time);
+          if (state.testMode) {
+            const metrics = state.testMetrics ||= {};
+            const bossRenderMs = performance.now() - bossRenderStart;
+            metrics.bossRenderFrames = (metrics.bossRenderFrames || 0) + 1;
+            metrics.bossRenderAverageMs = (metrics.bossRenderAverageMs || 0) + (bossRenderMs - (metrics.bossRenderAverageMs || 0)) / metrics.bossRenderFrames;
+            metrics.bossRenderMaxMs = Math.max(metrics.bossRenderMaxMs || 0, bossRenderMs);
+          }
         }
+        drawSpaceParticles(ctx, state, time, reducedFlashes);
+        drawPickups(ctx, state, time);
+        drawVectorAfterimages(ctx, state.player, reducedFlashes);
+        drawProjectiles(ctx, state);
+        drawSpaceSpecialEffects(ctx, state, time, reducedFlashes);
+        if (state.player.hitFlash > 0 && !reducedFlashes) {
+          ctx.save(); ctx.globalAlpha = state.player.hitFlash * .7; ctx.fillStyle = '#fff';
+          ctx.fillRect(field.x, field.y, field.width, field.height); ctx.restore();
+        }
+        const effectProfile = getSpaceRouteEffectProfile(reducedFlashes);
+        if (state.player.vectorActive > 0 && effectProfile.screenOverlayAlpha > 0) {
+          ctx.save(); ctx.globalAlpha = effectProfile.screenOverlayAlpha; ctx.fillStyle = '#78fbff';
+          ctx.fillRect(field.x, field.y, field.width, field.height); ctx.restore();
+        }
+      } finally {
+        ctx.restore();
       }
-      drawSpaceParticles(ctx, state, time, reducedFlashes);
-      drawPickups(ctx, state, time);
-      drawVectorAfterimages(ctx, state.player, reducedFlashes);
-      drawProjectiles(ctx, state);
-      drawSpaceSpecialEffects(ctx, state, time, reducedFlashes);
-      if (state.player.hitFlash > 0 && !reducedFlashes) {
-        ctx.save(); ctx.globalAlpha = state.player.hitFlash * .7; ctx.fillStyle = '#fff';
-        ctx.fillRect(field.x, field.y, field.width, field.height); ctx.restore();
-      }
-      const effectProfile = getSpaceRouteEffectProfile(reducedFlashes);
-      if (state.player.vectorActive > 0 && effectProfile.screenOverlayAlpha > 0) {
-        ctx.save(); ctx.globalAlpha = effectProfile.screenOverlayAlpha; ctx.fillStyle = '#78fbff';
-        ctx.fillRect(field.x, field.y, field.width, field.height); ctx.restore();
-      }
-    } finally {
-      ctx.restore();
+    } catch (sceneError) {
+      sceneFailed = true;
+      // A scenery/entity exception must not skip the ship or HUD for the rest of this frame.
+      // Reset the actual canvas, not just its transform: setTransform() cannot remove a clip path.
+      if (!resetCanvasForEssentialLayers(ctx)) throw sceneError;
+      reportSpaceRouteSceneFailure(sceneError, state, segment);
     }
+    if (!sceneFailed) lastSceneFailureSignature = null;
+
     // The player and HUD live in logical screen space, independent of world/parallax state.
-    // Re-establish the intrinsic 960×540 canvas transform and neutral paint state before drawing
-    // the fixed layers so scene effects cannot carry transforms, opacity or compositing into them.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

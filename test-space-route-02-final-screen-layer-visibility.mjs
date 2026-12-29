@@ -3,7 +3,7 @@ import { createSpaceRoute02 } from './src/space/space-route-02-engine.js';
 import { getRouteSegmentAt } from './src/space/space-route-02-data.js';
 import { renderSpaceRoute02 } from './src/space/space-route-02-renderer.js';
 
-function createRecordingContext() {
+function createRecordingContext({ failOnWorldLayer = false } = {}) {
   const state = {
     globalAlpha: 0.61,
     globalCompositeOperation: 'lighter',
@@ -12,10 +12,24 @@ function createRecordingContext() {
     shadowColor: '#ff00ff',
     lineWidth: 1,
   };
+  const initialState = { ...state };
   const stack = [];
   const calls = [];
+  let canvasWidth = 960;
+  const canvas = {
+    get width() { return canvasWidth; },
+    set width(value) {
+      canvasWidth = value;
+      stack.length = 0;
+      for (const property of Object.keys(state)) delete state[property];
+      Object.assign(state, initialState);
+      calls.push({ type: 'canvas-reset', width: value });
+    },
+    height: 540,
+  };
   const context = new Proxy(state, {
     get(target, key) {
+      if (key === 'canvas') return canvas;
       if (key in target) return target[key];
       if (key === 'save') return () => stack.push({ ...target });
       if (key === 'restore') return () => {
@@ -36,6 +50,9 @@ function createRecordingContext() {
         if (args[0] === 483 && args[1] === 439) {
           calls.push({ type: 'ship-anchor', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
         }
+      };
+      if (key === 'roundRect') return () => {
+        if (failOnWorldLayer) throw new Error('synthetic world-layer draw failure');
       };
       if (key === 'fillText') return (value, ...args) => {
         if (value === 'TRAVESSIA VETORIAL') {
@@ -102,3 +119,38 @@ for (const progress of progressSamples) {
 }
 
 console.log('PASS: ship and HUD stay in screen space, fully visible and isolated across the final route and Lari encounter');
+
+// A scene object throwing must not abort the independent player/HUD layer.
+// This reproduces the failure mode that the former happy-path-only mock missed.
+{
+  const progress = 76999;
+  const state = createSpaceRoute02({ seed: 8303, testMode: true });
+  state.cameraY = progress;
+  state.segment = getRouteSegmentAt(progress);
+  state.player.x = 468;
+  state.player.screenY = 420;
+  state.player.y = progress + 420;
+  state.playerProjectiles.push({ x: 472, y: progress + 390, w: 8, h: 18, pattern: 'basic', color: '#8ceeff' });
+  const recording = createRecordingContext({ failOnWorldLayer: true });
+  const loggedErrors = [];
+  const originalConsoleError = console.error;
+  console.error = (...args) => loggedErrors.push(args);
+  try {
+    assert.equal(renderSpaceRoute02(recording.context, state), true,
+      'the frame must continue when a world-scene draw operation fails');
+  } finally {
+    console.error = originalConsoleError;
+  }
+  const reset = recording.calls.findIndex(call => call.type === 'canvas-reset');
+  const ship = recording.calls.findIndex(call => call.type === 'ship-anchor');
+  const hud = recording.calls.findIndex(call => call.type === 'hud-title');
+  assert.ok(reset >= 0, 'a failed scene layer must reset the Canvas bitmap/state/clip');
+  assert.ok(ship > reset, 'the ship must still render after a scene-layer failure');
+  assert.ok(hud > ship, 'the HUD must still render after a scene-layer failure');
+  assert.ok(loggedErrors.some(args => String(args[0]).includes('Space Route 02')),
+    'the scene failure must be reported instead of silently swallowed');
+  assert.equal(recording.stack.length, 0, 'the Canvas stack must remain balanced after recovery');
+}
+
+console.log('PASS: scene draw failures cannot suppress the ship or HUD, and are reported for diagnosis');
+
