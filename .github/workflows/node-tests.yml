@@ -13,6 +13,7 @@ on:
       - fix/route02-final-boss-recovery
       - fix/route02-screen-space-visibility-hitboxes
       - fix/route02-keep-ship-hud-on-scene-error
+      - fix/route02-restore-backdrop-after-canvas-recovery
       - feat/space-route-02-tuning
   pull_request:
     branches:
