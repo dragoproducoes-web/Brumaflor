@@ -8,11 +8,14 @@ on:
       - integrate/space-route-02-asteroid-ship-fix
       - fix/route02-assets-asteroid-lari
       - fix/route02-playtest-ship-targeting-ui
+      - fix/route02-keep-ship-hud-on-scene-error
       - fix/route02-ship-sprite-reliability
       - fix/route02-final-gate-top-entry
       - fix/route02-final-boss-recovery
       - fix/route02-screen-space-visibility-hitboxes
       - fix/route02-keep-ship-hud-on-scene-error
+      - fix/route02-restore-backdrop-after-canvas-recovery
+      - fix/route02-safari-projectile-render-fallback
       - feat/space-route-02-tuning
   pull_request:
     branches:

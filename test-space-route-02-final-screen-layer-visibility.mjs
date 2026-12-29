@@ -3,7 +3,7 @@ import { createSpaceRoute02 } from './src/space/space-route-02-engine.js';
 import { getRouteSegmentAt } from './src/space/space-route-02-data.js';
 import { renderSpaceRoute02 } from './src/space/space-route-02-renderer.js';
 
-function createRecordingContext({ failOnWorldLayer = false } = {}) {
+function createRecordingContext({ failOnWorldLayer = false, roundRectUnsupported = false } = {}) {
   const state = {
     globalAlpha: 0.61,
     globalCompositeOperation: 'lighter',
@@ -51,9 +51,11 @@ function createRecordingContext({ failOnWorldLayer = false } = {}) {
           calls.push({ type: 'ship-anchor', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
         }
       };
+      if (key === 'roundRect' && roundRectUnsupported) return undefined;
       if (key === 'roundRect') return () => {
         if (failOnWorldLayer) throw new Error('synthetic world-layer draw failure');
       };
+      if (key === 'fillRect') return (...args) => calls.push({ type: 'fill-rect', args });
       if (key === 'fillText') return (value, ...args) => {
         if (value === 'TRAVESSIA VETORIAL') {
           calls.push({ type: 'hud-title', alpha: target.globalAlpha, composite: target.globalCompositeOperation, args });
@@ -144,7 +146,19 @@ console.log('PASS: ship and HUD stay in screen space, fully visible and isolated
   const reset = recording.calls.findIndex(call => call.type === 'canvas-reset');
   const ship = recording.calls.findIndex(call => call.type === 'ship-anchor');
   const hud = recording.calls.findIndex(call => call.type === 'hud-title');
+  const restoredBackdrop = recording.calls.findIndex((call, index) =>
+    index > reset && call.type === 'fill-rect' &&
+    call.args.length === 4 && call.args[0] === 0 && call.args[1] === 0 &&
+    call.args[2] === 960 && call.args[3] === 540
+  );
+  const restoredBackgroundLayers = recording.calls.filter((call, index) =>
+    index > reset && call.type === 'fill-rect'
+  ).length;
   assert.ok(reset >= 0, 'a failed scene layer must reset the Canvas bitmap/state/clip');
+  assert.ok(restoredBackdrop > reset && restoredBackdrop < ship,
+    'the original route backdrop must be redrawn after the canvas reset and before the ship');
+  assert.ok(restoredBackgroundLayers > 20,
+    'the full route background layers, not only the emergency star specks, must be restored');
   assert.ok(ship > reset, 'the ship must still render after a scene-layer failure');
   assert.ok(hud > ship, 'the HUD must still render after a scene-layer failure');
   assert.ok(loggedErrors.some(args => String(args[0]).includes('Space Route 02')),
@@ -154,3 +168,39 @@ console.log('PASS: ship and HUD stay in screen space, fully visible and isolated
 
 console.log('PASS: scene draw failures cannot suppress the ship or HUD, and are reported for diagnosis');
 
+
+
+// Older Safari versions do not expose CanvasRenderingContext2D.roundRect().
+// A basic player shot must still render without throwing or resetting the full canvas.
+{
+  const progress = 76999;
+  const state = createSpaceRoute02({ seed: 8303, testMode: true });
+  state.cameraY = progress;
+  state.segment = getRouteSegmentAt(progress);
+  state.player.x = 468;
+  state.player.screenY = 420;
+  state.player.y = progress + 420;
+  state.playerProjectiles.push({
+    x: 472, y: progress + 390, w: 8, h: 18, pattern: 'basic', color: '#8ceeff',
+  });
+  const recording = createRecordingContext({ roundRectUnsupported: true });
+  const loggedErrors = [];
+  const originalConsoleError = console.error;
+  console.error = (...args) => loggedErrors.push(args);
+  try {
+    assert.equal(renderSpaceRoute02(recording.context, state), true,
+      'basic shots must render on Canvas implementations without roundRect()');
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.equal(recording.calls.some(call => call.type === 'canvas-reset'), false,
+    'a missing optional roundRect API must not trigger destructive full-canvas recovery');
+  assert.equal(loggedErrors.length, 0,
+    'a missing optional roundRect API must be handled locally without a scene failure');
+  assert.ok(recording.calls.some(call => call.type === 'ship-anchor'),
+    'ship remains visible when roundRect is unavailable');
+  assert.ok(recording.calls.some(call => call.type === 'hud-title'),
+    'HUD remains visible when roundRect is unavailable');
+}
+
+console.log('PASS: basic projectile rendering has a safe fallback when Canvas roundRect is unavailable');

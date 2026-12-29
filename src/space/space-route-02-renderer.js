@@ -1026,7 +1026,16 @@ function drawProjectiles(g,state) {
     g.save();g.shadowBlur=14;g.shadowColor=shot.color;g.fillStyle=shot.color;
     if(shot.pattern==='pierce'){g.fillRect(shot.x-3,y-8,14,shot.h+12);g.globalAlpha=.3;g.fillRect(shot.x-10,y-10,28,shot.h+18);}
     else if(shot.pattern==='homing'){g.beginPath();g.moveTo(shot.x+shot.w/2,y);g.lineTo(shot.x+shot.w,y+shot.h);g.lineTo(shot.x+shot.w/2,y+shot.h-4);g.lineTo(shot.x,y+shot.h);g.closePath();g.fill();}
-    else{g.beginPath();g.roundRect(shot.x,y,shot.w,shot.h,5);g.fill();}g.restore();
+    else {
+      g.beginPath();
+      // Older Safari versions do not expose CanvasRenderingContext2D.roundRect().
+      // Basic shots are still drawable with a plain rectangle; do not abort the
+      // world layer and force a destructive full-canvas recovery for this shape.
+      if (typeof g.roundRect === 'function') g.roundRect(shot.x, y, shot.w, shot.h, 5);
+      else g.rect(shot.x, y, shot.w, shot.h);
+      g.fill();
+    }
+    g.restore();
   }
   for(const shot of state.enemyProjectiles){
     const y=spaceWorldToScreenY(shot.y,state.cameraY), cx=shot.x+shot.w/2, cy=y+shot.h/2;
@@ -1344,6 +1353,17 @@ export function renderSpaceRoute02(ctx, state, { time = state?.elapsed || 0, red
       // Reset the actual canvas, not just its transform: setTransform() cannot remove a clip path.
       if (!resetCanvasForEssentialLayers(ctx)) throw sceneError;
       reportSpaceRouteSceneFailure(sceneError, state, segment);
+      // Canvas width reset clears the complete bitmap, including the backdrop.
+      // Repaint the route's real background before restoring screen-space layers.
+      try {
+        segment = drawBackdrop(ctx, state, time);
+      } catch (backdropError) {
+        console.error('[Brumaflor][Space Route 02] Backdrop redraw failed during scene recovery.', {
+          cameraY: Number(state.cameraY) || 0,
+          segment: segment?.id || 'unknown-sector',
+          error: backdropError,
+        });
+      }
     }
     if (!sceneFailed) lastSceneFailureSignature = null;
 
